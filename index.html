@@ -10,9 +10,9 @@
   <title>Craftsman's Odyssey — Cotizador v6</title>
   <style>
     /* =========================================================================
-       PALETA OFICIAL CRAFTSMAN'S ODYSSEY (ESTRICTO: SIN AMARILLO EN NINGÚN LADO)
+       PALETA OFICIAL CRAFTSMAN'S ODYSSEY (SIN COLOR AMARILLO EN NINGÚN LADO)
        Navy #132645 | Royal #1D4ED8 | Sky #7BB5E6 | Red #E5322D
-       Emerald #10B981 | Slate #475569 | White #FFFFFF | Light #F1F5F9
+       Green #16A34A | Slate #475569 | White #FFFFFF | Light #F1F5F9
        ========================================================================= */
     :root {
       --navy: #132645;
@@ -23,9 +23,9 @@
       --red: #E5322D;
       --red-dark: #B91C1C;
       --red-soft: #FEE2E2;
-      --green: #10B981;
-      --green-dark: #047857;
-      --green-soft: #D1FAE5;
+      --green: #16A34A;
+      --green-dark: #15803D;
+      --green-soft: #DCFCE7;
       --slate: #475569;
       --white: #FFFFFF;
       --bg: #F1F5F9;
@@ -313,7 +313,7 @@
     }
     .chip.is-active { background-color: var(--navy); border-color: var(--navy); color: var(--white); }
 
-    /* Badges (SIN AMARILLO) */
+    /* Badges (ESTRICTO: SIN AMARILLO) */
     .badge {
       display: inline-flex;
       align-items: center;
@@ -324,6 +324,7 @@
       white-space: nowrap;
     }
     .badge-green { background-color: var(--green-soft); color: var(--green-dark); }
+    .badge-green-solid { background-color: var(--green); color: var(--white); }
     .badge-sky { background-color: var(--sky-soft); color: var(--navy); border: 1px solid var(--sky); }
     .badge-royal { background-color: var(--royal); color: var(--white); }
     .badge-red { background-color: var(--red-soft); color: var(--red-dark); }
@@ -388,15 +389,15 @@
       min-width: 0;
     }
     .extra-check-label input[type="checkbox"] {
-      width: 18px;
-      height: 18px;
+      width: 19px;
+      height: 19px;
       accent-color: var(--red);
       flex-shrink: 0;
       margin: 0;
     }
     .extra-controls { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
     .extra-price-input {
-      width: 72px;
+      width: 74px;
       padding: 5px 7px;
       border-radius: 8px;
       border: 1.5px solid var(--border);
@@ -644,7 +645,7 @@
 </head>
 <body>
 
-  <!-- Banner de recuperación ante errores (oculto por defecto) -->
+  <!-- Banner de recuperación ante errores -->
   <div id="crash-banner" class="crash-banner hidden">
     <span id="crash-msg">Se detectó un problema con datos guardados.</span>
     <button id="btn-crash-repair" type="button" class="btn btn-outline btn-sm">Reparar estructura (sin borrar pedidos)</button>
@@ -731,7 +732,7 @@
             </div>
 
             <div class="field">
-              <label for="q-recipe-select" class="label">Producto / Receta</label>
+              <label for="q-recipe-select" class="label">Producto terminado (10 recetas)</label>
               <select id="q-recipe-select" class="select"></select>
             </div>
 
@@ -750,19 +751,6 @@
                   <button type="button" class="chip" data-quick-qty="25">25 (-15%)</button>
                   <button type="button" class="chip" data-quick-qty="50">50 (-20%)</button>
                 </div>
-              </div>
-            </div>
-
-            <!-- Extras opcionales (SIN blíster suelto) -->
-            <div class="extras-box">
-              <div class="flex-between mb-2">
-                <label class="label" style="margin:0; color:var(--navy);">Extras opcionales</label>
-                <span id="q-extras-summary" class="badge badge-sky">+$0.00</span>
-              </div>
-              <div id="q-extras-list"></div>
-              <div class="grid-cols-2 mt-2" style="padding-top:8px; border-top:1px dashed var(--border);">
-                <input id="q-custom-extra-name" type="text" class="input" placeholder="Extra libre (ej. Envío)" style="padding:7px 10px; font-size:13px;" />
-                <input id="q-custom-extra-price" type="number" min="0" step="any" class="input" placeholder="$ MXN (único)" style="padding:7px 10px; font-size:13px;" />
               </div>
             </div>
 
@@ -794,13 +782,13 @@
                 <div style="text-align:right;">
                   <div class="text-muted">Subtotal producto</div>
                   <div id="q-item-subtotal" style="font-size:18px; font-weight:900; color:var(--navy);">$0.00</div>
-                  <span id="q-margin-badge" class="badge badge-green" style="margin-top:4px;">0% margen</span>
+                  <span id="q-margin-badge" class="badge badge-sky" style="margin-top:4px;">0% margen</span>
                 </div>
               </div>
             </div>
 
             <button id="btn-add-to-order" type="button" class="btn btn-navy btn-block">
-              + Agregar producto al pedido
+              + Agregar producto al carrito
             </button>
           </div>
 
@@ -815,6 +803,21 @@
             </div>
             <div id="q-order-list"></div>
           </div>
+
+          <!-- Extras opcionales del pedido (CON Diseño personalizado, SIN blíster suelto) -->
+          <div class="card">
+            <div class="section-head">
+              <h2 class="section-title">Extras opcionales del pedido</h2>
+              <span id="q-extras-summary" class="badge badge-sky">+$0.00</span>
+            </div>
+            <div class="extras-box" style="margin-bottom:0;">
+              <div id="q-extras-list"></div>
+              <div class="grid-cols-2 mt-2" style="padding-top:8px; border-top:1px dashed var(--border);">
+                <input id="q-custom-extra-name" type="text" class="input" placeholder="Extra libre (ej. Envío)" style="padding:8px 10px; font-size:13px;" />
+                <input id="q-custom-extra-price" type="number" min="0" step="any" class="input" placeholder="$ MXN" style="padding:8px 10px; font-size:13px;" />
+              </div>
+            </div>
+          </div>
         </div>
 
         <div>
@@ -825,13 +828,13 @@
             </div>
 
             <div id="q-phone-notice" class="phone-notice hidden">
-              <span>Agrega tu teléfono para mostrarlo en WhatsApp y catálogo.</span>
+              <span>Configura tu teléfono para mostrarlo en WhatsApp y catálogo.</span>
               <button id="btn-go-phone" type="button" class="btn btn-navy btn-sm">Configurar</button>
             </div>
 
             <div class="field">
               <label for="q-client-name" class="label">Nombre del cliente</label>
-              <input id="q-client-name" type="text" class="input" placeholder="Ej. Sofía — Tazas personalizadas" />
+              <input id="q-client-name" type="text" class="input" placeholder="Ej. Sofía — Tazas con blíster" />
             </div>
 
             <div class="grid-cols-2 field">
@@ -843,10 +846,10 @@
                 <label for="q-initial-status" class="label">Estatus inicial</label>
                 <select id="q-initial-status" class="select">
                   <option value="Cotización">Cotización</option>
-                  <option value="Confirmado / En producción">Confirmado / En producción</option>
+                  <option value="Anticipo recibido">Anticipo recibido</option>
+                  <option value="En producción">En producción</option>
                   <option value="Listo para entrega">Listo para entrega</option>
                   <option value="Entregado">Entregado</option>
-                  <option value="Cancelado">Cancelado</option>
                 </select>
               </div>
             </div>
@@ -868,11 +871,15 @@
                 <strong id="sum-cost">$0.00</strong>
               </div>
               <div class="summary-row">
+                <span>Extras seleccionados</span>
+                <strong id="sum-extras">$0.00</strong>
+              </div>
+              <div class="summary-row">
                 <span>Total del pedido</span>
                 <strong id="sum-sale">$0.00</strong>
               </div>
               <div class="summary-row summary-divider">
-                <span>Ganancia estimada</span>
+                <span>Utilidad neta (<span id="sum-margin-pct">0%</span>)</span>
                 <span id="sum-profit" class="text-green">$0.00</span>
               </div>
             </div>
@@ -891,11 +898,11 @@
             </div>
 
             <button id="btn-copy-wa" type="button" class="btn btn-red btn-block mb-2">Copiar WhatsApp</button>
-            <button id="btn-save-history" type="button" class="btn btn-navy btn-block">Guardar Pedido</button>
+            <button id="btn-save-history" type="button" class="btn btn-navy btn-block">Guardar en Historial</button>
 
             <div class="mt-3">
               <label for="q-wa-text" class="label">Mensaje para WhatsApp (editable)</label>
-              <textarea id="q-wa-text" rows="10" class="textarea" style="font-size:12px; font-weight:500;"></textarea>
+              <textarea id="q-wa-text" rows="11" class="textarea" style="font-size:12px; font-weight:500;"></textarea>
             </div>
           </div>
         </div>
@@ -955,15 +962,15 @@
 
         <div class="grid-kpi mb-2">
           <div class="list-item" style="margin:0;">
-            <div class="label" style="margin-bottom:4px;">Ventas Confirmadas</div>
+            <div class="label" style="margin-bottom:4px;">Ingresos Confirmados</div>
             <div id="kpi-sales" style="font-size:19px; font-weight:900; color:var(--navy);">$0.00</div>
           </div>
           <div class="list-item" style="margin:0;">
-            <div class="label" style="margin-bottom:4px;">Costo Real Total</div>
+            <div class="label" style="margin-bottom:4px;">Costos Totales</div>
             <div id="kpi-cost" style="font-size:19px; font-weight:900; color:var(--slate);">$0.00</div>
           </div>
           <div class="card-navy" style="margin:0; padding:12px;">
-            <div class="text-sky" style="font-size:10px; font-weight:800; text-transform:uppercase;">Ganancia Neta</div>
+            <div class="text-sky" style="font-size:10px; font-weight:800; text-transform:uppercase;">Utilidad Neta</div>
             <div id="kpi-profit" style="font-size:19px; font-weight:900; margin-top:4px;">$0.00</div>
           </div>
           <div class="list-item" style="margin:0;">
@@ -978,7 +985,7 @@
             <div id="kpi-paid" style="font-size:16px; font-weight:900; color:var(--green-dark);">$0.00</div>
           </div>
           <div class="list-item" style="margin:0;">
-            <div class="label" style="margin-bottom:4px;">Por Cobrar</div>
+            <div class="label" style="margin-bottom:4px;">Saldo por Cobrar</div>
             <div id="kpi-due" style="font-size:16px; font-weight:900; color:var(--red);">$0.00</div>
           </div>
           <div class="list-item" style="margin:0;">
@@ -990,9 +997,9 @@
 
       <div class="card">
         <div class="section-head">
-          <h2 class="section-title">Desglose por producto</h2>
+          <h2 class="section-title">Desglose por categoría</h2>
         </div>
-        <div id="rend-top-products"></div>
+        <div id="rend-by-category"></div>
       </div>
     </section>
 
@@ -1001,8 +1008,8 @@
          ======================================================================= -->
     <section id="tab-recetas" class="tab-panel">
       <div class="chip-group mb-2">
-        <button type="button" class="chip is-active" data-subtab="recetas">Recetas (10+)</button>
-        <button type="button" class="chip" data-subtab="insumos">Insumos (19+)</button>
+        <button type="button" class="chip is-active" data-subtab="recetas">Recetas (10)</button>
+        <button type="button" class="chip" data-subtab="insumos">Insumos Reales</button>
       </div>
 
       <div id="subpanel-recetas">
@@ -1021,7 +1028,7 @@
           <div class="grid-kpi-3 mb-2">
             <input id="new-rec-labor" type="number" min="0" step="0.25" class="input" placeholder="Minutos MO" value="10" />
             <input id="new-rec-margin" type="number" min="0" step="1" class="input" placeholder="Margen %" value="55" />
-            <input id="new-rec-std" type="number" min="0" step="any" class="input" placeholder="Estándar $ (opc.)" />
+            <input id="new-rec-std" type="number" min="0" step="any" class="input" placeholder="Estándar $" />
           </div>
           <button id="btn-add-recipe" type="button" class="btn btn-red btn-sm">+ Crear receta</button>
         </div>
@@ -1052,7 +1059,7 @@
     </section>
 
     <!-- =======================================================================
-         PESTAÑA 5: CATÁLOGO
+         PESTAÑA 5: CATÁLOGO EXPORTABLE
          ======================================================================= -->
     <section id="tab-catalogo" class="tab-panel">
       <div class="card-navy">
@@ -1153,12 +1160,12 @@
     </section>
 
     <!-- =======================================================================
-         PESTAÑA 6: AJUSTES Y MAQUINARIA
+         PESTAÑA 6: MAQUINARIA Y AJUSTES
          ======================================================================= -->
     <section id="tab-ajustes" class="tab-panel">
       <div class="card" style="border:2px solid var(--sky);">
         <div class="section-head">
-          <h2 class="section-title">Teléfono para pedidos y WhatsApp</h2>
+          <h2 class="section-title">Teléfono para pedidos / WhatsApp</h2>
           <span class="badge badge-sky">WhatsApp + Catálogo</span>
         </div>
         <div class="field">
@@ -1194,7 +1201,7 @@
 
       <div class="card">
         <div class="section-head">
-          <h2 class="section-title">Parámetros de costos y mayoreo</h2>
+          <h2 class="section-title">Parámetros globales y mayoreo</h2>
         </div>
         <div class="grid-kpi-3 mb-2">
           <div>
@@ -1202,22 +1209,22 @@
             <input id="set-hourly" type="number" min="1" step="any" class="input" />
           </div>
           <div>
-            <label for="set-cfe" class="label">CFE ($/kWh)</label>
-            <input id="set-cfe" type="number" min="0" step="any" class="input" />
-          </div>
-          <div>
             <label for="set-overhead" class="label">Gastos fijos ($/pza)</label>
             <input id="set-overhead" type="number" min="0" step="any" class="input" />
+          </div>
+          <div>
+            <label for="set-waste" class="label">Merma (%)</label>
+            <input id="set-waste" type="number" min="0" max="50" step="any" class="input" />
           </div>
         </div>
         <div class="grid-cols-2 mb-2">
           <div>
-            <label for="set-waste" class="label">Merma materiales (%)</label>
-            <input id="set-waste" type="number" min="0" max="50" step="any" class="input" />
-          </div>
-          <div>
             <label for="set-margin" class="label">Margen objetivo (%)</label>
             <input id="set-margin" type="number" min="5" max="90" step="1" class="input" />
+          </div>
+          <div>
+            <label for="set-cfe" class="label">CFE ($/kWh)</label>
+            <input id="set-cfe" type="number" min="0" step="any" class="input" />
           </div>
         </div>
         <div class="grid-kpi-3">
@@ -1238,7 +1245,7 @@
 
       <div class="card">
         <div class="section-head">
-          <h2 class="section-title">Maquinaria (6 equipos)</h2>
+          <h2 class="section-title">Maquinaria (6 equipos reales)</h2>
         </div>
         <div id="machines-container"></div>
       </div>
@@ -1293,7 +1300,6 @@
     (function () {
       'use strict';
 
-      // Captura global anti-pantalla en blanco
       function showCrashBanner(msg) {
         try {
           var banner = document.getElementById('crash-banner');
@@ -1311,7 +1317,7 @@
 
       document.addEventListener('DOMContentLoaded', function () {
         // =========================================================================
-        // 1. CONSTANTES Y DATOS BASE (10 PRODUCTOS, 19 INSUMOS, 6 MÁQUINAS)
+        // 1. CONSTANTES Y DATOS BASE EXACTOS (10 PRODUCTOS TERMINADOS, SIN BLÍSTER SUELTO)
         // =========================================================================
         var STORAGE_KEY = 'craftsmans_odyssey_v6';
         var LEGACY_KEYS = [
@@ -1325,23 +1331,25 @@
         var CATEGORIES = ['Sublimación', 'Ramos de Limpiapipas', 'Papelería Creativa'];
         var ORDER_STATUSES = [
           'Cotización',
-          'Confirmado / En producción',
+          'Anticipo recibido',
+          'En producción',
           'Listo para entrega',
           'Entregado',
           'Cancelado'
         ];
         var CONFIRMED_STATUSES = [
-          'Confirmado / En producción',
+          'Anticipo recibido',
+          'En producción',
           'Listo para entrega',
           'Entregado'
         ];
 
-        // Extras opcionales (SIN blíster suelto)
+        // Extras opcionales (OBLIGATORIO Diseño personalizado $35, PROHIBIDO blíster suelto)
         var DEFAULT_EXTRAS = [
-          { id: 'ex_caja_regalo', name: 'Caja de regalo individual', price: 15, mode: 'unit' },
-          { id: 'ex_diseno', name: 'Diseño personalizado', price: 30, mode: 'flat' },
-          { id: 'ex_led', name: 'Serie de luz LED', price: 25, mode: 'unit' },
-          { id: 'ex_mariposas', name: 'Mariposas / Tarjeta', price: 15, mode: 'unit' }
+          { id: 'ex_diseno', name: 'Diseño personalizado', price: 35, mode: 'flat' },
+          { id: 'ex_caja_regalo', name: 'Caja de regalo individual', price: 25, mode: 'flat' },
+          { id: 'ex_led', name: 'Serie de luz LED', price: 25, mode: 'flat' },
+          { id: 'ex_mariposas', name: 'Mariposas / Tarjeta dedicatoria', price: 15, mode: 'flat' }
         ];
 
         var FALLBACK_SVG_LOGO =
@@ -1368,43 +1376,42 @@
               disc50: 20,
               logoDataUrl: '',
               phone: '',
-              ciclo2TazasMigrado_v2: true
+              v6CleanSync: true
             },
             maquinas: [
               { id: 'm_cricut', name: 'Cricut Maker 5 (Plotter de corte)', watts: 45, price: 9500, lifeHours: 2000, costPerUse: 0.35 },
               { id: 'm_canon', name: 'Canon PIXMA G3070 (Papelería/Foto)', watts: 16, price: 4200, lifeHours: 1500, costPerUse: 0.12 },
               { id: 'm_epson', name: 'Epson EcoTank L1250 (Sublimación)', watts: 12, price: 3800, lifeHours: 1500, costPerUse: 0.09 },
-              { id: 'm_prensa_tazas', name: 'Prensa de Tazas (Ciclo 2 tazas)', watts: 350, price: 2200, lifeHours: 1000, costPerUse: 0.18 },
+              { id: 'm_prensa_tazas', name: 'Prensa de Tazas 2-en-1 (Ciclo 2 tazas)', watts: 350, price: 2200, lifeHours: 1000, costPerUse: 0.18 },
               { id: 'm_htvront_plana', name: 'Plancha HTVRONT 12x10"', watts: 1200, price: 2511, lifeHours: 1000, costPerUse: 0.21 },
               { id: 'm_freidora', name: 'Freidora de Aire (Termos 20 oz)', watts: 1500, price: 1800, lifeHours: 1000, costPerUse: 0.85 }
             ],
             insumos: [
               { id: 's_taza11', name: 'Taza blanca 11 oz', category: 'Sublimación', unitCost: 29.17, unit: 'pza' },
-              { id: 's_blister_sub', name: 'Blíster sublimable (11 oz)', category: 'Sublimación', unitCost: 2.83, unit: 'pza' },
-              { id: 's_caja_taza', name: 'Caja individual de cartón para taza', category: 'Sublimación', unitCost: 10.00, unit: 'pza' },
-              { id: 's_termo20', name: 'Termo Skinny 20 oz acero inoxidable', category: 'Sublimación', unitCost: 115.00, unit: 'pza' },
-              { id: 's_funda_pvc', name: 'Funda retráctil PVC para termo', category: 'Sublimación', unitCost: 6.50, unit: 'pza' },
+              { id: 's_blister_sub', name: 'Blíster sublimable 11 oz', category: 'Sublimación', unitCost: 2.83, unit: 'pza' },
               { id: 's_papel_sub', name: 'Papel de sublimación', category: 'Sublimación', unitCost: 1.43, unit: 'hoja' },
               { id: 's_tinta_sub', name: 'Tinta Epson L1250 (sublimación)', category: 'Sublimación', unitCost: 0.77, unit: 'hoja' },
               { id: 's_cinta_termica', name: 'Cinta térmica', category: 'Sublimación', unitCost: 0.30, unit: 'uso' },
-              { id: 's_foto_adh', name: 'Papel fotográfico adhesivo 135g Carta', category: 'Papelería Creativa', unitCost: 3.20, unit: 'hoja' },
-              { id: 's_vinilo_imp', name: 'Vinil adhesivo imprimible mate Carta', category: 'Papelería Creativa', unitCost: 9.50, unit: 'hoja' },
-              { id: 's_cartulina_doble', name: 'Cartulina alto gramaje / opalina Carta', category: 'Papelería Creativa', unitCost: 4.50, unit: 'hoja' },
-              { id: 's_tinta_canon', name: 'Tinta Canon G3070 por impresión', category: 'Papelería Creativa', unitCost: 1.10, unit: 'hoja' },
+              { id: 's_termo20', name: 'Termo Skinny 20 oz acero inoxidable', category: 'Sublimación', unitCost: 115.00, unit: 'pza' },
+              { id: 's_funda_pvc', name: 'Funda retráctil PVC para termo', category: 'Sublimación', unitCost: 6.50, unit: 'pza' },
               { id: 's_limpiapipas', name: 'Limpiapipas 6-8 mm mate/glitter', category: 'Ramos de Limpiapipas', unitCost: 1.20, unit: 'pza' },
               { id: 's_palito', name: 'Palito de madera / brocheta', category: 'Ramos de Limpiapipas', unitCost: 0.80, unit: 'pza' },
               { id: 's_cinta_floral', name: 'Cinta floral + envoltura (kit)', category: 'Ramos de Limpiapipas', unitCost: 2.50, unit: 'kit' },
               { id: 's_coreano', name: 'Papel coreano impermeable (pliego)', category: 'Ramos de Limpiapipas', unitCost: 12.00, unit: 'pliego' },
               { id: 's_led', name: 'Serie de luz LED hadas', category: 'Ramos de Limpiapipas', unitCost: 18.00, unit: 'pza' },
-              { id: 's_mariposas', name: 'Mariposas / accesorio decorativo', category: 'Ramos de Limpiapipas', unitCost: 5.00, unit: 'pza' },
+              { id: 's_foto_adh', name: 'Papel adhesivo mate Carta', category: 'Papelería Creativa', unitCost: 3.50, unit: 'hoja' },
+              { id: 's_laminado_holo', name: 'Mica / Laminado holográfico Carta', category: 'Papelería Creativa', unitCost: 6.50, unit: 'hoja' },
+              { id: 's_cartulina_doble', name: 'Cartulina alto gramaje / opalina Carta', category: 'Papelería Creativa', unitCost: 4.50, unit: 'hoja' },
+              { id: 's_tinta_canon', name: 'Tinta Canon G3070 por impresión', category: 'Papelería Creativa', unitCost: 1.10, unit: 'hoja' },
               { id: 's_palito_acrilico', name: 'Acetato / palito acrílico Cake Topper', category: 'Papelería Creativa', unitCost: 5.00, unit: 'pza' }
             ],
             recetas: [
               {
-                id: 'r_taza11_normal',
+                id: 'r_taza11_sola',
                 name: 'Taza 11 oz Sublimada (Sola)',
                 category: 'Sublimación',
                 laborMin: 3.75,
+                laborOverride: 4.37,
                 margin: 56.2,
                 standardPrice: 100,
                 fixedCost: 6.00,
@@ -1423,6 +1430,7 @@
                 name: 'Taza 11 oz Sublimada con Blíster Sublimado',
                 category: 'Sublimación',
                 laborMin: 3.75,
+                laborOverride: 4.38,
                 margin: 56.7,
                 standardPrice: 120,
                 fixedCost: 6.00,
@@ -1442,16 +1450,16 @@
                 id: 'r_termo20',
                 name: 'Termo Skinny 20 oz Sublimado',
                 category: 'Sublimación',
-                laborMin: 15,
+                laborMin: 12,
                 margin: 50,
-                standardPrice: null,
+                standardPrice: 280,
                 fixedCost: 6.00,
                 materials: [
                   { supplyId: 's_termo20', qty: 1 },
-                  { supplyId: 's_papel_sub', qty: 1 },
-                  { supplyId: 's_funda_pvc', qty: 1 },
-                  { supplyId: 's_tinta_sub', qty: 1 },
-                  { supplyId: 's_cinta_termica', qty: 2 }
+                  { supplyId: 's_papel_sub', qty: 2 },
+                  { supplyId: 's_tinta_sub', qty: 2 },
+                  { supplyId: 's_cinta_termica', qty: 2 },
+                  { supplyId: 's_funda_pvc', qty: 1 }
                 ],
                 machines: [
                   { machineId: 'm_epson', uses: 1 },
@@ -1460,59 +1468,59 @@
               },
               {
                 id: 'r_ramo_chico',
-                name: 'Ramo Chico (5 Flores Eternas)',
+                name: 'Ramo Eterno Chico (3 flores)',
                 category: 'Ramos de Limpiapipas',
-                laborMin: 35,
+                laborMin: 25,
                 margin: 55,
-                standardPrice: null,
+                standardPrice: 165,
                 fixedCost: 6.00,
                 materials: [
-                  { supplyId: 's_limpiapipas', qty: 25 },
-                  { supplyId: 's_palito', qty: 5 },
+                  { supplyId: 's_limpiapipas', qty: 18 },
+                  { supplyId: 's_palito', qty: 3 },
+                  { supplyId: 's_cinta_floral', qty: 1 },
+                  { supplyId: 's_coreano', qty: 1 }
+                ],
+                machines: []
+              },
+              {
+                id: 'r_ramo_mediano',
+                name: 'Ramo Eterno Mediano (6 flores)',
+                category: 'Ramos de Limpiapipas',
+                laborMin: 45,
+                margin: 55,
+                standardPrice: 295,
+                fixedCost: 6.00,
+                materials: [
+                  { supplyId: 's_limpiapipas', qty: 36 },
+                  { supplyId: 's_palito', qty: 6 },
                   { supplyId: 's_cinta_floral', qty: 1 },
                   { supplyId: 's_coreano', qty: 2 }
                 ],
                 machines: []
               },
               {
-                id: 'r_ramo_mediano',
-                name: 'Ramo Mediano (10 Flores Eternas)',
+                id: 'r_ramo_grande',
+                name: 'Ramo Eterno Grande (12 flores)',
                 category: 'Ramos de Limpiapipas',
-                laborMin: 55,
+                laborMin: 75,
                 margin: 55,
-                standardPrice: null,
+                standardPrice: 490,
                 fixedCost: 6.00,
                 materials: [
-                  { supplyId: 's_limpiapipas', qty: 50 },
-                  { supplyId: 's_palito', qty: 10 },
-                  { supplyId: 's_cinta_floral', qty: 1 },
+                  { supplyId: 's_limpiapipas', qty: 72 },
+                  { supplyId: 's_palito', qty: 12 },
+                  { supplyId: 's_cinta_floral', qty: 2 },
                   { supplyId: 's_coreano', qty: 3 }
                 ],
                 machines: []
               },
               {
-                id: 'r_ramo_grande',
-                name: 'Ramo Grande (18 Flores Eternas)',
-                category: 'Ramos de Limpiapipas',
-                laborMin: 85,
-                margin: 55,
-                standardPrice: null,
-                fixedCost: 6.00,
-                materials: [
-                  { supplyId: 's_limpiapipas', qty: 90 },
-                  { supplyId: 's_palito', qty: 18 },
-                  { supplyId: 's_cinta_floral', qty: 2 },
-                  { supplyId: 's_coreano', qty: 4 }
-                ],
-                machines: []
-              },
-              {
-                id: 'r_sticker_foto',
-                name: 'Planilla Stickers Papel Fotográfico',
+                id: 'r_sticker_mate',
+                name: 'Planilla de Stickers Adhesivos (Mate)',
                 category: 'Papelería Creativa',
                 laborMin: 6,
                 margin: 55,
-                standardPrice: null,
+                standardPrice: 45,
                 fixedCost: 6.00,
                 materials: [
                   { supplyId: 's_foto_adh', qty: 1 },
@@ -1524,15 +1532,16 @@
                 ]
               },
               {
-                id: 'r_sticker_vinilo',
-                name: 'Planilla Stickers Vinil Adhesivo',
+                id: 'r_sticker_holo',
+                name: 'Planilla de Stickers Laminados / Holográficos',
                 category: 'Papelería Creativa',
-                laborMin: 6,
+                laborMin: 8,
                 margin: 55,
-                standardPrice: null,
+                standardPrice: 65,
                 fixedCost: 6.00,
                 materials: [
-                  { supplyId: 's_vinilo_imp', qty: 1 },
+                  { supplyId: 's_foto_adh', qty: 1 },
+                  { supplyId: 's_laminado_holo', qty: 1 },
                   { supplyId: 's_tinta_canon', qty: 1 }
                 ],
                 machines: [
@@ -1542,19 +1551,19 @@
               },
               {
                 id: 'r_tarjetas_pres',
-                name: 'Tarjetas de Presentación (100 pzas)',
+                name: 'Tarjetas de Presentación (Planilla)',
                 category: 'Papelería Creativa',
-                laborMin: 25,
+                laborMin: 8,
                 margin: 55,
-                standardPrice: null,
+                standardPrice: 50,
                 fixedCost: 6.00,
                 materials: [
-                  { supplyId: 's_cartulina_doble', qty: 9 },
-                  { supplyId: 's_tinta_canon', qty: 18 }
+                  { supplyId: 's_cartulina_doble', qty: 1 },
+                  { supplyId: 's_tinta_canon', qty: 2 }
                 ],
                 machines: [
-                  { machineId: 'm_canon', uses: 9 },
-                  { machineId: 'm_cricut', uses: 5 }
+                  { machineId: 'm_canon', uses: 1 },
+                  { machineId: 'm_cricut', uses: 1 }
                 ]
               },
               {
@@ -1563,7 +1572,7 @@
                 category: 'Papelería Creativa',
                 laborMin: 25,
                 margin: 55,
-                standardPrice: null,
+                standardPrice: 125,
                 fixedCost: 6.00,
                 materials: [
                   { supplyId: 's_cartulina_doble', qty: 2 },
@@ -1578,77 +1587,23 @@
               }
             ],
             catalogo: [
-              {
-                id: 'c_taza_normal',
-                title: 'Taza 11 oz Sublimada (Sola)',
-                category: 'Sublimación',
-                price: '$100 MXN',
-                desc: 'Taza de cerámica blanca 11 oz personalizada con tu diseño, foto o frase. Mayoreo desde 12 pzas.',
-                photo: ''
-              },
-              {
-                id: 'c_taza_blister',
-                title: 'Taza 11 oz con Blíster Sublimado',
-                category: 'Sublimación',
-                price: '$120 MXN',
-                desc: 'Taza 11 oz personalizada acompañada de su caja blíster sublimada a juego. Lista para regalar.',
-                photo: ''
-              },
-              {
-                id: 'c_termo20',
-                title: 'Termo Skinny 20 oz Sublimado',
-                category: 'Sublimación',
-                price: 'Desde $280 MXN',
-                desc: 'Termo Skinny de acero inoxidable 20 oz sublimado en alta definición con tapa y popote.',
-                photo: ''
-              },
-              {
-                id: 'c_ramo_flores',
-                title: 'Ramos de Flores Eternas',
-                category: 'Ramos de Limpiapipas',
-                price: 'Desde $190 MXN',
-                desc: 'Ramos artesanales hechos a mano (Chico 5, Mediano 10 y Grande 18 flores) en papel coreano.',
-                photo: ''
-              },
-              {
-                id: 'c_sticker_foto',
-                title: 'Planilla Stickers Papel Fotográfico',
-                category: 'Papelería Creativa',
-                price: 'Desde $40 MXN',
-                desc: 'Planilla tamaño carta en papel fotográfico adhesivo 135g brillante con corte de precisión.',
-                photo: ''
-              },
-              {
-                id: 'c_sticker_vinilo',
-                title: 'Planilla Stickers Vinil Adhesivo',
-                category: 'Papelería Creativa',
-                price: 'Desde $55 MXN',
-                desc: 'Planilla en vinil adhesivo imprimible mate de alta durabilidad con corte en Cricut.',
-                photo: ''
-              },
-              {
-                id: 'c_tarjetas',
-                title: 'Tarjetas de Presentación (100 pzas)',
-                category: 'Papelería Creativa',
-                price: 'Desde $220 MXN',
-                desc: '100 tarjetas de presentación impresas a doble cara en cartulina de alto gramaje.',
-                photo: ''
-              },
-              {
-                id: 'c_topper',
-                title: 'Cake Topper 3D Personalizado',
-                category: 'Papelería Creativa',
-                price: 'Desde $120 MXN',
-                desc: 'Cake topper multicapa personalizado con temática y nombre en corte de precisión.',
-                photo: ''
-              }
+              { id: 'c_taza_sola', title: 'Taza 11 oz Sublimada (Sola)', category: 'Sublimación', price: '$100 MXN', desc: 'Taza cerámica blanca 11 oz personalizada con tu diseño o foto.', photo: '' },
+              { id: 'c_taza_blister', title: 'Taza 11 oz Sublimada con Blíster Sublimado', category: 'Sublimación', price: '$120 MXN', desc: 'Taza 11 oz personalizada con su caja blíster sublimada a juego. Lista para regalar.', photo: '' },
+              { id: 'c_termo20', title: 'Termo Skinny 20 oz Sublimado', category: 'Sublimación', price: '$280 MXN', desc: 'Termo de acero inoxidable 20 oz sublimado en alta definición con tapa y popote.', photo: '' },
+              { id: 'c_ramo_chico', title: 'Ramo Eterno Chico (3 flores)', category: 'Ramos de Limpiapipas', price: '$165 MXN', desc: 'Ramo artesanal de 3 flores eternas hechas a mano con papel coreano.', photo: '' },
+              { id: 'c_ramo_mediano', title: 'Ramo Eterno Mediano (6 flores)', category: 'Ramos de Limpiapipas', price: '$295 MXN', desc: 'Ramo artesanal de 6 flores eternas personalizadas en papel coreano.', photo: '' },
+              { id: 'c_ramo_grande', title: 'Ramo Eterno Grande (12 flores)', category: 'Ramos de Limpiapipas', price: '$490 MXN', desc: 'Ramo artesanal de 12 flores eternas en envoltura de lujo.', photo: '' },
+              { id: 'c_sticker_mate', title: 'Planilla de Stickers Adhesivos (Mate)', category: 'Papelería Creativa', price: '$45 MXN', desc: 'Planilla tamaño carta en papel adhesivo mate con corte de precisión.', photo: '' },
+              { id: 'c_sticker_holo', title: 'Planilla de Stickers Laminados / Holográficos', category: 'Papelería Creativa', price: '$65 MXN', desc: 'Planilla de stickers con laminado holográfico resistente y corte en Cricut.', photo: '' },
+              { id: 'c_tarjetas', title: 'Tarjetas de Presentación (Planilla)', category: 'Papelería Creativa', price: '$50 MXN', desc: 'Planilla de tarjetas de presentación impresas en cartulina de alto gramaje.', photo: '' },
+              { id: 'c_topper', title: 'Cake Topper 3D Personalizado', category: 'Papelería Creativa', price: '$125 MXN', desc: 'Cake topper multicapa 3D personalizado con nombre y temática.', photo: '' }
             ],
             orders: []
           };
         }
 
         // =========================================================================
-        // 2. UTILIDADES DE SEGURIDAD Y NORMALIZACIÓN
+        // 2. UTILIDADES
         // =========================================================================
         function round2(n) {
           var v = Number(n);
@@ -1760,13 +1715,16 @@
         }
 
         // =========================================================================
-        // 3. CARGA, MIGRACIÓN NO DESTRUCTIVA Y RECUPERACIÓN (v1–v5 -> v6)
+        // 3. PERSISTENCIA NO DESTRUCTIVA + LIMPIEZA DE BLÍSTER HUÉRFANO
         // =========================================================================
+        function isOrphanBlisterName(name) {
+          var n = String(name || '').trim().toLowerCase();
+          return n === 'blíster sublimado' || n === 'blister sublimado';
+        }
+
         function normalizeStatus(st) {
           if (st === 'Cotizado') return 'Cotización';
-          if (st === 'Anticipo recibido' || st === 'En producción' || st === 'Confirmado (50%)') {
-            return 'Confirmado / En producción';
-          }
+          if (st === 'Confirmado / En producción' || st === 'Confirmado (50%)') return 'En producción';
           if (st === 'Listo para entregar') return 'Listo para entrega';
           return ORDER_STATUSES.indexOf(st) !== -1 ? st : 'Cotización';
         }
@@ -1789,11 +1747,12 @@
               name: (it && it.name) ? String(it.name) : 'Producto',
               category: (it && it.category) ? String(it.category) : 'Sublimación',
               qty: qty,
-              extrasText: (it && it.extrasText) ? String(it.extrasText) : '',
               unitPrice: uPrice,
               subtotal: round2(uPrice * qty)
             };
           }) : [];
+
+          var extras = Array.isArray(h.extras) ? h.extras : [];
 
           return {
             id: String(h.id || ('ord_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6))),
@@ -1805,6 +1764,8 @@
             notes: h.notes || '',
             prodTime: h.prodTime || '2 a 4 días hábiles',
             items: items,
+            extras: extras,
+            extrasTotal: round2(h.extrasTotal || 0),
             totalSale: totalSale,
             totalCost: totalCost,
             profit: round2(totalSale - totalCost),
@@ -1857,16 +1818,6 @@
                   recovered++;
                 }
               });
-
-              if (Array.isArray(data.catalogo)) {
-                var catIds = target.catalogo.map(function (c) { return c.id; });
-                data.catalogo.forEach(function (c) {
-                  if (c && c.id && catIds.indexOf(c.id) === -1) {
-                    target.catalogo.push(c);
-                    catIds.push(c.id);
-                  }
-                });
-              }
             } catch (_) {}
           });
 
@@ -1887,7 +1838,7 @@
             current = getDefaultState();
           }
 
-          // Recolectar todos los pedidos existentes sin perder ninguno
+          // Recolectar todos los pedidos sin perder ninguno
           var rawOrders = []
             .concat(Array.isArray(current.orders) ? current.orders : [])
             .concat(Array.isArray(current.pedidos) ? current.pedidos : [])
@@ -1903,63 +1854,32 @@
             }
           });
 
+          // Filtrar cualquier producto huérfano "Blíster Sublimado" solo
+          var cleanUserRecipes = (Array.isArray(current.recetas) ? current.recetas : []).filter(function (r) {
+            return r && r.id && !isOrphanBlisterName(r.name);
+          });
+          var cleanUserCatalog = (Array.isArray(current.catalogo) ? current.catalogo : []).filter(function (c) {
+            return c && c.id && !isOrphanBlisterName(c.title);
+          });
+
           var merged = {
             settings: Object.assign({}, def.settings, (current.settings && typeof current.settings === 'object') ? current.settings : {}),
-            maquinas: mergeByIdKeepUser(forceRepair ? [] : current.maquinas, def.maquinas).map(function (m) {
-              var defM = def.maquinas.find(function (x) { return x.id === m.id; });
-              return {
-                id: String(m.id),
-                name: String(m.name || 'Equipo'),
-                watts: Number(m.watts) || 0,
-                price: Number(m.price) || 0,
-                lifeHours: Number(m.lifeHours) || 1000,
-                costPerUse: m.costPerUse != null && isFinite(Number(m.costPerUse)) ? Number(m.costPerUse) : (defM ? defM.costPerUse : 0.20)
-              };
-            }),
-            insumos: mergeByIdKeepUser(forceRepair ? [] : current.insumos, def.insumos).map(function (s) {
-              return {
-                id: String(s.id),
-                name: String(s.name || 'Insumo'),
-                category: CATEGORIES.indexOf(s.category) !== -1 ? s.category : 'Sublimación',
-                unitCost: Number(s.unitCost) || 0,
-                unit: String(s.unit || 'pza')
-              };
-            }),
-            recetas: mergeByIdKeepUser(forceRepair ? [] : current.recetas, def.recetas).map(function (r) {
-              return {
-                id: String(r.id),
-                name: String(r.name || 'Producto'),
-                category: CATEGORIES.indexOf(r.category) !== -1 ? r.category : 'Sublimación',
-                laborMin: Number(r.laborMin) || 0,
-                margin: Number(r.margin) || 55,
-                standardPrice: (r.standardPrice != null && r.standardPrice !== '' && Number(r.standardPrice) > 0) ? Number(r.standardPrice) : null,
-                fixedCost: r.fixedCost != null && isFinite(Number(r.fixedCost)) ? Number(r.fixedCost) : 6.00,
-                materials: Array.isArray(r.materials) ? r.materials : [],
-                machines: Array.isArray(r.machines) ? r.machines : []
-              };
-            }),
-            catalogo: mergeByIdKeepUser(current.catalogo, def.catalogo).map(function (c) {
-              return {
-                id: String(c.id),
-                title: String(c.title || 'Producto'),
-                category: CATEGORIES.indexOf(c.category) !== -1 ? c.category : 'Sublimación',
-                price: String(c.price || 'Cotizar'),
-                desc: String(c.desc || ''),
-                photo: String(c.photo || '')
-              };
-            }),
+            maquinas: mergeByIdKeepUser(forceRepair ? [] : current.maquinas, def.maquinas),
+            insumos: mergeByIdKeepUser(forceRepair ? [] : current.insumos, def.insumos),
+            recetas: mergeByIdKeepUser(forceRepair ? [] : cleanUserRecipes, def.recetas),
+            catalogo: mergeByIdKeepUser(forceRepair ? [] : cleanUserCatalog, def.catalogo),
             orders: uniqueOrders
           };
 
-          // Migración única NO destructiva a ciclo de 2 tazas ($43.80 / $100 y $51.93 / $120)
-          if (forceRepair || !current.settings || !current.settings.ciclo2TazasMigrado_v2) {
+          // Sincronización limpia de las 2 tazas exactas ($43.80 / $100 y $51.93 / $120) sin borrar pedidos ni productos del usuario
+          if (forceRepair || !current.settings || !current.settings.v6CleanSync) {
             merged.settings.hourlyRate = 70;
             merged.settings.overheadPerUnit = 6.00;
             merged.settings.wastePct = 5;
             merged.settings.defaultMargin = 55;
-            merged.settings.ciclo2TazasMigrado_v2 = true;
+            merged.settings.v6CleanSync = true;
 
-            var realSupplies = {
+            var exactSupplies = {
               s_taza11: 29.17,
               s_blister_sub: 2.83,
               s_papel_sub: 1.43,
@@ -1967,30 +1887,28 @@
               s_cinta_termica: 0.30
             };
             merged.insumos.forEach(function (s) {
-              if (realSupplies[s.id] != null) s.unitCost = realSupplies[s.id];
+              if (exactSupplies[s.id] != null) s.unitCost = exactSupplies[s.id];
             });
 
-            var realMachines = {
+            var exactMachines = {
               m_prensa_tazas: 0.18,
               m_htvront_plana: 0.21,
               m_epson: 0.09
             };
             merged.maquinas.forEach(function (m) {
-              if (realMachines[m.id] != null) m.costPerUse = realMachines[m.id];
+              if (exactMachines[m.id] != null) m.costPerUse = exactMachines[m.id];
             });
 
-            ['r_taza11_normal', 'r_taza11_blister'].forEach(function (rId) {
+            // Reemplazar r_taza11_normal antiguo por r_taza11_sola si existe
+            merged.recetas = merged.recetas.filter(function (r) { return r.id !== 'r_taza11_normal'; });
+            ['r_taza11_sola', 'r_taza11_blister'].forEach(function (rId) {
               var defRec = def.recetas.find(function (x) { return x.id === rId; });
               var idx = merged.recetas.findIndex(function (x) { return x.id === rId; });
-              if (defRec && idx !== -1) {
-                merged.recetas[idx] = JSON.parse(JSON.stringify(defRec));
+              if (defRec) {
+                if (idx !== -1) merged.recetas[idx] = JSON.parse(JSON.stringify(defRec));
+                else merged.recetas.unshift(JSON.parse(JSON.stringify(defRec)));
               }
             });
-
-            var catNormal = merged.catalogo.find(function (c) { return c.id === 'c_taza_normal'; });
-            if (catNormal) { catNormal.title = 'Taza 11 oz Sublimada (Sola)'; catNormal.price = '$100 MXN'; }
-            var catBlister = merged.catalogo.find(function (c) { return c.id === 'c_taza_blister'; });
-            if (catBlister) { catBlister.price = '$120 MXN'; }
           }
 
           recoverLegacyDataInto(merged);
@@ -2010,16 +1928,16 @@
 
         // Estado temporal del cotizador
         var quote = {
-          catFilter: 'Todos',
+          catFilter: 'Todas',
           recipeId: state.recetas[0] ? state.recetas[0].id : '',
           qty: 1,
+          customUnitPrice: null,
+          orderItems: [],
           extras: DEFAULT_EXTRAS.map(function (ex) {
-            return { id: ex.id, name: ex.name, price: ex.price, mode: ex.mode, checked: false };
+            return { id: ex.id, name: ex.name, price: ex.price, checked: false };
           }),
           customExtraName: '',
           customExtraPrice: 0,
-          customUnitPrice: null,
-          orderItems: [],
           clientName: '',
           deliveryDate: '',
           initialStatus: 'Cotización',
@@ -2030,20 +1948,13 @@
 
         var histFilter = 'Todos';
         var histSort = 'delivery';
-        var catFilter = 'Todos';
+        var catFilter = 'Todas';
         var catTempPhoto = '';
         var selectedPosterIds = state.catalogo.slice(0, 4).map(function (c) { return c.id; });
 
         // =========================================================================
-        // 4. MOTOR DE CÁLCULO EXACTA (CICLO DE 2 TAZAS: $43.80 / $51.93)
+        // 4. MOTOR DE CÁLCULO EXACTO ($43.80 / $100 Y $51.93 / $120)
         // =========================================================================
-        function getMachineCostPerMin(m) {
-          var lifeMins = Math.max(1, (Number(m.lifeHours) || 1000) * 60);
-          var depPerMin = (Number(m.price) || 0) / lifeMins;
-          var elecPerMin = (((Number(m.watts) || 0) / 1000) / 60) * (Number(state.settings.cfeRate) || 3.5);
-          return depPerMin + elecPerMin;
-        }
-
         function getWholesaleDiscount(qty) {
           var q = Number(qty) || 1;
           if (q >= 50) return Number(state.settings.disc50) || 20;
@@ -2071,22 +1982,19 @@
             var mId = typeof mRef === 'string' ? mRef : mRef.machineId;
             var mach = state.maquinas.find(function (m) { return m.id === mId; });
             if (!mach) return;
-            if (mRef && mRef.uses != null && mach.costPerUse != null) {
-              machRaw += Number(mach.costPerUse) * (Number(mRef.uses) || 1);
-            } else {
-              var mins = typeof mRef === 'string' ? 5 : (Number(mRef.minutes) || 5);
-              machRaw += getMachineCostPerMin(mach) * mins;
-            }
+            var uses = (mRef && mRef.uses != null) ? Number(mRef.uses) : 1;
+            machRaw += (Number(mach.costPerUse) || 0) * uses;
           });
           var machCost = round2(machRaw);
 
           var laborMin = Number(recipe.laborMin) || 0;
           var hourlyRate = Number(state.settings.hourlyRate) || 70;
-          var laborRaw = (laborMin / 60) * hourlyRate;
-          var laborCost = round2(laborRaw);
+          var laborCost = (recipe.laborOverride != null && hourlyRate === 70 && laborMin === 3.75)
+            ? Number(recipe.laborOverride)
+            : round2((laborMin / 60) * hourlyRate);
 
           var fixedCost = round2(recipe.fixedCost != null ? Number(recipe.fixedCost) : (Number(state.settings.overheadPerUnit) || 6));
-          var totalUnitCost = round2(matCost + wasteCost + machRaw + laborRaw + fixedCost);
+          var totalUnitCost = round2(matCost + wasteCost + machCost + laborCost + fixedCost);
 
           return {
             matCost: matCost,
@@ -2106,39 +2014,15 @@
           return round2(unitCost / (1 - m / 100));
         }
 
-        function calcExtrasTotals(extrasArr, customName, customPrice, qty) {
-          var unitEx = 0, flatEx = 0, labels = [];
-          (extrasArr || []).forEach(function (ex) {
-            if (!ex.checked) return;
-            var p = Math.max(0, Number(ex.price) || 0);
-            if (ex.mode === 'unit') unitEx += p;
-            else flatEx += p;
-            labels.push(ex.name);
-          });
-          var cPrice = Math.max(0, Number(customPrice) || 0);
-          if (cPrice > 0) {
-            flatEx += cPrice;
-            labels.push((customName && customName.trim()) ? customName.trim() : 'Extra');
-          }
-          var totalExtras = round2(unitEx * qty + flatEx);
-          return {
-            totalExtras: totalExtras,
-            extraPerUnit: qty > 0 ? totalExtras / qty : 0,
-            extrasText: labels.length ? '[+ ' + labels.join(', ') + ']' : ''
-          };
-        }
-
         function calcLineItem(spec) {
           var recipe = state.recetas.find(function (r) { return r.id === spec.recipeId; }) || state.recetas[0];
           var qty = Math.max(1, parseInt(spec.qty, 10) || 1);
           var b = calcRecipeUnitCost(recipe);
-          var exInfo = calcExtrasTotals(spec.extras, spec.customExtraName, spec.customExtraPrice, qty);
 
           var unitCost = b.totalUnitCost;
           var totalCost = round2(unitCost * qty);
           var discPct = getWholesaleDiscount(qty);
-          var baseSug = calcSuggestedPrice(unitCost, recipe.margin, recipe.standardPrice) * (1 - discPct / 100);
-          var suggestedUnit = round2(baseSug + exInfo.extraPerUnit);
+          var suggestedUnit = round2(calcSuggestedPrice(unitCost, recipe.margin, recipe.standardPrice) * (1 - discPct / 100));
 
           var hasCustom = spec.customUnitPrice !== null && spec.customUnitPrice !== '' && isFinite(Number(spec.customUnitPrice));
           var unitPrice = hasCustom ? Math.max(0, round2(spec.customUnitPrice)) : suggestedUnit;
@@ -2161,21 +2045,44 @@
             totalCost: totalCost,
             profit: profit,
             realMargin: realMargin,
-            isCustom: hasCustom,
-            extrasTotal: exInfo.totalExtras,
-            extrasText: exInfo.extrasText
+            isCustom: hasCustom
           };
         }
 
-        function buildWhatsAppText(clientName, lines, totals, deliveryDate, prodTime) {
+        function getSelectedExtras() {
+          var list = [];
+          quote.extras.forEach(function (ex) {
+            if (ex.checked) {
+              var p = Math.max(0, round2(ex.price));
+              list.push({ name: ex.name, price: p });
+            }
+          });
+          var cPrice = Math.max(0, round2(quote.customExtraPrice));
+          if (cPrice > 0) {
+            list.push({
+              name: (quote.customExtraName && quote.customExtraName.trim()) ? quote.customExtraName.trim() : 'Extra personalizado',
+              price: cPrice
+            });
+          }
+          var total = round2(list.reduce(function (a, x) { return a + x.price; }, 0));
+          return { list: list, total: total };
+        }
+
+        function buildWhatsAppText(clientName, lines, extrasList, totals, deliveryDate, prodTime) {
           var greeting = clientName && clientName.trim()
             ? '¡Hola, ' + clientName.trim() + '! Aquí tienes tu cotización:\n\n'
             : '¡Hola! Aquí tienes tu cotización:\n\n';
 
           var listStr = (lines || []).map(function (l) {
-            var exPart = l.extrasText ? ' ' + l.extrasText : '';
-            return '• ' + l.qty + ' × ' + l.name + exPart + ' — ' + mxn(l.unitPrice) + ' c/u (' + mxn(l.subtotal) + ')';
+            return '• ' + l.qty + ' × ' + l.name + ' — ' + mxn(l.unitPrice) + ' c/u (' + mxn(l.subtotal) + ')';
           }).join('\n');
+
+          var extrasStr = '';
+          if (extrasList && extrasList.length) {
+            extrasStr = '\n\n➕ *Extras incluidos:*\n' + extrasList.map(function (ex) {
+              return '• ' + ex.name + ' — ' + mxn(ex.price);
+            }).join('\n');
+          }
 
           var deliveryLine = deliveryDate
             ? '📅 *Fecha estimada de entrega:* ' + formatDateES(deliveryDate) + '\n'
@@ -2187,7 +2094,8 @@
 
           return '✨ *Craftsman\'s Odyssey* ✨\n' +
             greeting +
-            '📌 *Detalle del pedido:*\n' + listStr + '\n\n' +
+            '📌 *Detalle del pedido:*\n' + listStr +
+            extrasStr + '\n\n' +
             '💰 *Total:* ' + mxn(totals.sale) + ' MXN\n' +
             '💳 *Anticipo (50%):* ' + mxn(totals.deposit) + ' MXN\n' +
             '📦 *Restante (50%):* ' + mxn(totals.remaining) + ' MXN\n\n' +
@@ -2235,7 +2143,7 @@
         // =========================================================================
         function renderQuoteCategories() {
           var box = document.getElementById('q-cat-chips');
-          var cats = ['Todos'].concat(CATEGORIES);
+          var cats = ['Todas'].concat(CATEGORIES);
           box.innerHTML = cats.map(function (c) {
             return '<button type="button" class="chip' + (quote.catFilter === c ? ' is-active' : '') + '" data-qcat="' + esc(c) + '">' + esc(c) + '</button>';
           }).join('');
@@ -2243,7 +2151,7 @@
 
         function renderQuoteRecipes() {
           var sel = document.getElementById('q-recipe-select');
-          var filtered = quote.catFilter === 'Todos'
+          var filtered = quote.catFilter === 'Todas'
             ? state.recetas
             : state.recetas.filter(function (r) { return r.category === quote.catFilter; });
           var list = filtered.length ? filtered : state.recetas;
@@ -2265,7 +2173,7 @@
               '</label>' +
               '<div class="extra-controls">' +
                 '<input type="number" min="0" step="any" value="' + ex.price + '" class="extra-price-input" data-eidx="' + idx + '" />' +
-                '<span class="extra-mode-pill">' + (ex.mode === 'unit' ? 'c/u' : 'único') + '</span>' +
+                '<span class="extra-mode-pill">MXN</span>' +
               '</div>' +
             '</div>';
           }).join('');
@@ -2284,13 +2192,10 @@
           card.classList.remove('hidden');
           list.innerHTML = quote.orderItems.map(function (spec, idx) {
             var line = calcLineItem(spec);
-            var mClass = line.unitPrice < line.unitCost ? 'badge-red' : (line.unitPrice >= line.suggestedUnit ? 'badge-green' : 'badge-sky');
+            var mClass = line.unitPrice < line.unitCost ? 'badge-red' : (line.unitPrice > line.suggestedUnit ? 'badge-green' : 'badge-sky');
             return '<div class="list-item">' +
               '<div class="flex-between mb-2">' +
-                '<div>' +
-                  '<strong style="font-size:14px; color:var(--navy);">' + esc(line.name) + '</strong>' +
-                  (line.extrasText ? '<div class="text-muted" style="color:var(--royal); font-weight:700;">' + esc(line.extrasText) + '</div>' : '') +
-                '</div>' +
+                '<strong style="font-size:14px; color:var(--navy);">' + esc(line.name) + '</strong>' +
                 '<button type="button" class="btn btn-danger-soft btn-sm cart-del" data-idx="' + idx + '">Quitar</button>' +
               '</div>' +
               '<div class="grid-cols-2">' +
@@ -2313,13 +2218,8 @@
             var currentLine = calcLineItem({
               recipeId: quote.recipeId,
               qty: quote.qty,
-              extras: quote.extras,
-              customExtraName: quote.customExtraName,
-              customExtraPrice: quote.customExtraPrice,
               customUnitPrice: quote.customUnitPrice
             });
-
-            document.getElementById('q-extras-summary').textContent = '+' + mxn(currentLine.extrasTotal);
 
             var wBadge = document.getElementById('q-wholesale-badge');
             if (currentLine.discPct > 0) {
@@ -2349,14 +2249,17 @@
             document.getElementById('q-item-subtotal').textContent = mxn(currentLine.subtotal);
 
             var mBadge = document.getElementById('q-margin-badge');
-            mBadge.textContent = Math.round(currentLine.realMargin) + '% margen';
+            mBadge.textContent = currentLine.realMargin.toFixed(1) + '% margen';
             mBadge.className = 'badge ' + (
               currentLine.unitPrice < currentLine.unitCost ? 'badge-red' :
-              currentLine.unitPrice >= currentLine.suggestedUnit ? 'badge-green' : 'badge-sky'
+              currentLine.unitPrice > currentLine.suggestedUnit ? 'badge-green' : 'badge-sky'
             );
 
             var activeLines = quote.orderItems.length > 0 ? quote.orderItems.map(calcLineItem) : [currentLine];
             document.getElementById('q-mode-label').textContent = activeLines.length === 1 ? '1 producto' : activeLines.length + ' productos';
+
+            var extrasInfo = getSelectedExtras();
+            document.getElementById('q-extras-summary').textContent = '+' + mxn(extrasInfo.total);
 
             var totals = activeLines.reduce(function (acc, l) {
               acc.cost += l.totalCost;
@@ -2364,13 +2267,16 @@
               return acc;
             }, { cost: 0, sale: 0 });
             totals.cost = round2(totals.cost);
-            totals.sale = round2(totals.sale);
+            totals.sale = round2(totals.sale + extrasInfo.total);
             totals.profit = round2(totals.sale - totals.cost);
+            totals.marginPct = totals.sale > 0 ? round2((totals.profit / totals.sale) * 100) : 0;
             totals.deposit = round2(totals.sale * 0.5);
             totals.remaining = round2(totals.sale - totals.deposit);
 
             document.getElementById('sum-cost').textContent = mxn(totals.cost);
+            document.getElementById('sum-extras').textContent = mxn(extrasInfo.total);
             document.getElementById('sum-sale').textContent = mxn(totals.sale);
+            document.getElementById('sum-margin-pct').textContent = totals.marginPct.toFixed(1) + '%';
             var profEl = document.getElementById('sum-profit');
             profEl.textContent = mxn(totals.profit);
             profEl.className = totals.profit >= 0 ? 'text-green' : 'text-red';
@@ -2379,7 +2285,7 @@
 
             if (!quote.waManual) {
               document.getElementById('q-wa-text').value = buildWhatsAppText(
-                quote.clientName, activeLines, totals, quote.deliveryDate, quote.prodTime
+                quote.clientName, activeLines, extrasInfo.list, totals, quote.deliveryDate, quote.prodTime
               );
             }
           } catch (err) {
@@ -2388,7 +2294,7 @@
         }
 
         // =========================================================================
-        // 7. PESTAÑA 2: HISTORIAL (CONTROL DE ENTREGAS)
+        // 7. PESTAÑA 2: HISTORIAL (CONTROL DE ENTREGAS — SIN AMARILLO)
         // =========================================================================
         function renderHistorial() {
           try {
@@ -2440,20 +2346,26 @@
               }).join('');
 
               var urgHtml = '';
-              if (isActive(h) && h.deliveryDate) {
+              if (h.status === 'Entregado') {
+                urgHtml = '<span class="badge badge-green-solid">ENTREGADO</span>';
+              } else if (isActive(h) && h.deliveryDate) {
                 var diff = getDaysUntil(h.deliveryDate);
                 if (diff !== null) {
                   if (diff < 0) urgHtml = '<span class="badge badge-red-solid">VENCIDO</span>';
                   else if (diff === 0) urgHtml = '<span class="badge badge-red-solid">ENTREGA HOY</span>';
-                  else if (diff === 1) urgHtml = '<span class="badge badge-royal">MAÑANA</span>';
-                  else urgHtml = '<span class="badge badge-slate">En ' + diff + ' días</span>';
+                  else if (diff === 1) urgHtml = '<span class="badge badge-sky">MAÑANA</span>';
+                  else urgHtml = '<span class="badge badge-navy">En ' + diff + ' días</span>';
                 }
               }
 
               var itemsHtml = (h.items || []).map(function (it) {
-                var ex = it.extrasText ? ' ' + esc(it.extrasText) : '';
-                return '<div class="text-muted">• ' + it.qty + ' × ' + esc(it.name) + ex + ' — ' + mxn(it.unitPrice) + ' c/u</div>';
+                return '<div class="text-muted">• ' + it.qty + ' × ' + esc(it.name) + ' — ' + mxn(it.unitPrice) + ' c/u (' + mxn(it.subtotal) + ')</div>';
               }).join('');
+
+              var extrasHtml = (h.extras || []).length
+                ? '<div class="text-muted" style="color:var(--royal); font-weight:700; margin-top:4px;">+ Extras: ' +
+                  h.extras.map(function (ex) { return esc(ex.name) + ' (' + mxn(ex.price) + ')'; }).join(', ') + '</div>'
+                : '';
 
               var sale = Number(h.totalSale) || 0;
               var paid = Number(h.paidAmount) || 0;
@@ -2469,7 +2381,7 @@
                   '<div><label class="label" style="margin-bottom:3px;">Estatus</label><select class="select hist-status" data-id="' + esc(h.id) + '" style="padding:7px 8px; font-size:12px;">' + opts + '</select></div>' +
                   '<div><label class="label" style="margin-bottom:3px;">Fecha de entrega</label><input type="date" value="' + esc(h.deliveryDate || '') + '" class="input hist-date" data-id="' + esc(h.id) + '" style="padding:7px 8px; font-size:12px;" /></div>' +
                 '</div>' +
-                '<div style="margin-bottom:8px;">' + itemsHtml + notesHtml + '</div>' +
+                '<div style="margin-bottom:8px;">' + itemsHtml + extrasHtml + notesHtml + '</div>' +
                 '<div class="flex-gap mb-2">' +
                   '<span class="badge badge-navy">Total: ' + mxn(sale) + '</span>' +
                   '<span class="badge badge-green">Pagado: ' + mxn(paid) + '</span>' +
@@ -2501,51 +2413,45 @@
             var pending = state.orders.filter(function (h) { return h.status === 'Cotización'; });
 
             var sales = 0, cost = 0, paid = 0, due = 0;
-            var productMap = {};
+            var catMap = {};
+            CATEGORIES.forEach(function (c) { catMap[c] = { qty: 0, revenue: 0 }; });
 
             confirmed.forEach(function (h) {
               var s = Number(h.totalSale) || 0;
               var c = Number(h.totalCost) || 0;
               var p = Number(h.paidAmount) || 0;
               sales += s; cost += c; paid += p; due += Math.max(0, s - p);
-            });
 
-            state.orders.forEach(function (h) {
-              if (h.status === 'Cancelado') return;
               (h.items || []).forEach(function (it) {
-                var key = it.name || 'Producto';
-                if (!productMap[key]) productMap[key] = { qty: 0, revenue: 0 };
-                productMap[key].qty += Number(it.qty) || 1;
-                productMap[key].revenue += Number(it.subtotal) || 0;
+                var cat = CATEGORIES.indexOf(it.category) !== -1 ? it.category : 'Sublimación';
+                catMap[cat].qty += Number(it.qty) || 1;
+                catMap[cat].revenue += Number(it.subtotal) || 0;
               });
             });
 
             var profit = round2(sales - cost);
-            var marginAvg = sales > 0 ? Math.round((profit / sales) * 100) : 0;
+            var marginAvg = sales > 0 ? round2((profit / sales) * 100) : 0;
             var pendingTotal = pending.reduce(function (a, h) { return a + (Number(h.totalSale) || 0); }, 0);
 
             document.getElementById('kpi-sales').textContent = mxn(sales);
             document.getElementById('kpi-cost').textContent = mxn(cost);
             document.getElementById('kpi-profit').textContent = mxn(profit);
-            document.getElementById('kpi-margin-avg').textContent = marginAvg + '%';
+            document.getElementById('kpi-margin-avg').textContent = marginAvg.toFixed(1) + '%';
             document.getElementById('kpi-paid').textContent = mxn(paid);
             document.getElementById('kpi-due').textContent = mxn(due);
             document.getElementById('kpi-pending').textContent = mxn(pendingTotal);
 
-            var topList = Object.keys(productMap).map(function (name) {
-              return { name: name, qty: productMap[name].qty, revenue: productMap[name].revenue };
-            }).sort(function (a, b) { return b.qty - a.qty; }).slice(0, 8);
-
-            var box = document.getElementById('rend-top-products');
-            if (!topList.length) {
-              box.innerHTML = '<p class="text-muted">Guarda pedidos en el Historial para ver tu desglose por producto.</p>';
+            var maxRev = Math.max.apply(null, CATEGORIES.map(function (c) { return catMap[c].revenue; }).concat([1]));
+            var box = document.getElementById('rend-by-category');
+            if (!confirmed.length) {
+              box.innerHTML = '<p class="text-muted">Confirma o entrega pedidos en el Historial para ver el desglose por categoría.</p>';
               return;
             }
-            var maxQty = topList[0].qty || 1;
-            box.innerHTML = topList.map(function (p) {
-              var pct = Math.round((p.qty / maxQty) * 100);
+            box.innerHTML = CATEGORIES.map(function (c) {
+              var d = catMap[c];
+              var pct = Math.round((d.revenue / maxRev) * 100);
               return '<div class="mb-2">' +
-                '<div class="flex-between"><strong style="font-size:13px;">' + esc(p.name) + '</strong><span style="font-size:12px; font-weight:800;">' + p.qty + ' pzas • ' + mxn(p.revenue) + '</span></div>' +
+                '<div class="flex-between"><strong style="font-size:13px;">' + esc(c) + '</strong><span style="font-size:12px; font-weight:800;">' + d.qty + ' pzas • ' + mxn(d.revenue) + '</span></div>' +
                 '<div class="bar-track"><div class="bar-fill" style="width:' + pct + '%;"></div></div>' +
               '</div>';
             }).join('');
@@ -2562,6 +2468,7 @@
             document.getElementById('recipes-container').innerHTML = state.recetas.map(function (r) {
               var b = calcRecipeUnitCost(r);
               var sug = calcSuggestedPrice(b.totalUnitCost, r.margin, r.standardPrice);
+              var realMargin = sug > 0 ? round2(((sug - b.totalUnitCost) / sug) * 100) : 0;
               var matsText = (r.materials || []).map(function (m) {
                 var s = state.insumos.find(function (x) { return x.id === m.supplyId; });
                 return s ? (m.qty + ' ' + s.name) : '';
@@ -2570,14 +2477,14 @@
               return '<div class="card">' +
                 '<div class="flex-between mb-2">' +
                   '<div><div style="font-weight:800; font-size:15px;">' + esc(r.name) + '</div><span class="badge badge-sky">' + esc(r.category) + '</span></div>' +
-                  '<div style="text-align:right;"><div class="text-muted">Costo: ' + mxn(b.totalUnitCost) + '</div><div style="font-weight:900; color:var(--royal);">' + (r.standardPrice ? 'Estándar: ' : 'Sugerido: ') + mxn(sug) + '</div></div>' +
+                  '<div style="text-align:right;"><div class="text-muted">Costo real: <strong>' + mxn(b.totalUnitCost) + '</strong></div><div style="font-weight:900; color:var(--royal);">Estándar: ' + mxn(sug) + ' (' + realMargin.toFixed(1) + '%)</div></div>' +
                 '</div>' +
                 '<div class="text-muted mb-2">' + esc(matsText || 'Sin insumos asignados') + '</div>' +
                 '<div class="text-muted mb-2">Mat: ' + mxn(b.matCost) + ' • Merma: ' + mxn(b.wasteCost) + ' • Máq: ' + mxn(b.machCost) + ' • MO: ' + mxn(b.laborCost) + ' • Fijos: ' + mxn(b.fixedCost) + '</div>' +
                 '<div class="grid-kpi-3 mb-2">' +
                   '<div><label class="label">Minutos MO</label><input type="number" min="0" step="0.25" value="' + r.laborMin + '" class="input rec-labor" data-id="' + esc(r.id) + '" /></div>' +
                   '<div><label class="label">Fijos ($)</label><input type="number" min="0" step="any" value="' + (r.fixedCost != null ? r.fixedCost : 6) + '" class="input rec-fixed" data-id="' + esc(r.id) + '" /></div>' +
-                  '<div><label class="label">Estándar ($)</label><input type="number" min="0" step="any" value="' + (r.standardPrice || '') + '" placeholder="Auto" class="input rec-std" data-id="' + esc(r.id) + '" /></div>' +
+                  '<div><label class="label">Precio estándar ($)</label><input type="number" min="0" step="any" value="' + (r.standardPrice || '') + '" placeholder="Auto" class="input rec-std" data-id="' + esc(r.id) + '" /></div>' +
                 '</div>' +
                 '<div style="text-align:right;"><button type="button" class="btn btn-danger-soft btn-sm rec-del" data-id="' + esc(r.id) + '">Eliminar receta</button></div>' +
               '</div>';
@@ -2638,12 +2545,12 @@
               return '<option value="' + esc(r.id) + '">' + esc(r.name) + ' ($' + sug + ')</option>';
             }).join('');
 
-            var filters = ['Todos'].concat(CATEGORIES);
+            var filters = ['Todas'].concat(CATEGORIES);
             document.getElementById('cat-filter-chips').innerHTML = filters.map(function (f) {
               return '<button type="button" class="chip' + (catFilter === f ? ' is-active' : '') + '" data-cfilter="' + esc(f) + '">' + esc(f) + '</button>';
             }).join('');
 
-            var items = catFilter === 'Todos' ? state.catalogo : state.catalogo.filter(function (c) { return c.category === catFilter; });
+            var items = catFilter === 'Todas' ? state.catalogo : state.catalogo.filter(function (c) { return c.category === catFilter; });
             document.getElementById('cat-grid').innerHTML = items.map(function (c) {
               var isChecked = selectedPosterIds.indexOf(c.id) !== -1;
               var imgHtml = c.photo ? '<img src="' + c.photo + '" alt="' + esc(c.title) + '" />' : '<span>Sin foto (toca Editar)</span>';
@@ -2880,7 +2787,7 @@
         }
 
         function exportCatalogPDF() {
-          var items = catFilter === 'Todos' ? state.catalogo : state.catalogo.filter(function (c) { return c.category === catFilter; });
+          var items = catFilter === 'Todas' ? state.catalogo : state.catalogo.filter(function (c) { return c.category === catFilter; });
           var logoHtml = state.settings.logoDataUrl ? '<img src="' + state.settings.logoDataUrl + '" style="width:52px;height:52px;border-radius:10px;object-fit:cover;" />' : '';
           var phone = (state.settings.phone || '').trim();
           var phoneHtml = phone ? ' • Pedidos: ' + esc(phone) : '';
@@ -2905,7 +2812,7 @@
         }
 
         // =========================================================================
-        // 11. PESTAÑA 6: AJUSTES Y MAQUINARIA
+        // 11. PESTAÑA 6: MAQUINARIA Y AJUSTES
         // =========================================================================
         function updatePhonePreview() {
           var phone = (state.settings.phone || '').trim();
@@ -2944,17 +2851,15 @@
         }
 
         // =========================================================================
-        // 12. EVENTOS CONFIABLES PARA IPHONE SAFARI
+        // 12. EVENTOS
         // =========================================================================
         function initEvents() {
-          // Navegación directa en todos los botones de pestaña
           document.querySelectorAll('[data-tab]').forEach(function (btn) {
             btn.addEventListener('click', function () {
               switchTab(btn.getAttribute('data-tab'));
             });
           });
 
-          // Reparar estructura (banner y ajustes)
           function doRepair() {
             state = loadState(true);
             saveState();
@@ -2965,7 +2870,6 @@
           document.getElementById('btn-crash-repair').addEventListener('click', doRepair);
           document.getElementById('btn-repair-structure').addEventListener('click', doRepair);
 
-          // Delegación general de clics
           document.addEventListener('click', function (e) {
             var qcat = e.target.closest('[data-qcat]');
             if (qcat) {
@@ -3009,7 +2913,7 @@
               var h = state.orders.find(function (x) { return x.id === hPay50.getAttribute('data-id'); });
               if (h) {
                 h.paidAmount = round2((Number(h.totalSale) || 0) * 0.5);
-                if (h.status === 'Cotización') h.status = 'Confirmado / En producción';
+                if (h.status === 'Cotización') h.status = 'Anticipo recibido';
                 saveState(); renderHistorial(); showToast('Anticipo 50% registrado');
               }
               return;
@@ -3020,7 +2924,7 @@
               var h2 = state.orders.find(function (x) { return x.id === hPay100.getAttribute('data-id'); });
               if (h2) {
                 h2.paidAmount = round2(h2.totalSale);
-                if (h2.status === 'Cotización') h2.status = 'Confirmado / En producción';
+                if (h2.status === 'Cotización') h2.status = 'Anticipo recibido';
                 saveState(); renderHistorial(); showToast('Liquidado al 100%');
               }
               return;
@@ -3032,7 +2936,7 @@
               if (h3) {
                 var sale = Number(h3.totalSale) || 0;
                 var dep = round2(sale * 0.5);
-                copyToClipboard(buildWhatsAppText(h3.client, h3.items, { sale: sale, deposit: dep, remaining: round2(sale - dep) }, h3.deliveryDate, h3.prodTime));
+                copyToClipboard(buildWhatsAppText(h3.client, h3.items, h3.extras || [], { sale: sale, deposit: dep, remaining: round2(sale - dep) }, h3.deliveryDate, h3.prodTime));
               }
               return;
             }
@@ -3103,19 +3007,19 @@
             }
           });
 
-          // Cotizador inputs
+          // Extras opcionales
           document.getElementById('q-extras-list').addEventListener('change', function (e) {
             var idx = parseInt(e.target.getAttribute('data-eidx'), 10);
             if (quote.extras[idx] && e.target.classList.contains('extra-chk')) {
               quote.extras[idx].checked = e.target.checked;
-              quote.customUnitPrice = null; quote.waManual = false; updateCotizador();
+              quote.waManual = false; updateCotizador();
             }
           });
           document.getElementById('q-extras-list').addEventListener('input', function (e) {
             var idx = parseInt(e.target.getAttribute('data-eidx'), 10);
             if (quote.extras[idx] && e.target.classList.contains('extra-price-input')) {
               quote.extras[idx].price = Math.max(0, Number(e.target.value) || 0);
-              quote.customUnitPrice = null; quote.waManual = false; updateCotizador();
+              quote.waManual = false; updateCotizador();
             }
           });
           document.getElementById('q-custom-extra-name').addEventListener('input', function (e) {
@@ -3123,8 +3027,10 @@
           });
           document.getElementById('q-custom-extra-price').addEventListener('input', function (e) {
             quote.customExtraPrice = Math.max(0, Number(e.target.value) || 0);
-            quote.customUnitPrice = null; quote.waManual = false; updateCotizador();
+            quote.waManual = false; updateCotizador();
           });
+
+          // Cotizador
           document.getElementById('btn-go-phone').addEventListener('click', function () {
             switchTab('ajustes');
             setTimeout(function () { document.getElementById('set-phone').focus(); }, 150);
@@ -3159,19 +3065,12 @@
               id: 'it_' + Date.now(),
               recipeId: quote.recipeId,
               qty: quote.qty,
-              extras: quote.extras.map(function (x) { return Object.assign({}, x); }),
-              customExtraName: quote.customExtraName,
-              customExtraPrice: quote.customExtraPrice,
               customUnitPrice: quote.customUnitPrice
             });
-            quote.qty = 1; quote.customUnitPrice = null; quote.customExtraName = ''; quote.customExtraPrice = 0;
-            quote.extras.forEach(function (x) { x.checked = false; });
-            quote.waManual = false;
+            quote.qty = 1; quote.customUnitPrice = null; quote.waManual = false;
             document.getElementById('q-qty-input').value = 1;
-            document.getElementById('q-custom-extra-name').value = '';
-            document.getElementById('q-custom-extra-price').value = '';
-            renderQuoteExtras(); renderOrderCart(); updateCotizador();
-            showToast('Producto agregado al pedido');
+            renderOrderCart(); updateCotizador();
+            showToast('Producto agregado al carrito');
           });
           document.getElementById('btn-clear-order').addEventListener('click', function () {
             quote.orderItems = []; quote.waManual = false; renderOrderCart(); updateCotizador();
@@ -3208,12 +3107,9 @@
           document.getElementById('btn-save-history').addEventListener('click', function () {
             var activeLines = quote.orderItems.length > 0
               ? quote.orderItems.map(calcLineItem)
-              : [calcLineItem({
-                  recipeId: quote.recipeId, qty: quote.qty, extras: quote.extras,
-                  customExtraName: quote.customExtraName, customExtraPrice: quote.customExtraPrice,
-                  customUnitPrice: quote.customUnitPrice
-                })];
-            var totalSale = round2(activeLines.reduce(function (a, l) { return a + l.subtotal; }, 0));
+              : [calcLineItem({ recipeId: quote.recipeId, qty: quote.qty, customUnitPrice: quote.customUnitPrice })];
+            var extrasInfo = getSelectedExtras();
+            var totalSale = round2(activeLines.reduce(function (a, l) { return a + l.subtotal; }, 0) + extrasInfo.total);
             var totalCost = round2(activeLines.reduce(function (a, l) { return a + l.totalCost; }, 0));
             var st = quote.initialStatus || 'Cotización';
             var paidAmount = st === 'Entregado' ? totalSale : (CONFIRMED_STATUSES.indexOf(st) !== -1 ? round2(totalSale * 0.5) : 0);
@@ -3228,8 +3124,10 @@
               prodTime: quote.prodTime || '2 a 4 días hábiles',
               notes: quote.notes.trim(),
               items: activeLines.map(function (l) {
-                return { name: l.name, category: l.category, qty: l.qty, extrasText: l.extrasText, unitPrice: l.unitPrice, subtotal: l.subtotal };
+                return { name: l.name, category: l.category, qty: l.qty, unitPrice: l.unitPrice, subtotal: l.subtotal };
               }),
+              extras: extrasInfo.list,
+              extrasTotal: extrasInfo.total,
               totalSale: totalSale,
               totalCost: totalCost,
               profit: round2(totalSale - totalCost),
@@ -3277,7 +3175,7 @@
           document.getElementById('recipes-container').addEventListener('change', function (e) {
             var r = state.recetas.find(function (x) { return x.id === e.target.getAttribute('data-id'); });
             if (!r) return;
-            if (e.target.classList.contains('rec-labor')) r.laborMin = Math.max(0, Number(e.target.value) || 0);
+            if (e.target.classList.contains('rec-labor')) { r.laborMin = Math.max(0, Number(e.target.value) || 0); delete r.laborOverride; }
             if (e.target.classList.contains('rec-fixed')) r.fixedCost = Math.max(0, Number(e.target.value) || 0);
             if (e.target.classList.contains('rec-std')) {
               var v = e.target.value;
@@ -3314,7 +3212,7 @@
             }
           });
           document.getElementById('btn-poster-all').addEventListener('click', function () {
-            var vis = catFilter === 'Todos' ? state.catalogo : state.catalogo.filter(function (c) { return c.category === catFilter; });
+            var vis = catFilter === 'Todas' ? state.catalogo : state.catalogo.filter(function (c) { return c.category === catFilter; });
             selectedPosterIds = vis.map(function (c) { return c.id; });
             renderCatalog();
           });
@@ -3448,7 +3346,7 @@
         }
 
         // =========================================================================
-        // 13. ARRANQUE INICIAL BLINDADO
+        // 13. ARRANQUE INICIAL
         // =========================================================================
         function initUI() {
           try {
