@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Craftsman's" />
   <meta name="theme-color" content="#132645" />
-  <title>Craftsman's Odyssey — Cotizador y Taller</title>
+  <title>Craftsman's Odyssey — Cotizador y Gestión de Taller</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -20,13 +20,13 @@
             sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
           },
           colors: {
-            brandNavy: '#132645',
-            brandNavyDark: '#0D1B33',
-            brandNavyMid: '#1E3A63',
+            navy: '#132645',
+            navyDark: '#0D1B33',
+            navyMid: '#1E3A63',
             brandRed: '#E5322D',
             brandRedHover: '#C92622',
-            brandSky: '#7BB5E6',
-            brandBg: '#F4F7FB',
+            skyAccent: '#7BB5E6',
+            pageBg: '#F4F7FA',
           }
         }
       }
@@ -40,19 +40,19 @@
     html, body {
       margin: 0;
       padding: 0;
-      background-color: #F4F7FB;
+      background-color: #F4F7FA;
       color: #132645;
       font-family: 'Inter', system-ui, -apple-system, sans-serif;
       -webkit-font-smoothing: antialiased;
       overflow-x: hidden;
     }
 
-    /* Main scrollable container padding so nothing hides behind fixed bottom bar */
+    /* Espacio inferior para que el contenido nunca quede oculto tras la barra fija */
     #app-main {
       padding-bottom: 120px;
     }
 
-    /* Fixed Bottom Navigation Bar (iOS / Safari PWA optimized) */
+    /* Barra de navegación inferior fija optimizada para iPhone / Safari PWA */
     #bottom-nav {
       position: fixed;
       bottom: 0;
@@ -61,17 +61,17 @@
       z-index: 9999;
       background-color: #132645;
       border-top: 2px solid #7BB5E6;
-      box-shadow: 0 -6px 24px rgba(13, 27, 51, 0.28);
+      box-shadow: 0 -6px 24px rgba(13, 27, 51, 0.30);
       padding-top: 6px;
       padding-left: 4px;
       padding-right: 4px;
-      padding-bottom: max(12px, env(safe-area-inset-bottom));
+      padding-bottom: env(safe-area-inset-bottom);
+      padding-bottom: max(10px, env(safe-area-inset-bottom));
     }
 
     .nav-tab-btn {
       min-height: 54px;
       touch-action: manipulation;
-      -webkit-tap-highlight-color: transparent;
       cursor: pointer;
       color: #FFFFFF;
       background-color: transparent;
@@ -107,7 +107,7 @@
       letter-spacing: 0.01em;
     }
 
-    /* Desktop top nav buttons */
+    /* Navegación superior en escritorio */
     .desktop-tab-btn {
       touch-action: manipulation;
       cursor: pointer;
@@ -121,16 +121,16 @@
     .desktop-tab-btn.is-active {
       color: #FFFFFF;
       border-bottom-color: #E5322D;
-      background-color: rgba(229, 50, 45, 0.18);
+      background-color: rgba(229, 50, 45, 0.22);
     }
 
-    /* Custom range slider */
+    /* Slider de margen */
     input[type="range"] {
       -webkit-appearance: none;
       appearance: none;
       height: 6px;
       border-radius: 9999px;
-      background: #cbd5e1;
+      background: #CBD5E1;
       outline: none;
     }
     input[type="range"]::-webkit-slider-thumb {
@@ -141,7 +141,7 @@
       border-radius: 9999px;
       background: #E5322D;
       cursor: pointer;
-      border: 2px solid #ffffff;
+      border: 2px solid #FFFFFF;
       box-shadow: 0 2px 6px rgba(19, 38, 69, 0.35);
     }
     input[type="number"]::-webkit-inner-spin-button,
@@ -151,7 +151,7 @@
     }
     input[type="number"] { -moz-appearance: textfield; }
 
-    /* Print / PDF Styles for Catalog */
+    /* Estilos limpios de impresión / PDF para el Catálogo */
     #print-catalog-area { display: none; }
     @media print {
       @page {
@@ -177,13 +177,13 @@
     }
   </style>
 </head>
-<body class="min-h-screen">
+<body class="min-h-screen bg-[#F4F7FA] text-[#132645]">
 
-  <!-- Toast Notification Container -->
+  <!-- Notificaciones Toast -->
   <div id="toast-container" class="fixed top-16 right-4 z-[10000] flex flex-col gap-2 pointer-events-none max-w-xs w-full px-2"></div>
 
-  <!-- Custom Confirmation Modal (No native alert/confirm) -->
-  <div id="confirm-modal" class="fixed inset-0 z-[10001] hidden bg-[#0D1B33]/70 backdrop-blur-xs flex items-center justify-center p-4">
+  <!-- Modal de Confirmación (sin alert/confirm nativos) -->
+  <div id="confirm-modal" class="fixed inset-0 z-[10001] hidden bg-[#0D1B33]/75 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-sm w-full p-5 space-y-4">
       <h3 id="confirm-title" class="text-base font-extrabold text-[#132645]">Confirmar acción</h3>
       <p id="confirm-message" class="text-sm text-slate-600 leading-relaxed"></p>
@@ -198,56 +198,56 @@
     </div>
   </div>
 
-  <!-- Printable Catalog Area -->
+  <!-- Área de Impresión PDF del Catálogo -->
   <div id="print-catalog-area"></div>
 
-  <!-- App Shell -->
+  <!-- Contenedor Principal -->
   <div id="app-shell">
 
-    <!-- Top Brand Header -->
+    <!-- Cabecera Superior -->
     <header class="bg-[#132645] text-white sticky top-0 z-40 shadow-md border-b border-[#1E3A63]">
       <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
         <div class="flex items-center gap-3 min-w-0">
-          <div id="header-logo-wrap" class="w-11 h-11 rounded-xl bg-[#0D1B33] border border-[#7BB5E6]/50 flex items-center justify-center overflow-hidden shrink-0 shadow-inner"></div>
+          <div id="header-logo-wrap" class="w-11 h-11 rounded-xl bg-[#0D1B33] border border-[#7BB5E6]/50 flex items-center justify-center overflow-hidden shrink-0"></div>
           <div class="min-w-0">
             <h1 class="text-base sm:text-lg font-black tracking-tight text-white leading-tight truncate">
               CRAFTSMAN'S <span class="text-[#7BB5E6] font-bold">ODYSSEY</span>
             </h1>
             <p class="text-[11px] sm:text-xs text-[#7BB5E6] font-semibold truncate">
-              Cotizador Multi-Producto • Papelería creativa y más
+              Playa del Carmen • Sublimación, Ramos y Papelería
             </p>
           </div>
         </div>
         <div class="hidden sm:flex items-center gap-2 text-xs font-bold text-white bg-[#0D1B33] border border-[#7BB5E6]/40 px-3 py-1.5 rounded-xl shrink-0">
           <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-          <span>Guardado local</span>
+          <span>v4 • Guardado local</span>
         </div>
       </div>
 
-      <!-- Desktop 6-Tab Bar -->
+      <!-- Barra de 6 Pestañas para Escritorio -->
       <nav class="hidden md:flex max-w-6xl mx-auto px-4 sm:px-6 items-center gap-1 border-t border-[#1E3A63]" aria-label="Navegación escritorio">
-        <button type="button" data-tab="cotizador" class="desktop-tab-btn px-4 py-3 text-sm font-bold rounded-t-lg">1. Cotizar</button>
-        <button type="button" data-tab="historial" class="desktop-tab-btn px-4 py-3 text-sm font-bold rounded-t-lg">2. Pedidos</button>
-        <button type="button" data-tab="rendimientos" class="desktop-tab-btn px-4 py-3 text-sm font-bold rounded-t-lg">3. Ganancias</button>
-        <button type="button" data-tab="recetas" class="desktop-tab-btn px-4 py-3 text-sm font-bold rounded-t-lg">4. Recetas</button>
+        <button type="button" data-tab="cotizador" class="desktop-tab-btn px-4 py-3 text-sm font-bold rounded-t-lg">1. Cotizador</button>
+        <button type="button" data-tab="historial" class="desktop-tab-btn px-4 py-3 text-sm font-bold rounded-t-lg">2. Historial</button>
+        <button type="button" data-tab="rendimientos" class="desktop-tab-btn px-4 py-3 text-sm font-bold rounded-t-lg">3. Rendimientos</button>
+        <button type="button" data-tab="recetas" class="desktop-tab-btn px-4 py-3 text-sm font-bold rounded-t-lg">4. Recetas e Insumos</button>
         <button type="button" data-tab="catalogo" class="desktop-tab-btn px-4 py-3 text-sm font-bold rounded-t-lg">5. Catálogo</button>
-        <button type="button" data-tab="ajustes" class="desktop-tab-btn px-4 py-3 text-sm font-bold rounded-t-lg">6. Ajustes</button>
+        <button type="button" data-tab="ajustes" class="desktop-tab-btn px-4 py-3 text-sm font-bold rounded-t-lg">6. Maquinaria y Ajustes</button>
       </nav>
     </header>
 
-    <!-- Main Scrollable Content -->
+    <!-- Contenido Principal -->
     <main id="app-main" class="max-w-6xl mx-auto px-3 sm:px-6 py-4 sm:py-6">
 
       <!-- =================================================================== -->
-      <!-- TAB 1: COTIZAR (COTIZADOR MULTI-PRODUCTO)                           -->
+      <!-- PESTAÑA 1: COTIZADOR (MULTI-PRODUCTO)                               -->
       <!-- =================================================================== -->
       <section id="tab-cotizador" class="tab-panel space-y-5">
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
 
-          <!-- Left Column: Order Info + Product Builder + Cart -->
+          <!-- Columna Izquierda: Datos + Constructor de Producto + Carrito -->
           <div class="lg:col-span-7 space-y-4">
 
-            <!-- Client & Delivery -->
+            <!-- Datos del Pedido -->
             <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs space-y-3.5">
               <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
                 <h2 class="text-sm sm:text-base font-extrabold text-[#132645]">Datos del pedido</h2>
@@ -258,35 +258,35 @@
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label for="q-client" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Cliente o referencia</label>
-                  <input id="q-client" type="text" placeholder="Ej. Lupita - Combo graduación" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-[#F4F7FB] focus:bg-white focus:border-[#7BB5E6] outline-none text-sm font-semibold text-[#132645]" />
+                  <input id="q-client" type="text" placeholder="Ej. Sofía - 12 Tazas + Ramo" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-[#F4F7FA] focus:bg-white focus:border-[#7BB5E6] outline-none text-sm font-semibold text-[#132645]" />
                 </div>
                 <div>
                   <label for="q-days" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Tiempo de elaboración</label>
-                  <input id="q-days" type="text" value="2 a 4 días hábiles" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-[#F4F7FB] focus:bg-white focus:border-[#7BB5E6] outline-none text-sm font-semibold text-[#132645]" />
+                  <input id="q-days" type="text" value="2 a 4 días hábiles" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-[#F4F7FA] focus:bg-white focus:border-[#7BB5E6] outline-none text-sm font-semibold text-[#132645]" />
                 </div>
               </div>
             </div>
 
-            <!-- Product Builder -->
+            <!-- Constructor de Producto -->
             <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs space-y-4">
               <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
                 <h2 class="text-sm sm:text-base font-extrabold text-[#132645]">Configurar producto</h2>
-                <span class="text-xs font-semibold text-slate-400">1 o varios por pedido</span>
+                <span class="text-xs font-semibold text-slate-400">Cotiza 1 o combina varios</span>
               </div>
 
-              <!-- Category Chips -->
+              <!-- Filtro de Categoría -->
               <div>
                 <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Categoría</label>
-                <div id="q-categories" class="grid grid-cols-3 gap-2"></div>
+                <div id="q-categories" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
               </div>
 
-              <!-- Recipe Select -->
+              <!-- Desplegable de Receta -->
               <div>
                 <label for="q-recipe" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Producto / Receta</label>
-                <select id="q-recipe" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-[#F4F7FB] focus:bg-white focus:border-[#7BB5E6] outline-none text-sm font-bold text-[#132645]"></select>
+                <select id="q-recipe" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-[#F4F7FA] focus:bg-white focus:border-[#7BB5E6] outline-none text-sm font-bold text-[#132645]"></select>
               </div>
 
-              <!-- Quantity + Quick Buttons -->
+              <!-- Cantidad y Botones Rápidos -->
               <div class="space-y-2">
                 <div class="flex items-center justify-between">
                   <label for="q-qty" class="text-xs font-bold uppercase tracking-wider text-slate-500">Cantidad (piezas)</label>
@@ -294,29 +294,29 @@
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
                   <div class="flex items-center gap-1.5 w-36">
-                    <button id="btn-qty-dec" type="button" class="w-10 h-10 rounded-xl border border-slate-200 bg-[#F4F7FB] hover:bg-slate-200 text-[#132645] font-black text-lg flex items-center justify-center">−</button>
+                    <button id="btn-qty-dec" type="button" class="w-10 h-10 rounded-xl border border-slate-200 bg-[#F4F7FA] hover:bg-slate-200 text-[#132645] font-black text-lg flex items-center justify-center">−</button>
                     <input id="q-qty" type="number" min="1" step="1" value="1" class="w-full h-10 text-center rounded-xl border border-slate-200 bg-white focus:border-[#7BB5E6] outline-none text-base font-extrabold text-[#132645]" />
-                    <button id="btn-qty-inc" type="button" class="w-10 h-10 rounded-xl border border-slate-200 bg-[#F4F7FB] hover:bg-slate-200 text-[#132645] font-black text-lg flex items-center justify-center">+</button>
+                    <button id="btn-qty-inc" type="button" class="w-10 h-10 rounded-xl border border-slate-200 bg-[#F4F7FA] hover:bg-slate-200 text-[#132645] font-black text-lg flex items-center justify-center">+</button>
                   </div>
                   <div class="flex flex-wrap items-center gap-1.5">
-                    <button type="button" data-quick-qty="1" class="quick-qty-btn px-3 py-2 rounded-xl text-xs font-extrabold bg-[#F4F7FB] text-[#132645] border border-slate-200">1</button>
-                    <button type="button" data-quick-qty="6" class="quick-qty-btn px-3 py-2 rounded-xl text-xs font-extrabold bg-[#F4F7FB] text-[#132645] border border-slate-200">6</button>
-                    <button type="button" data-quick-qty="12" class="quick-qty-btn px-3 py-2 rounded-xl text-xs font-extrabold bg-[#F4F7FB] text-[#132645] border border-slate-200">12</button>
-                    <button type="button" data-quick-qty="25" class="quick-qty-btn px-3 py-2 rounded-xl text-xs font-extrabold bg-[#F4F7FB] text-[#132645] border border-slate-200">25</button>
-                    <button type="button" data-quick-qty="50" class="quick-qty-btn px-3 py-2 rounded-xl text-xs font-extrabold bg-[#F4F7FB] text-[#132645] border border-slate-200">50</button>
+                    <button type="button" data-quick-qty="1" class="quick-qty-btn px-3 py-2 rounded-xl text-xs font-extrabold bg-[#F4F7FA] text-[#132645] border border-slate-200">1</button>
+                    <button type="button" data-quick-qty="6" class="quick-qty-btn px-3 py-2 rounded-xl text-xs font-extrabold bg-[#F4F7FA] text-[#132645] border border-slate-200">6</button>
+                    <button type="button" data-quick-qty="12" class="quick-qty-btn px-3 py-2 rounded-xl text-xs font-extrabold bg-[#F4F7FA] text-[#132645] border border-slate-200">12</button>
+                    <button type="button" data-quick-qty="25" class="quick-qty-btn px-3 py-2 rounded-xl text-xs font-extrabold bg-[#F4F7FA] text-[#132645] border border-slate-200">25</button>
+                    <button type="button" data-quick-qty="50" class="quick-qty-btn px-3 py-2 rounded-xl text-xs font-extrabold bg-[#F4F7FA] text-[#132645] border border-slate-200">50</button>
                   </div>
                 </div>
               </div>
 
-              <!-- Quick Extras -->
+              <!-- Extras Opcionales -->
               <div class="space-y-2.5">
                 <label class="block text-xs font-bold uppercase tracking-wider text-slate-500">Extras opcionales</label>
                 <div id="q-extras-chips" class="flex flex-wrap gap-2"></div>
 
-                <!-- Complex Design Fee -->
+                <!-- Tarifa de Diseño Personalizado -->
                 <div id="q-design-box" class="hidden p-3 rounded-xl bg-[#7BB5E6]/15 border border-[#7BB5E6] flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <p class="text-xs font-extrabold text-[#132645]">Diseño complejo / desde cero (único)</p>
+                    <p class="text-xs font-extrabold text-[#132645]">Diseño personalizado (cargo único)</p>
                     <p class="text-[11px] text-[#1E3A63]">Se suma una sola vez a esta partida</p>
                   </div>
                   <div class="flex items-center gap-1.5">
@@ -326,26 +326,26 @@
                   </div>
                 </div>
 
-                <!-- Manual Extra -->
+                <!-- Extra Manual -->
                 <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
-                  <input id="q-manual-extra-desc" type="text" placeholder="Extra manual (ej. Moño satinado)" class="sm:col-span-8 px-3 py-2 rounded-xl border border-slate-200 bg-[#F4F7FB] focus:bg-white focus:border-[#7BB5E6] outline-none text-xs sm:text-sm" />
+                  <input id="q-manual-extra-desc" type="text" placeholder="Extra manual (ej. Moño o tarjeta)" class="sm:col-span-8 px-3 py-2 rounded-xl border border-slate-200 bg-[#F4F7FA] focus:bg-white focus:border-[#7BB5E6] outline-none text-xs sm:text-sm" />
                   <div class="sm:col-span-4 relative flex items-center">
                     <span class="absolute left-3 text-xs font-bold text-slate-400">$</span>
-                    <input id="q-manual-extra-amt" type="number" min="0" step="any" placeholder="Extra MXN" class="w-full pl-7 pr-10 py-2 rounded-xl border border-slate-200 bg-[#F4F7FB] focus:bg-white focus:border-[#7BB5E6] outline-none text-xs sm:text-sm font-bold text-right" />
+                    <input id="q-manual-extra-amt" type="number" min="0" step="any" placeholder="Extra MXN" class="w-full pl-7 pr-10 py-2 rounded-xl border border-slate-200 bg-[#F4F7FA] focus:bg-white focus:border-[#7BB5E6] outline-none text-xs sm:text-sm font-bold text-right" />
                     <span class="absolute right-2.5 text-[10px] font-bold text-slate-400">MXN</span>
                   </div>
                 </div>
               </div>
 
-              <!-- Discount & Add to Order Button -->
+              <!-- Descuento y Botón Agregar al Pedido -->
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end pt-1">
                 <div>
                   <div class="flex items-center justify-between mb-1">
                     <label for="q-discount" class="text-xs font-bold uppercase tracking-wider text-slate-500">Descuento (%)</label>
-                    <span id="q-max-discount-label" class="text-[11px] text-slate-400 font-bold">Máx. 25%</span>
+                    <span class="text-[11px] text-slate-400 font-bold">Auto: 12/25/50 pzas</span>
                   </div>
                   <div class="relative flex items-center">
-                    <input id="q-discount" type="number" min="0" max="25" step="any" value="0" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-[#F4F7FB] focus:bg-white focus:border-[#7BB5E6] outline-none text-sm font-extrabold text-[#132645]" />
+                    <input id="q-discount" type="number" min="0" max="50" step="any" value="0" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-[#F4F7FA] focus:bg-white focus:border-[#7BB5E6] outline-none text-sm font-extrabold text-[#132645]" />
                     <span class="absolute right-3.5 text-xs font-bold text-slate-400">%</span>
                   </div>
                 </div>
@@ -355,7 +355,7 @@
               </div>
             </div>
 
-            <!-- Multi-Product Cart List -->
+            <!-- Lista de Pedido Multi-Producto -->
             <div id="q-cart-card" class="hidden bg-white rounded-2xl border-2 border-[#7BB5E6] p-4 sm:p-5 shadow-xs space-y-3">
               <div class="flex items-center justify-between border-b border-slate-100 pb-2">
                 <div class="flex items-center gap-2">
@@ -368,7 +368,7 @@
             </div>
           </div>
 
-          <!-- Right Column: Breakdown & Price -->
+          <!-- Columna Derecha: Desglose, Precio y WhatsApp -->
           <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 shadow-xs space-y-4">
             <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
               <div>
@@ -378,14 +378,18 @@
               <span class="text-xs font-extrabold text-slate-400">MXN</span>
             </div>
 
-            <!-- Cost Breakdown -->
-            <div class="bg-[#F4F7FB] rounded-xl border border-slate-200 p-3.5 space-y-2 text-sm">
+            <!-- Desglose de Costos -->
+            <div class="bg-[#F4F7FA] rounded-xl border border-slate-200 p-3.5 space-y-2 text-sm">
               <div class="flex justify-between items-center text-slate-600">
-                <span>Materiales + Merma (<span id="res-merma-pct">10</span>%)</span>
+                <span>Costo de materiales</span>
                 <span id="res-materials" class="font-bold text-[#132645]">$0.00</span>
               </div>
               <div class="flex justify-between items-center text-slate-600">
-                <span>Maquinaria y Luz (CFE)</span>
+                <span>Merma (<span id="res-merma-pct">5</span>%)</span>
+                <span id="res-merma-amt" class="font-bold text-[#132645]">$0.00</span>
+              </div>
+              <div class="flex justify-between items-center text-slate-600">
+                <span>Maquinaria + Luz (CFE)</span>
                 <span id="res-machinery" class="font-bold text-[#132645]">$0.00</span>
               </div>
               <div class="flex justify-between items-start gap-2 text-slate-600">
@@ -401,34 +405,34 @@
               </div>
             </div>
 
-            <!-- Profit Margin Slider -->
+            <!-- Slider de Margen -->
             <div>
               <div class="flex items-center justify-between mb-1.5">
                 <label for="q-margin" class="text-xs font-bold uppercase tracking-wider text-slate-500">Margen de ganancia</label>
                 <div class="flex items-center gap-1">
-                  <input id="q-margin" type="number" min="0" max="200" step="1" value="45" class="w-16 px-2 py-1 text-right rounded-lg border border-slate-200 bg-[#F4F7FB] text-sm font-extrabold text-[#E5322D] outline-none" />
+                  <input id="q-margin" type="number" min="0" max="200" step="1" value="45" class="w-16 px-2 py-1 text-right rounded-lg border border-slate-200 bg-[#F4F7FA] text-sm font-extrabold text-[#E5322D] outline-none" />
                   <span class="text-xs font-bold text-slate-500">%</span>
                 </div>
               </div>
               <input id="q-margin-range" type="range" min="10" max="150" step="1" value="45" class="w-full" />
             </div>
 
-            <!-- Suggested Prices -->
+            <!-- Precio Sugerido -->
             <div class="grid grid-cols-2 gap-2.5">
-              <div class="p-3 rounded-xl bg-[#F4F7FB] border border-slate-200">
+              <div class="p-3 rounded-xl bg-[#F4F7FA] border border-slate-200">
                 <p class="text-[11px] font-bold uppercase text-slate-400">Sugerido total</p>
                 <p id="res-sug-total" class="text-lg font-black text-[#132645] mt-0.5">$0.00</p>
               </div>
-              <div class="p-3 rounded-xl bg-[#F4F7FB] border border-slate-200">
+              <div class="p-3 rounded-xl bg-[#F4F7FA] border border-slate-200">
                 <p id="res-sug-unit-label" class="text-[11px] font-bold uppercase text-slate-400">Sugerido c/u</p>
                 <p id="res-sug-unit" class="text-lg font-extrabold text-[#1E3A63] mt-0.5">$0.00</p>
               </div>
             </div>
 
-            <!-- Final Editable Price -->
+            <!-- Precio Público Editable -->
             <div class="p-4 rounded-xl bg-[#132645] text-white space-y-2 shadow-sm">
               <div class="flex items-center justify-between gap-2">
-                <label for="q-final-price" class="text-xs font-extrabold uppercase tracking-wider text-[#7BB5E6]">Precio Público Final</label>
+                <label for="q-final-price" class="text-xs font-extrabold uppercase tracking-wider text-[#7BB5E6]">Precio Sugerido (Editable)</label>
                 <button id="btn-restore-sug" type="button" class="hidden text-xs font-bold text-white underline">Restaurar</button>
               </div>
               <div class="relative flex items-center">
@@ -439,24 +443,24 @@
               <p id="res-final-unit" class="text-xs text-[#7BB5E6] font-semibold"></p>
             </div>
 
-            <!-- Loss Alert -->
+            <!-- Alerta de Pérdida -->
             <div id="res-loss-alert" class="hidden p-3 rounded-xl bg-[#E5322D]/10 border border-[#E5322D] text-[#C92622] text-xs font-bold">
-              Atención: El precio final es menor a tu costo total de producción.
+              Atención: El precio final está por debajo de tu costo total de producción.
             </div>
 
-            <!-- Earnings Summary -->
+            <!-- Utilidad Neta -->
             <div class="rounded-xl border border-slate-200 p-3.5 space-y-2 bg-white">
               <div class="flex items-center justify-between">
-                <span class="text-xs font-bold uppercase text-slate-500">Ganancia estimada</span>
+                <span class="text-xs font-bold uppercase text-slate-500">Utilidad estimada</span>
                 <span id="res-real-margin" class="text-xs font-extrabold px-2 py-0.5 rounded-full bg-[#7BB5E6]/25 text-[#132645]">0%</span>
               </div>
               <div class="grid grid-cols-2 gap-2 text-xs">
-                <div class="p-2.5 rounded-lg bg-[#F4F7FB]">
-                  <p class="text-slate-500">Tu sueldo</p>
+                <div class="p-2.5 rounded-lg bg-[#F4F7FA]">
+                  <p class="text-slate-500">Tu mano de obra</p>
                   <p id="res-sum-labor" class="text-sm font-extrabold text-[#132645] mt-0.5">$0.00</p>
                 </div>
-                <div class="p-2.5 rounded-lg bg-[#F4F7FB]">
-                  <p class="text-slate-500">Utilidad taller</p>
+                <div class="p-2.5 rounded-lg bg-[#F4F7FA]">
+                  <p class="text-slate-500">Utilidad neta taller</p>
                   <p id="res-sum-profit" class="text-sm font-extrabold text-[#132645] mt-0.5">$0.00</p>
                 </div>
               </div>
@@ -466,28 +470,28 @@
               </div>
             </div>
 
-            <!-- Action Buttons -->
+            <!-- Botones de Acción -->
             <div class="space-y-2.5">
               <button id="btn-copy-wa" type="button" class="w-full py-3.5 px-4 rounded-xl bg-[#E5322D] hover:bg-[#C92622] text-white font-extrabold text-sm shadow-sm transition active:scale-[0.98]">
-                Copiar para WhatsApp
+                Copiar cotización para WhatsApp
               </button>
               <div class="grid grid-cols-2 gap-2.5">
                 <button id="btn-save-order" type="button" class="py-2.5 px-3 rounded-xl bg-[#132645] hover:bg-[#1E3A63] text-white font-bold text-xs sm:text-sm transition">
                   Guardar en Historial
                 </button>
-                <button id="btn-clear-quote" type="button" class="py-2.5 px-3 rounded-xl bg-[#F4F7FB] hover:bg-slate-200 text-[#132645] font-bold text-xs sm:text-sm border border-slate-200 transition">
-                  Nuevo pedido
+                <button id="btn-clear-quote" type="button" class="py-2.5 px-3 rounded-xl bg-[#F4F7FA] hover:bg-slate-200 text-[#132645] font-bold text-xs sm:text-sm border border-slate-200 transition">
+                  Limpiar pedido
                 </button>
               </div>
             </div>
 
-            <!-- Collapsible WhatsApp Preview -->
-            <details class="rounded-xl border border-slate-200 bg-[#F4F7FB] overflow-hidden">
+            <!-- Vista Previa Editable de WhatsApp -->
+            <details class="rounded-xl border border-slate-200 bg-[#F4F7FA] overflow-hidden">
               <summary class="px-3.5 py-2.5 text-xs font-bold text-[#132645] cursor-pointer select-none">
-                Ver / editar mensaje de WhatsApp
+                Ver / editar texto de WhatsApp
               </summary>
               <div class="p-3 border-t border-slate-200 bg-white">
-                <textarea id="q-wa-preview" rows="10" class="w-full p-2.5 rounded-lg border border-slate-200 bg-[#F4F7FB] focus:bg-white outline-none text-xs leading-relaxed text-[#132645] resize-y"></textarea>
+                <textarea id="q-wa-preview" rows="10" class="w-full p-2.5 rounded-lg border border-slate-200 bg-[#F4F7FA] focus:bg-white outline-none text-xs leading-relaxed text-[#132645] resize-y"></textarea>
               </div>
             </details>
           </div>
@@ -495,16 +499,16 @@
       </section>
 
       <!-- =================================================================== -->
-      <!-- TAB 2: PEDIDOS (HISTORIAL)                                          -->
+      <!-- PESTAÑA 2: HISTORIAL                                                -->
       <!-- =================================================================== -->
       <section id="tab-historial" class="tab-panel hidden space-y-4">
         <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 shadow-xs space-y-4">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <h2 class="text-base sm:text-lg font-extrabold text-[#132645]">Historial y Pedidos</h2>
-              <p class="text-xs text-slate-500">Cambia el estatus a "Anticipo 50%" o "Entregado" para ver tus ganancias</p>
+              <h2 class="text-base sm:text-lg font-extrabold text-[#132645]">Historial de Cotizaciones</h2>
+              <p class="text-xs text-slate-500">Marca como "Anticipo 50%" o "Entregado" para sumar a Rendimientos</p>
             </div>
-            <input id="h-search" type="text" placeholder="Buscar cliente o producto..." class="w-full sm:w-72 px-3.5 py-2 rounded-xl border border-slate-200 bg-[#F4F7FB] focus:bg-white outline-none text-sm" />
+            <input id="h-search" type="text" placeholder="Buscar cliente o producto..." class="w-full sm:w-72 px-3.5 py-2 rounded-xl border border-slate-200 bg-[#F4F7FA] focus:bg-white outline-none text-sm" />
           </div>
           <div id="h-status-filters" class="flex flex-wrap gap-2"></div>
           <div id="h-list" class="space-y-3"></div>
@@ -512,7 +516,7 @@
       </section>
 
       <!-- =================================================================== -->
-      <!-- TAB 3: GANANCIAS (RENDIMIENTOS)                                     -->
+      <!-- PESTAÑA 3: RENDIMIENTOS                                             -->
       <!-- =================================================================== -->
       <section id="tab-rendimientos" class="tab-panel hidden space-y-5">
         <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -521,10 +525,9 @@
             <button type="button" data-period="last_month" class="period-btn px-3.5 py-2 rounded-xl text-xs font-bold transition">Mes pasado</button>
             <button type="button" data-period="all" class="period-btn px-3.5 py-2 rounded-xl text-xs font-bold transition">Todo</button>
           </div>
-          <label class="inline-flex items-center gap-2 cursor-pointer select-none bg-[#F4F7FB] border border-slate-200 px-3.5 py-2 rounded-xl">
-            <input id="r-include-deposit" type="checkbox" checked class="w-4 h-4 accent-[#E5322D]" />
-            <span class="text-xs font-bold text-[#132645]">Incluir Anticipo 50% + Entregado</span>
-          </label>
+          <span class="text-xs font-bold text-[#132645] bg-[#7BB5E6]/20 border border-[#7BB5E6] px-3 py-1.5 rounded-xl">
+            Cálculo: Anticipo 50% + Entregado
+          </span>
         </div>
 
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
@@ -534,17 +537,17 @@
             <p id="kpi-orders-count" class="text-[11px] text-slate-400 mt-1">0 pedidos</p>
           </div>
           <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs">
-            <p class="text-[11px] font-bold uppercase text-slate-400">Materiales / Eq.</p>
+            <p class="text-[11px] font-bold uppercase text-slate-400">Costo Insumos / Eq.</p>
             <p id="kpi-costs" class="text-xl sm:text-2xl font-black text-[#132645] mt-1">$0.00</p>
-            <p class="text-[11px] text-slate-400 mt-1">Costo recuperado</p>
+            <p class="text-[11px] text-slate-400 mt-1">Inversión recuperada</p>
           </div>
           <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs">
-            <p class="text-[11px] font-bold uppercase text-slate-400">Sueldo Ganado</p>
+            <p class="text-[11px] font-bold uppercase text-slate-400">Pago por Horas</p>
             <p id="kpi-labor" class="text-xl sm:text-2xl font-black text-[#1E3A63] mt-1">$0.00</p>
             <p id="kpi-hours" class="text-[11px] text-[#7BB5E6] font-bold mt-1">0.0 h</p>
           </div>
           <div class="bg-[#132645] text-white rounded-2xl p-4 sm:p-5 shadow-xs">
-            <p class="text-[11px] font-bold uppercase text-[#7BB5E6]">Utilidad Taller</p>
+            <p class="text-[11px] font-bold uppercase text-[#7BB5E6]">Utilidad Neta Taller</p>
             <p id="kpi-profit" class="text-xl sm:text-2xl font-black text-white mt-1">$0.00</p>
             <p id="kpi-margin" class="text-[11px] text-[#7BB5E6] font-semibold mt-1">0% margen</p>
           </div>
@@ -552,89 +555,77 @@
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
           <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
-            <h3 class="text-sm font-extrabold text-[#132645]">Ingresos por categoría</h3>
+            <h3 class="text-sm font-extrabold text-[#132645]">Desglose por categoría</h3>
             <div id="r-lines-breakdown" class="space-y-4"></div>
           </div>
           <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-3">
-            <h3 class="text-sm font-extrabold text-[#132645]">Cotizaciones abiertas</h3>
-            <div class="p-4 rounded-xl bg-[#F4F7FB] border border-[#7BB5E6]/50 space-y-1">
-              <p id="r-opp-count" class="text-xs font-bold text-[#1E3A63]">0 abiertas</p>
+            <h3 class="text-sm font-extrabold text-[#132645]">Cotizaciones pendientes</h3>
+            <div class="p-4 rounded-xl bg-[#F4F7FA] border border-[#7BB5E6]/60 space-y-1">
+              <p id="r-opp-count" class="text-xs font-bold text-[#1E3A63]">0 en estatus Cotizado</p>
               <p id="r-opp-total" class="text-2xl font-black text-[#E5322D]">$0.00</p>
-              <p class="text-[11px] text-slate-500">Pendientes de confirmar</p>
+              <p class="text-[11px] text-slate-500">Por confirmar anticipo</p>
             </div>
           </div>
         </div>
       </section>
 
       <!-- =================================================================== -->
-      <!-- TAB 4: RECETAS E INSUMOS                                            -->
+      <!-- PESTAÑA 4: RECETAS E INSUMOS                                        -->
       <!-- =================================================================== -->
       <section id="tab-recetas" class="tab-panel hidden space-y-4">
-        <div class="flex flex-wrap gap-2">
-          <button type="button" data-sub-tab="supplies" class="sub-tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition">Insumos (Mercado Libre)</button>
-          <button type="button" data-sub-tab="recipes" class="sub-tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition">Recetas Base</button>
-          <button type="button" data-sub-tab="wholesale" class="sub-tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition">Mayoreo</button>
-        </div>
-
-        <!-- Sub A: Insumos -->
-        <div id="sub-supplies" class="sub-panel space-y-4">
-          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3">
-            <h3 class="text-xs font-extrabold uppercase tracking-wider text-[#E5322D]">+ Agregar Insumo</h3>
-            <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
-              <input id="add-sup-name" type="text" placeholder="Nombre del insumo" class="sm:col-span-4 px-3 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm outline-none" />
-              <select id="add-sup-cat" class="sm:col-span-2 px-2.5 py-2 rounded-xl border border-slate-200 text-xs outline-none">
-                <option value="Sublimación">Sublimación</option>
-                <option value="Ramos">Ramos</option>
-                <option value="Papelería">Papelería</option>
-              </select>
-              <input id="add-sup-price" type="number" min="0" step="any" placeholder="$ Paquete" class="sm:col-span-2 px-2.5 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm outline-none" />
-              <input id="add-sup-qty" type="number" min="0.01" step="any" placeholder="Cant." class="sm:col-span-1 px-2 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm outline-none" />
-              <input id="add-sup-unit" type="text" placeholder="pza/m" class="sm:col-span-1 px-2 py-2 rounded-xl border border-slate-200 text-xs outline-none" />
-              <button id="btn-add-supply" type="button" class="sm:col-span-2 py-2 px-3 rounded-xl bg-[#E5322D] text-white text-xs font-bold">Agregar</button>
-            </div>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap gap-2">
+            <button type="button" data-sub-tab="recetas" class="sub-tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition">Recetas</button>
+            <button type="button" data-sub-tab="insumos" class="sub-tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition">Insumos (Mercado Libre)</button>
           </div>
-          <div id="supplies-list" class="space-y-4"></div>
         </div>
 
-        <!-- Sub B: Recetas -->
-        <div id="sub-recipes" class="sub-panel hidden space-y-4">
-          <div class="flex justify-end">
-            <button id="btn-add-recipe" type="button" class="px-4 py-2.5 rounded-xl bg-[#E5322D] text-white text-xs sm:text-sm font-bold">+ Nueva Receta</button>
+        <!-- Sub-pestaña A: Recetas -->
+        <div id="sub-recetas" class="sub-panel space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div id="rec-cat-filters" class="flex flex-wrap gap-2"></div>
+            <button id="btn-add-recipe" type="button" class="px-4 py-2 rounded-xl bg-[#E5322D] text-white text-xs sm:text-sm font-bold">+ Nueva Receta</button>
           </div>
           <div id="recipes-list" class="space-y-4"></div>
         </div>
 
-        <!-- Sub C: Mayoreo -->
-        <div id="sub-wholesale" class="sub-panel hidden space-y-4">
-          <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 shadow-xs space-y-4">
-            <div class="flex items-center justify-between">
-              <div>
-                <h3 class="text-sm font-extrabold text-[#132645]">Descuentos automáticos por volumen</h3>
-                <p class="text-xs text-slate-500">Se aplican automáticamente según la cantidad de piezas</p>
-              </div>
-              <button id="btn-add-rule" type="button" class="px-3.5 py-2 rounded-xl bg-[#E5322D] text-white text-xs font-bold">+ Regla</button>
+        <!-- Sub-pestaña B: Insumos -->
+        <div id="sub-insumos" class="sub-panel hidden space-y-4">
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-[#E5322D]">+ Agregar Insumo</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+              <input id="add-sup-name" type="text" placeholder="Nombre del insumo" class="sm:col-span-4 px-3 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm outline-none" />
+              <select id="add-sup-cat" class="sm:col-span-3 px-2.5 py-2 rounded-xl border border-slate-200 text-xs font-bold outline-none">
+                <option value="Sublimación">Sublimación</option>
+                <option value="Ramos de Limpiapipas">Ramos de Limpiapipas</option>
+                <option value="Papelería Creativa">Papelería Creativa</option>
+              </select>
+              <input id="add-sup-price" type="number" min="0" step="any" placeholder="$ Paquete" class="sm:col-span-2 px-2.5 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm outline-none" />
+              <input id="add-sup-qty" type="number" min="0.01" step="any" placeholder="Cant." class="sm:col-span-1 px-2 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm outline-none" />
+              <input id="add-sup-unit" type="text" placeholder="pza/m" class="sm:col-span-1 px-2 py-2 rounded-xl border border-slate-200 text-xs outline-none" />
+              <button id="btn-add-supply" type="button" class="sm:col-span-1 py-2 px-2 rounded-xl bg-[#E5322D] text-white text-xs font-bold">+</button>
             </div>
-            <div id="wholesale-list" class="space-y-2.5"></div>
           </div>
+          <div id="supplies-list" class="space-y-4"></div>
         </div>
       </section>
 
       <!-- =================================================================== -->
-      <!-- TAB 5: CATÁLOGO (PNG 9:16, 1:1 Y PDF)                               -->
+      <!-- PESTAÑA 5: CATÁLOGO (PNG 9:16, 1:1 Y PDF)                           -->
       <!-- =================================================================== -->
       <section id="tab-catalogo" class="tab-panel hidden space-y-5">
         <div class="bg-[#132645] text-white rounded-2xl p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <h2 class="text-lg font-black tracking-tight">Catálogo Visual y Exportador</h2>
-            <p class="text-xs sm:text-sm text-[#7BB5E6] mt-0.5">Descarga tarjetas listas para Estados (9:16), Feed (1:1) o PDF.</p>
+            <p class="text-xs sm:text-sm text-[#7BB5E6] mt-0.5">Descarga tarjetas para Historias (9:16), Feed (1:1) o PDF.</p>
           </div>
           <div class="flex flex-wrap items-center gap-2 shrink-0">
             <button id="btn-toggle-cat-form" type="button" class="px-4 py-2.5 rounded-xl bg-[#E5322D] text-white text-xs sm:text-sm font-bold">+ Nuevo Producto</button>
-            <button id="btn-export-pdf" type="button" class="px-4 py-2.5 rounded-xl bg-white text-[#132645] text-xs sm:text-sm font-extrabold">Exportar PDF</button>
+            <button id="btn-export-pdf" type="button" class="px-4 py-2.5 rounded-xl bg-white text-[#132645] text-xs sm:text-sm font-extrabold">Exportar Catálogo PDF</button>
           </div>
         </div>
 
-        <!-- Catalog Form -->
+        <!-- Formulario de Catálogo -->
         <div id="cat-form-card" class="hidden bg-white rounded-2xl border-2 border-[#7BB5E6] p-5 shadow-sm space-y-4">
           <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
             <h3 id="cat-form-title" class="text-sm sm:text-base font-extrabold text-[#132645]">Producto de catálogo</h3>
@@ -643,7 +634,7 @@
           <input id="cat-edit-id" type="hidden" value="" />
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
             <div class="lg:col-span-4 space-y-2.5">
-              <div class="aspect-square rounded-2xl bg-[#F4F7FB] border-2 border-dashed border-slate-300 flex flex-col items-center justify-center overflow-hidden">
+              <div class="aspect-square rounded-2xl bg-[#F4F7FA] border-2 border-dashed border-slate-300 flex flex-col items-center justify-center overflow-hidden">
                 <img id="cat-photo-preview" src="" alt="Vista previa" class="hidden w-full h-full object-cover" />
                 <div id="cat-photo-placeholder" class="text-center p-4 text-slate-400">
                   <p class="text-xs font-semibold">Sube tu foto (auto-comprimida)</p>
@@ -658,40 +649,34 @@
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label for="cat-title" class="block text-xs font-bold uppercase text-slate-500 mb-1">Título</label>
-                  <input id="cat-title" type="text" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-[#F4F7FB] text-sm font-bold text-[#132645]" />
+                  <input id="cat-title" type="text" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-[#F4F7FA] text-sm font-bold text-[#132645]" />
                 </div>
                 <div>
                   <label for="cat-category" class="block text-xs font-bold uppercase text-slate-500 mb-1">Categoría</label>
-                  <select id="cat-category" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-[#F4F7FB] text-sm font-bold text-[#132645]">
-                    <option value="sublimacion">Sublimación</option>
-                    <option value="ramos">Ramos</option>
-                    <option value="papeleria">Papelería</option>
+                  <select id="cat-category" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-[#F4F7FA] text-sm font-bold text-[#132645]">
+                    <option value="Sublimación">Sublimación</option>
+                    <option value="Ramos de Limpiapipas">Ramos de Limpiapipas</option>
+                    <option value="Papelería Creativa">Papelería Creativa</option>
                   </select>
                 </div>
               </div>
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label for="cat-recipe-link" class="block text-xs font-bold uppercase text-slate-500 mb-1">Jalar precio de receta</label>
-                  <select id="cat-recipe-link" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-[#F4F7FB] text-xs sm:text-sm font-semibold text-[#132645]"></select>
+                  <label for="cat-price-text" class="block text-xs font-bold uppercase text-slate-500 mb-1">Precio público</label>
+                  <input id="cat-price-text" type="text" placeholder="Ej. Desde $120 MXN" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-[#F4F7FA] text-sm font-extrabold text-[#E5322D]" />
                 </div>
                 <div>
-                  <label for="cat-price-text" class="block text-xs font-bold uppercase text-slate-500 mb-1">Precio público</label>
-                  <input id="cat-price-text" type="text" placeholder="Ej. Desde $120 MXN" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-[#F4F7FB] text-sm font-extrabold text-[#E5322D]" />
+                  <label for="cat-days" class="block text-xs font-bold uppercase text-slate-500 mb-1">Tiempo de elaboración</label>
+                  <input id="cat-days" type="text" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-[#F4F7FA] text-sm font-medium" />
                 </div>
               </div>
               <div>
                 <label for="cat-desc" class="block text-xs font-bold uppercase text-slate-500 mb-1">Descripción</label>
-                <textarea id="cat-desc" rows="3" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-[#F4F7FB] text-sm resize-none"></textarea>
+                <textarea id="cat-desc" rows="3" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-[#F4F7FA] text-sm resize-none"></textarea>
               </div>
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
-                <div>
-                  <label for="cat-days" class="block text-xs font-bold uppercase text-slate-500 mb-1">Tiempo de elaboración</label>
-                  <input id="cat-days" type="text" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-[#F4F7FB] text-sm font-medium" />
-                </div>
-                <div class="flex items-center justify-end gap-2">
-                  <button id="btn-cancel-cat" type="button" class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-600 text-xs sm:text-sm font-bold">Cancelar</button>
-                  <button id="btn-save-cat" type="button" class="px-5 py-2.5 rounded-xl bg-[#E5322D] text-white text-xs sm:text-sm font-extrabold">Guardar</button>
-                </div>
+              <div class="flex items-center justify-end gap-2">
+                <button id="btn-cancel-cat" type="button" class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-600 text-xs sm:text-sm font-bold">Cancelar</button>
+                <button id="btn-save-cat" type="button" class="px-5 py-2.5 rounded-xl bg-[#E5322D] text-white text-xs sm:text-sm font-extrabold">Guardar</button>
               </div>
             </div>
           </div>
@@ -702,17 +687,17 @@
       </section>
 
       <!-- =================================================================== -->
-      <!-- TAB 6: AJUSTES (MAQUINARIA, LOGO Y RESPALDO)                        -->
+      <!-- PESTAÑA 6: MAQUINARIA Y AJUSTES                                     -->
       <!-- =================================================================== -->
       <section id="tab-ajustes" class="tab-panel hidden space-y-5">
 
-        <!-- Brand Logo -->
+        <!-- Logo Personalizado -->
         <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div class="flex items-center gap-4">
             <div id="settings-logo-preview" class="w-16 h-16 rounded-2xl bg-[#132645] border-2 border-[#7BB5E6] flex items-center justify-center overflow-hidden shrink-0"></div>
             <div>
-              <h2 class="text-base font-extrabold text-[#132645]">Logotipo de Craftsman's Odyssey</h2>
-              <p class="text-xs text-slate-500 mt-0.5">Se muestra en la cabecera y en tus tarjetas del Catálogo (9:16, 1:1 y PDF).</p>
+              <h2 class="text-base font-extrabold text-[#132645]">Logo de Craftsman's Odyssey</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Se guarda en tu dispositivo y aparece en tus tarjetas 9:16, 1:1 y PDF.</p>
             </div>
           </div>
           <div class="flex flex-wrap items-center gap-2 shrink-0">
@@ -720,63 +705,59 @@
               Subir mi Logo
               <input id="input-brand-logo" type="file" accept="image/*" class="hidden" />
             </label>
-            <button id="btn-reset-logo" type="button" class="px-3.5 py-2.5 rounded-xl bg-[#F4F7FB] text-[#132645] border border-slate-200 text-xs font-bold">
+            <button id="btn-reset-logo" type="button" class="px-3.5 py-2.5 rounded-xl bg-[#F4F7FA] text-[#132645] border border-slate-200 text-xs font-bold">
               Quitar Logo
             </button>
           </div>
         </div>
 
-        <!-- Machinery -->
+        <!-- Maquinaria -->
         <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 shadow-xs space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 class="text-base font-extrabold text-[#132645]">Maquinaria (Depreciación + Luz CFE)</h2>
-              <p class="text-xs text-slate-500">Calcula automáticamente el costo por hora y por minuto</p>
+              <h2 class="text-base font-extrabold text-[#132645]">Maquinaria (Desgaste + Luz CFE)</h2>
+              <p class="text-xs text-slate-500">Calcula automáticamente la tarifa por hora y por minuto</p>
             </div>
             <button id="btn-add-machine" type="button" class="px-3.5 py-2 rounded-xl bg-[#132645] text-white text-xs font-bold">+ Agregar Equipo</button>
           </div>
           <div id="machines-list" class="space-y-3"></div>
         </div>
 
-        <!-- General Parameters -->
+        <!-- Parámetros Generales -->
         <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 shadow-xs space-y-4">
           <h2 class="text-base font-extrabold text-[#132645]">Tarifas y parámetros del taller</h2>
-          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-            <div class="p-3 rounded-xl bg-[#F4F7FB] border border-slate-200">
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div class="p-3 rounded-xl bg-[#F4F7FA] border border-slate-200">
               <label for="set-hourly" class="block text-xs font-bold text-[#132645] mb-1">Mano de obra ($/h)</label>
               <input id="set-hourly" type="number" min="1" step="any" class="w-full px-2.5 py-2 rounded-lg border border-slate-200 bg-white text-sm font-extrabold text-[#132645]" />
             </div>
-            <div class="p-3 rounded-xl bg-[#F4F7FB] border border-slate-200">
+            <div class="p-3 rounded-xl bg-[#F4F7FA] border border-slate-200">
               <label for="set-cfe" class="block text-xs font-bold text-[#132645] mb-1">Tarifa CFE ($/kWh)</label>
               <input id="set-cfe" type="number" min="0" step="any" class="w-full px-2.5 py-2 rounded-lg border border-slate-200 bg-white text-sm font-extrabold text-[#132645]" />
             </div>
-            <div class="p-3 rounded-xl bg-[#F4F7FB] border border-slate-200">
+            <div class="p-3 rounded-xl bg-[#F4F7FA] border border-slate-200">
               <label for="set-merma" class="block text-xs font-bold text-[#132645] mb-1">Merma (%)</label>
               <input id="set-merma" type="number" min="0" max="50" step="any" class="w-full px-2.5 py-2 rounded-lg border border-slate-200 bg-white text-sm font-extrabold text-[#132645]" />
             </div>
-            <div class="p-3 rounded-xl bg-[#F4F7FB] border border-slate-200">
+            <div class="p-3 rounded-xl bg-[#F4F7FA] border border-slate-200">
               <label for="set-margin" class="block text-xs font-bold text-[#132645] mb-1">Margen default (%)</label>
               <input id="set-margin" type="number" min="0" max="200" step="any" class="w-full px-2.5 py-2 rounded-lg border border-slate-200 bg-white text-sm font-extrabold text-[#132645]" />
-            </div>
-            <div class="p-3 rounded-xl bg-[#F4F7FB] border border-slate-200">
-              <label for="set-max-disc" class="block text-xs font-bold text-[#132645] mb-1">Tope desc. (%)</label>
-              <input id="set-max-disc" type="number" min="0" max="50" step="any" class="w-full px-2.5 py-2 rounded-lg border border-slate-200 bg-white text-sm font-extrabold text-[#132645]" />
             </div>
           </div>
         </div>
 
-        <!-- JSON Backup -->
+        <!-- Respaldo JSON y Restaurar Datos Base -->
         <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 shadow-xs space-y-3">
-          <h2 class="text-base font-extrabold text-[#132645]">Respaldo completo (JSON)</h2>
-          <p class="text-xs text-slate-500">Exporta o importa tus insumos, recetas, maquinaria, catálogo, logotipo e historial.</p>
+          <h2 class="text-base font-extrabold text-[#132645]">Respaldo y mantenimiento</h2>
+          <p class="text-xs text-slate-500">Exporta tus datos en JSON o restaura los insumos, recetas y maquinaria base.</p>
           <div class="flex flex-wrap gap-2.5 pt-1">
-            <button id="btn-export-json" type="button" class="px-4 py-2.5 rounded-xl bg-[#132645] text-white text-xs sm:text-sm font-bold">Exportar respaldo (.json)</button>
+            <button id="btn-export-json" type="button" class="px-4 py-2.5 rounded-xl bg-[#132645] text-white text-xs sm:text-sm font-bold">Exportar Respaldo JSON</button>
             <label class="px-4 py-2.5 rounded-xl bg-[#7BB5E6]/25 text-[#132645] border border-[#7BB5E6] text-xs sm:text-sm font-bold cursor-pointer">
-              Importar respaldo (.json)
+              Importar Respaldo JSON
               <input id="input-import-json" type="file" accept=".json,application/json" class="hidden" />
             </label>
-            <button id="btn-reset-factory" type="button" class="px-4 py-2.5 rounded-xl bg-[#E5322D]/10 text-[#C92622] border border-[#E5322D]/30 text-xs sm:text-sm font-bold">
-              Restaurar datos iniciales
+            <button id="btn-reset-factory" type="button" class="px-4 py-2.5 rounded-xl bg-[#E5322D]/10 text-[#C92622] border border-[#E5322D]/40 text-xs sm:text-sm font-bold">
+              Restaurar datos base
             </button>
           </div>
         </div>
@@ -785,7 +766,7 @@
     </main>
   </div>
 
-  <!-- FIXED MOBILE BOTTOM NAVIGATION BAR (HIGH CONTRAST, SAFE-AREA IPHONE) -->
+  <!-- BARRA INFERIOR FIJA MÓVIL (ALTO CONTRASTE, SAFE-AREA IPHONE) -->
   <nav id="bottom-nav" class="md:hidden grid grid-cols-6 gap-1" aria-label="Navegación móvil">
     <button type="button" data-tab="cotizador" class="nav-tab-btn is-active">
       <svg fill="none" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
@@ -793,7 +774,7 @@
     </button>
     <button type="button" data-tab="historial" class="nav-tab-btn">
       <svg fill="none" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
-      <span>Pedidos</span>
+      <span>Historial</span>
     </button>
     <button type="button" data-tab="rendimientos" class="nav-tab-btn">
       <svg fill="none" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
@@ -815,8 +796,20 @@
 
   <script>
     // =========================================================================
-    // 1. EMBLEMA VECTORIAL OFICIAL (#132645, #E5322D, #7BB5E6 — SIN AMARILLO)
+    // 1. CONSTANTES Y CATEGORÍAS EXACTAS UNIFICADAS
     // =========================================================================
+    const STORAGE_KEY = 'craftsmans_odyssey_v4';
+
+    // Nombres de categorías EXACTOS usados en Cotizador, Recetas, Insumos y Catálogo
+    const EXACT_CATEGORIES = [
+      'Sublimación',
+      'Ramos de Limpiapipas',
+      'Papelería Creativa'
+    ];
+
+    const ORDER_STATUSES = ['Cotizado', 'Anticipo 50%', 'Entregado', 'Cancelado'];
+
+    // Emblema vectorial oficial (sin amarillo)
     const DEFAULT_LOGO_SVG = `
       <svg viewBox="0 0 120 120" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
         <rect width="120" height="120" rx="20" fill="#132645"/>
@@ -841,81 +834,82 @@
     `;
 
     // =========================================================================
-    // 2. BASE DE DATOS REAL (MERCADO LIBRE MXN + RECETAS + MAQUINARIA)
+    // 2. DATOS REALES PRECARGADOS (MERCADO LIBRE MXN)
     // =========================================================================
-    const STORAGE_KEY = 'craftsmans_odyssey_pwa_v6';
-
-    const CATEGORIES = [
-      { id: 'sublimacion', label: 'Sublimación' },
-      { id: 'ramos', label: 'Ramos' },
-      { id: 'papeleria', label: 'Papelería' },
-    ];
-
-    const ORDER_STATUSES = ['Cotizado', 'Anticipo 50%', 'Entregado', 'Cancelado'];
-
-    const DEFAULT_DATA = {
+    const DEFAULT_STATE = {
       brandLogo: null,
       settings: {
         hourlyRate: 70,
         cfeRate: 3.50,
-        mermaPercent: 10,
+        mermaPercent: 5,
         defaultMargin: 45,
-        maxDiscount: 25,
       },
-      wholesaleRules: [
-        { id: 'wr_1', minQty: 12, discount: 10 },
-        { id: 'wr_2', minQty: 25, discount: 15 },
-        { id: 'wr_3', minQty: 50, discount: 20 },
+      maquinas: [
+        { id: 'm_cricut', name: 'Cricut Maker 5', cost: 7649, lifeHours: 1500, watts: 45 },
+        { id: 'm_sub_htv', name: 'Sublimadora HTVRONT', cost: 2510, lifeHours: 1000, watts: 350 },
+        { id: 'm_plancha_12', name: 'Plancha HTVRONT 12x10"', cost: 1965, lifeHours: 1000, watts: 1200 },
+        { id: 'm_mini_plancha', name: 'Mini Plancha', cost: 394, lifeHours: 500, watts: 300 },
+        { id: 'm_epson', name: 'Epson EcoTank L1250', cost: 3500, lifeHours: 1000, watts: 12 },
+        { id: 'm_canon', name: 'Canon PIXMA G3170', cost: 3500, lifeHours: 1000, watts: 16 },
       ],
-      machines: [
-        { id: 'm_cricut', name: 'Cricut Maker 5', cost: 7649.00, lifeHours: 1500, watts: 45 },
-        { id: 'm_sub_htv', name: 'Sublimadora HTVRONT', cost: 2510.00, lifeHours: 1000, watts: 350 },
-        { id: 'm_plancha_12', name: 'Plancha HTVRONT 12×10"', cost: 1965.00, lifeHours: 1000, watts: 1200 },
-        { id: 'm_mini_plancha', name: 'Mini Plancha', cost: 394.00, lifeHours: 500, watts: 300 },
-        { id: 'm_epson', name: 'Epson L1250', cost: 3500.00, lifeHours: 1000, watts: 12 },
-        { id: 'm_canon', name: 'Canon G3170', cost: 3500.00, lifeHours: 1000, watts: 16 },
-      ],
-      supplies: [
+      insumos: [
         // Sublimación
-        { id: 's_taza11', name: 'Taza 11 oz blanca (caja 24)', category: 'Sublimación', packagePrice: 634.32, packageQty: 24, unit: 'pza' },
-        { id: 's_termo20', name: 'Termo 20 oz Skinny (24 pzas)', category: 'Sublimación', packagePrice: 2493.36, packageQty: 24, unit: 'pza' },
+        { id: 's_taza11', name: 'Taza blanca 11 oz (caja 24)', category: 'Sublimación', packagePrice: 634.32, packageQty: 24, unit: 'pza' },
+        { id: 's_termo20', name: 'Termo Skinny 20 oz (caja 24)', category: 'Sublimación', packagePrice: 2493.36, packageQty: 24, unit: 'pza' },
         { id: 's_blister', name: 'Caja blíster 11 oz (100 pzas)', category: 'Sublimación', packagePrice: 283.00, packageQty: 100, unit: 'pza' },
-        { id: 's_rollo_sub', name: 'Rollo sublimación 21 cm × 100 m', category: 'Sublimación', packagePrice: 349.00, packageQty: 100, unit: 'm' },
+        { id: 's_rollo_sub', name: 'Rollo papel sublimación 21cm x 100m', category: 'Sublimación', packagePrice: 349.00, packageQty: 100, unit: 'm' },
         { id: 's_cinta_ter', name: 'Cinta térmica (300 m)', category: 'Sublimación', packagePrice: 219.00, packageQty: 300, unit: 'm' },
-        { id: 's_tinta_sub_taza', name: 'Tinta sublimación Color Make (taza)', category: 'Sublimación', packagePrice: 1.50, packageQty: 1, unit: 'uso' },
-        { id: 's_tinta_sub_termo', name: 'Tinta sublimación Color Make (termo)', category: 'Sublimación', packagePrice: 2.50, packageQty: 1, unit: 'uso' },
-        // Ramos
-        { id: 's_limpia_surt', name: 'Limpiapipas surtidos (600 pzas)', category: 'Ramos', packagePrice: 246.00, packageQty: 600, unit: 'pza' },
-        { id: 's_limpia_20col', name: 'Limpiapipas 20 colores (1,000 pzas)', category: 'Ramos', packagePrice: 270.00, packageQty: 1000, unit: 'pza' },
-        { id: 's_coreano', name: 'Papel coreano (120 hojas)', category: 'Ramos', packagePrice: 249.60, packageQty: 120, unit: 'hoja' },
-        { id: 's_kraft', name: 'Papel kraft (50 m)', category: 'Ramos', packagePrice: 201.50, packageQty: 50, unit: 'm' },
-        { id: 's_floratape', name: 'Cinta floratape (9 rollos)', category: 'Ramos', packagePrice: 99.00, packageQty: 9, unit: 'rollo' },
-        { id: 's_espuma', name: 'Espuma floral Floricel (24 bloques)', category: 'Ramos', packagePrice: 418.08, packageQty: 24, unit: 'bloque' },
-        { id: 's_alambre', name: 'Alambre floral / palillo (100 pzas)', category: 'Ramos', packagePrice: 95.00, packageQty: 100, unit: 'pza' },
-        { id: 's_led', name: 'Serie luz LED', category: 'Ramos', packagePrice: 25.00, packageQty: 1, unit: 'pza' },
-        { id: 's_mariposas', name: 'Mariposas decorativas (set)', category: 'Ramos', packagePrice: 15.00, packageQty: 1, unit: 'set' },
-        // Papelería
-        { id: 's_foto_mate', name: 'Papel fotográfico mate 250g (100h)', category: 'Papelería', packagePrice: 279.00, packageQty: 100, unit: 'hoja' },
-        { id: 's_foto_adh', name: 'Papel fotográfico adhesivo glossy 135g (100h)', category: 'Papelería', packagePrice: 299.00, packageQty: 100, unit: 'hoja' },
-        { id: 's_vinil_imp', name: 'Vinilo adhesivo imprimible glossy A4 (50h)', category: 'Papelería', packagePrice: 195.00, packageQty: 50, unit: 'hoja' },
-        { id: 's_vinil_corte', name: 'Vinil de corte 30×30 cm (18h)', category: 'Papelería', packagePrice: 202.32, packageQty: 18, unit: 'hoja' },
-        { id: 's_transfer', name: 'Papel transfer (10 m)', category: 'Papelería', packagePrice: 119.80, packageQty: 10, unit: 'm' },
-        { id: 's_tinta_canon', name: 'Tinta Canon G3170 prorrateada', category: 'Papelería', packagePrice: 1.80, packageQty: 1, unit: 'hoja' },
+        { id: 's_tinta_taza', name: 'Tinta sublimación prorrateada (taza)', category: 'Sublimación', packagePrice: 1.50, packageQty: 1, unit: 'taza' },
+        { id: 's_tinta_termo', name: 'Tinta sublimación prorrateada (termo)', category: 'Sublimación', packagePrice: 2.50, packageQty: 1, unit: 'termo' },
+        // Ramos de Limpiapipas
+        { id: 's_limpia_surt', name: 'Limpiapipas surtidos (600 pzas)', category: 'Ramos de Limpiapipas', packagePrice: 246.00, packageQty: 600, unit: 'pza' },
+        { id: 's_limpia_20col', name: 'Limpiapipas 20 colores (1,000 pzas)', category: 'Ramos de Limpiapipas', packagePrice: 270.00, packageQty: 1000, unit: 'pza' },
+        { id: 's_coreano', name: 'Papel coreano (120 hojas)', category: 'Ramos de Limpiapipas', packagePrice: 249.60, packageQty: 120, unit: 'hoja' },
+        { id: 's_kraft', name: 'Papel kraft (50 m)', category: 'Ramos de Limpiapipas', packagePrice: 201.50, packageQty: 50, unit: 'm' },
+        { id: 's_floratape', name: 'Cinta floratape (9 rollos)', category: 'Ramos de Limpiapipas', packagePrice: 99.00, packageQty: 9, unit: 'rollo' },
+        { id: 's_espuma', name: 'Espuma floral Floricel (24 bloques)', category: 'Ramos de Limpiapipas', packagePrice: 418.08, packageQty: 24, unit: 'bloque' },
+        { id: 's_led', name: 'Serie luz LED', category: 'Ramos de Limpiapipas', packagePrice: 25.00, packageQty: 1, unit: 'pza' },
+        // Papelería Creativa
+        { id: 's_foto_mate', name: 'Papel fotográfico mate 250g (100h)', category: 'Papelería Creativa', packagePrice: 279.00, packageQty: 100, unit: 'hoja' },
+        { id: 's_foto_adh', name: 'Papel fotográfico adhesivo glossy 135g (100h)', category: 'Papelería Creativa', packagePrice: 299.00, packageQty: 100, unit: 'hoja' },
+        { id: 's_vinil_imp', name: 'Vinilo adhesivo imprimible A4 (50h)', category: 'Papelería Creativa', packagePrice: 195.00, packageQty: 50, unit: 'hoja' },
+        { id: 's_vinil_corte', name: 'Vinil adhesivo corte 30x30 (18h)', category: 'Papelería Creativa', packagePrice: 202.32, packageQty: 18, unit: 'hoja' },
+        { id: 's_transfer', name: 'Papel transfer (30x30)', category: 'Papelería Creativa', packagePrice: 3.65, packageQty: 1, unit: 'hoja' },
+        { id: 's_tinta_canon', name: 'Tinta Canon prorrateada', category: 'Papelería Creativa', packagePrice: 1.80, packageQty: 1, unit: 'hoja' },
       ],
-      recipes: [
+      recetas: [
+        // Sublimación (3)
         {
           id: 'r_taza11',
-          category: 'sublimacion',
+          category: 'Sublimación',
           name: 'Taza 11 oz Sublimada',
           setupMin: 10,
           unitMin: 4,
-          defaultDays: '2 a 3 días hábiles',
           baseDesc: 'Taza de cerámica blanca brillante 11 oz sublimada',
           items: [
             { supplyId: 's_taza11', qty: 1 },
             { supplyId: 's_rollo_sub', qty: 0.10 },
             { supplyId: 's_cinta_ter', qty: 0.50 },
-            { supplyId: 's_tinta_sub_taza', qty: 1 },
+            { supplyId: 's_tinta_taza', qty: 1 },
+          ],
+          machines: [
+            { machineId: 'm_epson', minutes: 2 },
+            { machineId: 'm_sub_htv', minutes: 4 },
+          ],
+        },
+        {
+          id: 'r_taza11_blister',
+          category: 'Sublimación',
+          name: 'Taza 11 oz + Caja Blíster',
+          setupMin: 10,
+          unitMin: 5,
+          baseDesc: 'Taza de cerámica blanca 11 oz sublimada con caja blíster individual',
+          items: [
+            { supplyId: 's_taza11', qty: 1 },
+            { supplyId: 's_blister', qty: 1 },
+            { supplyId: 's_rollo_sub', qty: 0.10 },
+            { supplyId: 's_cinta_ter', qty: 0.50 },
+            { supplyId: 's_tinta_taza', qty: 1 },
           ],
           machines: [
             { machineId: 'm_epson', minutes: 2 },
@@ -924,82 +918,60 @@
         },
         {
           id: 'r_termo20',
-          category: 'sublimacion',
-          name: 'Termo Skinny 20 oz',
+          category: 'Sublimación',
+          name: 'Termo Skinny 20 oz Sublimado',
           setupMin: 10,
           unitMin: 6,
-          defaultDays: '2 a 4 días hábiles',
-          baseDesc: 'Termo 20 oz acero inoxidable con tapa, popotes y caja',
+          baseDesc: 'Termo Skinny 20 oz acero inoxidable con tapa, popotes y caja',
           items: [
             { supplyId: 's_termo20', qty: 1 },
             { supplyId: 's_rollo_sub', qty: 0.22 },
             { supplyId: 's_cinta_ter', qty: 0.80 },
-            { supplyId: 's_tinta_sub_termo', qty: 1 },
+            { supplyId: 's_tinta_termo', qty: 1 },
           ],
           machines: [
             { machineId: 'm_epson', minutes: 3 },
             { machineId: 'm_sub_htv', minutes: 6 },
           ],
         },
+        // Ramos de Limpiapipas (2)
+        {
+          id: 'r_ramo6',
+          category: 'Ramos de Limpiapipas',
+          name: 'Ramo 6 Flores Eternas',
+          setupMin: 10,
+          unitMin: 25,
+          baseDesc: '6 flores eternas hechas a mano con limpiapipas y papel coreano',
+          items: [
+            { supplyId: 's_limpia_surt', qty: 30 },
+            { supplyId: 's_coreano', qty: 3 },
+            { supplyId: 's_floratape', qty: 0.15 },
+            { supplyId: 's_espuma', qty: 0.25 },
+          ],
+          machines: [],
+        },
         {
           id: 'r_ramo12',
-          category: 'ramos',
+          category: 'Ramos de Limpiapipas',
           name: 'Ramo 12 Flores Eternas',
           setupMin: 10,
           unitMin: 45,
-          defaultDays: '2 a 3 días hábiles',
-          baseDesc: '12 flores eternas de limpiapipas con envoltura de papel coreano',
+          baseDesc: '12 flores eternas hechas a mano con limpiapipas y papel coreano',
           items: [
             { supplyId: 's_limpia_surt', qty: 60 },
-            { supplyId: 's_alambre', qty: 12 },
             { supplyId: 's_coreano', qty: 4 },
             { supplyId: 's_floratape', qty: 0.25 },
             { supplyId: 's_espuma', qty: 0.5 },
           ],
           machines: [],
         },
-        {
-          id: 'r_ramo24',
-          category: 'ramos',
-          name: 'Ramo 24 Flores Eternas',
-          setupMin: 15,
-          unitMin: 85,
-          defaultDays: '3 a 4 días hábiles',
-          baseDesc: '24 flores eternas de limpiapipas con envoltura premium de papel coreano',
-          items: [
-            { supplyId: 's_limpia_surt', qty: 120 },
-            { supplyId: 's_alambre', qty: 24 },
-            { supplyId: 's_coreano', qty: 7 },
-            { supplyId: 's_floratape', qty: 0.5 },
-            { supplyId: 's_espuma', qty: 1 },
-          ],
-          machines: [],
-        },
-        {
-          id: 'r_topper',
-          category: 'papeleria',
-          name: 'Cake Topper Personalizado',
-          setupMin: 15,
-          unitMin: 8,
-          defaultDays: '2 días hábiles',
-          baseDesc: 'Cake topper en capas de papel fotográfico 250g con vinil',
-          items: [
-            { supplyId: 's_foto_mate', qty: 2 },
-            { supplyId: 's_vinil_corte', qty: 0.25 },
-            { supplyId: 's_tinta_canon', qty: 2 },
-          ],
-          machines: [
-            { machineId: 'm_canon', minutes: 3 },
-            { machineId: 'm_cricut', minutes: 6 },
-          ],
-        },
+        // Papelería Creativa (3)
         {
           id: 'r_stickers_foto',
-          category: 'papeleria',
-          name: 'Planilla de Stickers (Papel Fotográfico Adhesivo 135g)',
+          category: 'Papelería Creativa',
+          name: 'Planilla de Stickers (Papel Fotográfico 135g)',
           setupMin: 10,
           unitMin: 2,
-          defaultDays: '1 a 2 días hábiles',
           baseDesc: 'Impresión en papel fotográfico adhesivo glossy 135g + corte Cricut',
           items: [
             { supplyId: 's_foto_adh', qty: 1 },
@@ -1012,11 +984,10 @@
         },
         {
           id: 'r_stickers_vinil',
-          category: 'papeleria',
-          name: 'Planilla de Stickers (Vinilo Adhesivo Imprimible)',
+          category: 'Papelería Creativa',
+          name: 'Planilla de Stickers (Vinilo Imprimible)',
           setupMin: 10,
           unitMin: 2,
-          defaultDays: '1 a 2 días hábiles',
           baseDesc: 'Impresión en vinilo adhesivo blanco glossy resistente + corte Cricut',
           items: [
             { supplyId: 's_vinil_imp', qty: 1 },
@@ -1028,92 +999,123 @@
           ],
         },
         {
-          id: 'r_vinil_corte',
-          category: 'papeleria',
-          name: 'Calcomanía Vinil de Corte',
-          setupMin: 10,
-          unitMin: 5,
-          defaultDays: '1 a 2 días hábiles',
-          baseDesc: 'Calcomanía en vinil adhesivo de corte 30×30 cm con papel transfer',
+          id: 'r_topper',
+          category: 'Papelería Creativa',
+          name: 'Cake Topper Personalizado',
+          setupMin: 15,
+          unitMin: 8,
+          baseDesc: 'Cake topper en capas de papel fotográfico 250g con vinil',
           items: [
-            { supplyId: 's_vinil_corte', qty: 1 },
-            { supplyId: 's_transfer', qty: 0.30 },
+            { supplyId: 's_foto_mate', qty: 2 },
+            { supplyId: 's_vinil_corte', qty: 0.25 },
+            { supplyId: 's_tinta_canon', qty: 2 },
           ],
           machines: [
-            { machineId: 'm_cricut', minutes: 5 },
+            { machineId: 'm_canon', minutes: 3 },
+            { machineId: 'm_cricut', minutes: 6 },
           ],
         },
       ],
-      catalog: [
+      catalogo: [
         {
           id: 'cat_taza',
           title: 'Taza 11 oz Sublimada',
-          category: 'sublimacion',
-          recipeId: 'r_taza11',
+          category: 'Sublimación',
           priceText: 'Desde $120 MXN',
-          description: 'Cerámica blanca brillante de 11 oz personalizada con tu foto, frase o diseño favorito. Descuentos especiales de mayoreo desde 12 piezas.',
+          description: 'Taza de cerámica blanca brillante 11 oz personalizada con tu foto, frase o diseño favorito. Descuentos especiales de mayoreo desde 12 piezas.',
           deliveryDays: '2 a 3 días hábiles',
           photo: null,
         },
         {
           id: 'cat_termo',
-          title: 'Termo Skinny 20 oz Personalizado',
-          category: 'sublimacion',
-          recipeId: 'r_termo20',
+          title: 'Termo Skinny 20 oz Sublimado',
+          category: 'Sublimación',
           priceText: 'Desde $260 MXN',
-          description: 'Termo Skinny de acero inoxidable (20 oz / 600 ml) personalizado 100% a tu gusto con sublimación de alta definición. Incluye tapa hermética, popote metálico, popote de plástico y caja lista para regalo.',
+          description: 'Termo Skinny de acero inoxidable (20 oz / 600 ml) personalizado 100% a tu gusto con sublimación de alta definición. Incluye tapa hermética, popote metálico, popote de plástico y caja.',
           deliveryDays: '2 a 4 días hábiles',
           photo: null,
         },
         {
           id: 'cat_ramo',
-          title: 'Ramo Flores Eternas',
-          category: 'ramos',
-          recipeId: 'r_ramo12',
+          title: 'Ramo 12 Flores Eternas',
+          category: 'Ramos de Limpiapipas',
           priceText: 'Desde $380 MXN',
-          description: 'Ramo artesanal de flores eternas hechas a mano con limpiapipas en los tonos que prefieras y envoltura de papel coreano impermeable. Opción de agregar serie de luz LED y mariposas.',
+          description: 'Ramo artesanal de flores eternas hechas a mano con limpiapipas en los colores que prefieras y envoltura en papel coreano impermeable.',
           deliveryDays: '2 a 3 días hábiles',
           photo: null,
         },
         {
           id: 'cat_stickers_foto',
-          title: 'Planilla de Stickers (Papel Fotográfico)',
-          category: 'papeleria',
-          recipeId: 'r_stickers_foto',
+          title: 'Planilla de Stickers (Papel Fotográfico 135g)',
+          category: 'Papelería Creativa',
           priceText: '$30 MXN',
-          description: 'Impresión en alta resolución en papel fotográfico adhesivo glossy 135g con corte de precisión en Cricut. Ideal para emprendimientos, recuerdos y regalos.',
+          description: 'Impresión en alta resolución en papel fotográfico adhesivo glossy 135g con corte de precisión en Cricut. Ideal para emprendimientos y eventos.',
           deliveryDays: '1 a 2 días hábiles',
           photo: null,
         },
         {
           id: 'cat_stickers_vinil',
           title: 'Planilla de Stickers (Vinilo Imprimible)',
-          category: 'papeleria',
-          recipeId: 'r_stickers_vinil',
+          category: 'Papelería Creativa',
           priceText: '$40 MXN',
           description: 'Impresión en vinilo adhesivo blanco glossy resistente con corte de precisión en Cricut. Colores vibrantes y excelente durabilidad.',
           deliveryDays: '1 a 2 días hábiles',
           photo: null,
         },
       ],
-      orders: [],
+      historial: [],
     };
 
     const QUICK_EXTRAS = [
-      { id: 'ex_blister', label: 'Blíster 11 oz', supplyId: 's_blister', mult: 1, unitText: '/pza' },
-      { id: 'ex_led', label: 'Luz LED', supplyId: 's_led', mult: 1, unitText: '/pza' },
-      { id: 'ex_mariposas', label: 'Mariposas', supplyId: 's_mariposas', mult: 1, unitText: '/pza' },
-      { id: 'ex_diseno', label: 'Diseño complejo', isCustomDesign: true, unitText: ' único' },
+      { id: 'ex_blister', label: 'Caja blíster', supplyId: 's_blister', unitText: '/pza' },
+      { id: 'ex_led', label: 'Serie LED', supplyId: 's_led', unitText: '/pza' },
+      { id: 'ex_diseno', label: 'Diseño personalizado', isCustomDesign: true, unitText: ' único' },
     ];
 
     // =========================================================================
-    // 3. ESTADO GLOBAL Y PERSISTENCIA
+    // 3. INICIALIZACIÓN Y VALIDACIÓN SEGURA (loadState)
     // =========================================================================
-    let appData = loadData();
+    function deepClone(obj) {
+      return JSON.parse(JSON.stringify(obj));
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          const fresh = deepClone(DEFAULT_STATE);
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(fresh));
+          return fresh;
+        }
+        const parsed = JSON.parse(raw);
+        const validInsumos = Array.isArray(parsed.insumos) && parsed.insumos.length > 0;
+        const validRecetas = Array.isArray(parsed.recetas) && parsed.recetas.length > 0;
+        const validMaquinas = Array.isArray(parsed.maquinas) && parsed.maquinas.length > 0;
+        const validCatalogo = Array.isArray(parsed.catalogo) && parsed.catalogo.length > 0;
+
+        if (!parsed || typeof parsed !== 'object' || !validInsumos || !validRecetas || !validMaquinas || !validCatalogo) {
+          const fresh = deepClone(DEFAULT_STATE);
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(fresh));
+          return fresh;
+        }
+
+        // Asegurar settings y historial válidos
+        parsed.settings = Object.assign({}, DEFAULT_STATE.settings, parsed.settings || {});
+        if (!Array.isArray(parsed.historial)) parsed.historial = [];
+        return parsed;
+      } catch (e) {
+        const fresh = deepClone(DEFAULT_STATE);
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(fresh)); } catch (_) {}
+        return fresh;
+      }
+    }
+
+    let appState = loadState();
     let activeTab = 'cotizador';
-    let activeSubTab = 'supplies';
+    let activeSubTab = 'recetas';
+    let activeRecFilter = 'Todas';
     let activeHistoryFilter = 'Todos';
-    let activeCatalogFilter = 'all';
+    let activeCatalogFilter = 'Todas';
     let activePeriod = 'this_month';
     let tempCatalogPhoto = null;
     let confirmCallback = null;
@@ -1121,8 +1123,8 @@
     const quoteState = {
       clientName: '',
       deliveryDays: '2 a 4 días hábiles',
-      category: 'sublimacion',
-      recipeId: 'r_taza11',
+      categoryFilter: 'Todas',
+      recipeId: appState.recetas[0].id,
       quantity: 1,
       selectedExtras: [],
       customDesignFee: 50,
@@ -1130,38 +1132,17 @@
       manualExtraAmt: 0,
       discountPercent: 0,
       cart: [],
-      marginPercent: appData.settings.defaultMargin || 45,
+      marginPercent: appState.settings.defaultMargin || 45,
       isPriceManual: false,
       manualFinalPrice: 0,
       waEditedManually: false,
     };
 
-    function deepClone(obj) {
-      return JSON.parse(JSON.stringify(obj));
-    }
-
-    function loadData() {
+    function saveState() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return deepClone(DEFAULT_DATA);
-        const parsed = JSON.parse(raw);
-        if (!parsed.settings || !parsed.supplies || !parsed.recipes || !parsed.machines) {
-          return deepClone(DEFAULT_DATA);
-        }
-        if (!Array.isArray(parsed.orders)) parsed.orders = [];
-        if (!Array.isArray(parsed.catalog)) parsed.catalog = deepClone(DEFAULT_DATA.catalog);
-        if (!Array.isArray(parsed.wholesaleRules)) parsed.wholesaleRules = deepClone(DEFAULT_DATA.wholesaleRules);
-        return parsed;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
       } catch (e) {
-        return deepClone(DEFAULT_DATA);
-      }
-    }
-
-    function saveData() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
-      } catch (e) {
-        showToast('Memoria llena. Exporta respaldo o reduce fotos.', 'error');
+        showToast('Memoria llena. Exporta un respaldo JSON o reduce fotos.', 'error');
       }
     }
 
@@ -1181,14 +1162,9 @@
         .replace(/"/g, '&quot;');
     }
 
-    function getCategoryLabel(catId) {
-      const c = CATEGORIES.find(x => x.id === catId);
-      return c ? c.label : 'General';
-    }
-
     function getSupplyUnitCost(supplyId) {
-      const s = appData.supplies.find(x => x.id === supplyId);
-      if (!s || !s.packageQty || s.packageQty <= 0) return 0;
+      const s = appState.insumos.find(x => x.id === supplyId);
+      if (!s || !s.packageQty || Number(s.packageQty) <= 0) return 0;
       return (Number(s.packagePrice) || 0) / Number(s.packageQty);
     }
 
@@ -1196,13 +1172,20 @@
       const cost = Number(machine.cost) || 0;
       const life = Number(machine.lifeHours) || 1;
       const watts = Number(machine.watts) || 0;
-      const cfe = Number(appData.settings.cfeRate) || 0;
+      const cfe = Number(appState.settings.cfeRate) || 3.5;
       return (cost / (life > 0 ? life : 1)) + ((watts / 1000) * cfe);
     }
 
+    function getAutoVolumeDiscount(qty) {
+      if (qty >= 50) return 20;
+      if (qty >= 25) return 15;
+      if (qty >= 12) return 10;
+      return 0;
+    }
+
     function renderBrandLogoElements() {
-      const html = appData.brandLogo
-        ? `<img src="${appData.brandLogo}" alt="Craftsman's Odyssey" class="w-full h-full object-contain p-0.5" />`
+      const html = appState.brandLogo
+        ? `<img src="${appState.brandLogo}" alt="Craftsman's Odyssey" class="w-full h-full object-contain p-0.5" />`
         : DEFAULT_LOGO_SVG;
       const hWrap = document.getElementById('header-logo-wrap');
       const sWrap = document.getElementById('settings-logo-preview');
@@ -1260,12 +1243,12 @@
         ta.select();
         const ok = document.execCommand('copy');
         document.body.removeChild(ta);
-        if (ok) { showToast('Mensaje copiado para WhatsApp'); return; }
+        if (ok) { showToast('Cotización copiada para WhatsApp'); return; }
       } catch (e) {}
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(text)
-          .then(() => showToast('Mensaje copiado para WhatsApp'))
-          .catch(() => showToast('Copia el texto manualmente', 'error'));
+          .then(() => showToast('Cotización copiada para WhatsApp'))
+          .catch(() => showToast('Copia el mensaje manualmente', 'error'));
       }
     }
 
@@ -1276,21 +1259,13 @@
       document.getElementById('confirm-modal').classList.remove('hidden');
     }
 
-    function getAutoVolumeDiscount(qty) {
-      const sorted = [...appData.wholesaleRules]
-        .filter(r => Number(r.minQty) > 0 && qty >= Number(r.minQty))
-        .sort((a, b) => Number(b.minQty) - Number(a.minQty));
-      if (!sorted.length) return 0;
-      return Math.min(Number(appData.settings.maxDiscount) || 25, Number(sorted[0].discount) || 0);
-    }
-
     // =========================================================================
     // 5. MOTOR DE CÁLCULO MULTI-PRODUCTO
     // =========================================================================
     function computeLineItem(itemSpec, marginPercent) {
-      const recipe = appData.recipes.find(r => r.id === itemSpec.recipeId) || appData.recipes[0];
+      const recipe = appState.recetas.find(r => r.id === itemSpec.recipeId) || appState.recetas[0];
       const qty = Math.max(1, parseInt(itemSpec.quantity, 10) || 1);
-      const mermaFactor = 1 + ((Number(appData.settings.mermaPercent) || 0) / 100);
+      const mermaPct = Number(appState.settings.mermaPercent) || 0;
 
       let baseMatPerUnit = 0;
       (recipe.items || []).forEach(it => {
@@ -1306,28 +1281,28 @@
         if (!ex) return;
         extrasLabels.push(ex.label);
         if (ex.isCustomDesign) uniqueExtras += Number(itemSpec.customDesignFee) || 0;
-        else extrasPerUnit += getSupplyUnitCost(ex.supplyId) * (ex.mult || 1);
+        else extrasPerUnit += getSupplyUnitCost(ex.supplyId);
       });
       if (itemSpec.manualExtraDesc && itemSpec.manualExtraDesc.trim()) {
         extrasLabels.push(itemSpec.manualExtraDesc.trim());
       }
 
-      const materialsWithMerma = (((baseMatPerUnit + extrasPerUnit) * qty) * mermaFactor) + uniqueExtras;
+      const materialsBase = ((baseMatPerUnit + extrasPerUnit) * qty) + uniqueExtras;
+      const mermaAmount = ((baseMatPerUnit + extrasPerUnit) * qty) * (mermaPct / 100);
 
       let machPerUnit = 0;
       (recipe.machines || []).forEach(rm => {
-        const mach = appData.machines.find(m => m.id === rm.machineId);
+        const mach = appState.maquinas.find(m => m.id === rm.machineId);
         if (mach) machPerUnit += (getMachineHourlyRate(mach) / 60) * (Number(rm.minutes) || 0);
       });
       const machineryTotal = machPerUnit * qty;
 
       const totalMinutes = (Number(recipe.setupMin) || 0) + ((Number(recipe.unitMin) || 0) * qty);
-      const laborCost = (totalMinutes / 60) * (Number(appData.settings.hourlyRate) || 70);
-      const totalCost = materialsWithMerma + machineryTotal + laborCost;
+      const laborCost = (totalMinutes / 60) * (Number(appState.settings.hourlyRate) || 70);
+      const totalCost = materialsBase + mermaAmount + machineryTotal + laborCost;
 
       const marginMult = 1 + ((Number(marginPercent) || 0) / 100);
-      const maxDisc = Number(appData.settings.maxDiscount) || 25;
-      const clampedDisc = Math.min(maxDisc, Math.max(0, Number(itemSpec.discountPercent) || 0));
+      const clampedDisc = Math.min(50, Math.max(0, Number(itemSpec.discountPercent) || 0));
       const discMult = 1 - (clampedDisc / 100);
 
       const suggestedTotal = Math.round(totalCost * marginMult * discMult * 100) / 100;
@@ -1346,7 +1321,8 @@
         manualExtraAmt: Number(itemSpec.manualExtraAmt) || 0,
         discountPercent: clampedDisc,
         extrasLabels,
-        materialsWithMerma,
+        materialsBase,
+        mermaAmount,
         machineryTotal,
         totalMinutes,
         laborCost,
@@ -1354,11 +1330,6 @@
         suggestedTotal,
         suggestedUnit,
       };
-    }
-
-    function calculateRecipeUnitSuggested(recipeId) {
-      const calc = computeLineItem({ recipeId, quantity: 1, selectedExtras: [], discountPercent: 0 }, appData.settings.defaultMargin || 45);
-      return Math.ceil(calc.suggestedTotal / 5) * 5;
     }
 
     function calculateOrderSummary() {
@@ -1377,10 +1348,11 @@
           }];
 
       const lines = activeSpecs.map(spec => computeLineItem(spec, quoteState.marginPercent));
-      let materialsWithMerma = 0, machineryTotal = 0, totalMinutes = 0, laborCost = 0, totalCost = 0, suggestedTotal = 0, totalQty = 0;
+      let materialsBase = 0, mermaAmount = 0, machineryTotal = 0, totalMinutes = 0, laborCost = 0, totalCost = 0, suggestedTotal = 0, totalQty = 0;
 
       lines.forEach(l => {
-        materialsWithMerma += l.materialsWithMerma;
+        materialsBase += l.materialsBase;
+        mermaAmount += l.mermaAmount;
         machineryTotal += l.machineryTotal;
         totalMinutes += l.totalMinutes;
         laborCost += l.laborCost;
@@ -1396,7 +1368,7 @@
       const realMarginPct = totalCost > 0 ? ((finalPrice - totalCost) / totalCost) * 100 : 0;
 
       return {
-        isMultiMode, lines, totalQty, materialsWithMerma, machineryTotal,
+        isMultiMode, lines, totalQty, materialsBase, mermaAmount, machineryTotal,
         totalMinutes, laborCost, totalCost, suggestedTotal, finalPrice,
         workshopProfit, totalEarnings, realMarginPct,
       };
@@ -1407,35 +1379,17 @@
       const daysStr = quoteState.deliveryDays.trim() || '2 a 4 días hábiles';
       const totalFmt = summary.finalPrice.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-      if (summary.lines.length === 1) {
-        const l = summary.lines[0];
-        const details = [];
-        if (l.baseDesc) details.push(l.baseDesc);
-        if (l.extrasLabels.length) details.push(...l.extrasLabels);
-        const unitFmt = (summary.finalPrice / l.quantity).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-        return `¡Hola, ${name}! ✨
-Gracias por escribir a *Craftsman's Odyssey*. Aquí tienes tu cotización:
-
-📌 *Pedido:* ${l.quantity} × ${l.recipeName}
-📝 *Incluye:* ${details.join(' + ')}
-💰 *Total:* $${totalFmt} MXN _(c/u: $${unitFmt} MXN)_
-
-⏳ *Elaboración:* ${daysStr}
-💳 *Anticipo:* 50% para apartar fecha e iniciar tu pedido.
-
-_Cotización válida por 7 días._ ¿Te gustaría que lo agendemos? 🙌`;
-      }
-
       const itemsLines = summary.lines.map(l => {
         const extrasTxt = l.extrasLabels.length ? ` _(${l.extrasLabels.join(', ')})_` : '';
-        const subFmt = l.suggestedTotal.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        const subFmt = (summary.lines.length === 1 ? summary.finalPrice : l.suggestedTotal)
+          .toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
         return `• ${l.quantity} × *${l.recipeName}*${extrasTxt} — $${subFmt} MXN`;
       }).join('\n');
 
       return `¡Hola, ${name}! ✨
 Gracias por escribir a *Craftsman's Odyssey*. Aquí tienes tu cotización:
 
-📌 *Pedido:*
+📌 *Detalle del pedido:*
 ${itemsLines}
 
 💰 *Total:* $${totalFmt} MXN
@@ -1450,7 +1404,6 @@ _Cotización válida por 7 días._ ¿Te gustaría que lo agendemos? 🙌`;
     // =========================================================================
     function switchTab(tabId) {
       activeTab = tabId;
-
       document.querySelectorAll('.tab-panel').forEach(sec => sec.classList.add('hidden'));
       const target = document.getElementById('tab-' + tabId);
       if (target) target.classList.remove('hidden');
@@ -1482,22 +1435,24 @@ _Cotización válida por 7 días._ ¿Te gustaría que lo agendemos? 🙌`;
     }
 
     // =========================================================================
-    // 7. RENDERIZADO TAB 1: COTIZADOR
+    // 7. PESTAÑA 1: COTIZADOR
     // =========================================================================
     function renderQuoteCategories() {
       const box = document.getElementById('q-categories');
       box.innerHTML = '';
-      CATEGORIES.forEach(cat => {
-        const act = quoteState.category === cat.id;
+      ['Todas', ...EXACT_CATEGORIES].forEach(cat => {
+        const act = quoteState.categoryFilter === cat;
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = act
-          ? 'py-2.5 px-2 rounded-xl text-xs sm:text-sm font-extrabold bg-[#132645] text-white shadow-xs transition'
-          : 'py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold bg-[#F4F7FB] text-[#132645] border border-slate-200 transition';
-        btn.textContent = cat.label;
+          ? 'py-2 px-2 rounded-xl text-xs font-extrabold bg-[#132645] text-white shadow-xs transition'
+          : 'py-2 px-2 rounded-xl text-xs font-bold bg-[#F4F7FA] text-[#132645] border border-slate-200 transition';
+        btn.textContent = cat === 'Ramos de Limpiapipas' ? 'Ramos' : (cat === 'Papelería Creativa' ? 'Papelería' : cat);
         btn.addEventListener('click', () => {
-          quoteState.category = cat.id;
-          const recs = appData.recipes.filter(r => r.category === cat.id);
+          quoteState.categoryFilter = cat;
+          const recs = cat === 'Todas'
+            ? appState.recetas
+            : appState.recetas.filter(r => r.category === cat);
           if (recs.length) quoteState.recipeId = recs[0].id;
           if (!quoteState.cart.length) {
             quoteState.isPriceManual = false;
@@ -1513,12 +1468,21 @@ _Cotización válida por 7 días._ ¿Te gustaría que lo agendemos? 🙌`;
 
     function renderQuoteRecipesSelect() {
       const sel = document.getElementById('q-recipe');
-      const recs = appData.recipes.filter(r => r.category === quoteState.category);
+      const recs = quoteState.categoryFilter === 'Todas'
+        ? appState.recetas
+        : appState.recetas.filter(r => r.category === quoteState.categoryFilter);
+
+      // Respaldo de seguridad: si el filtro no devuelve nada, mostrar todas
+      const listToShow = recs.length ? recs : appState.recetas;
+      if (!listToShow.some(r => r.id === quoteState.recipeId) && listToShow.length) {
+        quoteState.recipeId = listToShow[0].id;
+      }
+
       sel.innerHTML = '';
-      recs.forEach(r => {
+      listToShow.forEach(r => {
         const opt = document.createElement('option');
         opt.value = r.id;
-        opt.textContent = r.name;
+        opt.textContent = `${r.name} (${r.category})`;
         if (r.id === quoteState.recipeId) opt.selected = true;
         sel.appendChild(opt);
       });
@@ -1531,12 +1495,12 @@ _Cotización válida por 7 días._ ¿Te gustaría que lo agendemos? 🙌`;
         const active = quoteState.selectedExtras.includes(ex.id);
         const unitPrice = ex.isCustomDesign
           ? (Number(quoteState.customDesignFee) || 0)
-          : getSupplyUnitCost(ex.supplyId) * (ex.mult || 1);
+          : getSupplyUnitCost(ex.supplyId);
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = active
           ? 'px-3 py-2 rounded-xl text-xs font-extrabold bg-[#E5322D] text-white border border-[#E5322D] transition'
-          : 'px-3 py-2 rounded-xl text-xs font-bold bg-[#F4F7FB] text-[#132645] border border-slate-200 transition';
+          : 'px-3 py-2 rounded-xl text-xs font-bold bg-[#F4F7FA] text-[#132645] border border-slate-200 transition';
         btn.textContent = `${ex.label} (${formatMXN(unitPrice)}${ex.unitText})`;
         btn.addEventListener('click', () => {
           if (active) quoteState.selectedExtras = quoteState.selectedExtras.filter(x => x !== ex.id);
@@ -1570,7 +1534,7 @@ _Cotización válida por 7 días._ ¿Te gustaría que lo agendemos? 🙌`;
       quoteState.cart.forEach((spec, idx) => {
         const line = computeLineItem(spec, quoteState.marginPercent);
         const row = document.createElement('div');
-        row.className = 'p-3 rounded-xl bg-[#F4F7FB] border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5';
+        row.className = 'p-3 rounded-xl bg-[#F4F7FA] border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5';
         const extrasText = line.extrasLabels.length
           ? `<p class="text-[11px] text-[#1E3A63] font-semibold">Extras: ${escapeHTML(line.extrasLabels.join(', '))}</p>`
           : '';
@@ -1616,7 +1580,7 @@ _Cotización válida por 7 días._ ¿Te gustaría que lo agendemos? 🙌`;
           quoteState.waEditedManually = false;
           renderCartList();
           updateQuoteUI();
-          showToast('Producto eliminado');
+          showToast('Producto eliminado del pedido');
         });
         box.appendChild(row);
       });
@@ -1624,8 +1588,6 @@ _Cotización válida por 7 días._ ¿Te gustaría que lo agendemos? 🙌`;
 
     function updateQuoteUI() {
       const summary = calculateOrderSummary();
-      document.getElementById('q-max-discount-label').textContent = `Máx. ${appData.settings.maxDiscount}%`;
-      document.getElementById('q-discount').max = appData.settings.maxDiscount;
 
       const modeBadge = document.getElementById('q-mode-badge');
       const scopeLabel = document.getElementById('res-scope-label');
@@ -1648,10 +1610,11 @@ _Cotización válida por 7 días._ ¿Te gustaría que lo agendemos? 🙌`;
         vBadge.classList.add('hidden');
       }
 
-      document.getElementById('res-merma-pct').textContent = appData.settings.mermaPercent;
-      document.getElementById('res-materials').textContent = formatMXN(summary.materialsWithMerma);
+      document.getElementById('res-materials').textContent = formatMXN(summary.materialsBase);
+      document.getElementById('res-merma-pct').textContent = appState.settings.mermaPercent;
+      document.getElementById('res-merma-amt').textContent = formatMXN(summary.mermaAmount);
       document.getElementById('res-machinery').textContent = formatMXN(summary.machineryTotal);
-      document.getElementById('res-labor-detail').textContent = `${summary.totalMinutes} min a ${formatMXN(appData.settings.hourlyRate)}/h`;
+      document.getElementById('res-labor-detail').textContent = `${summary.totalMinutes} min a ${formatMXN(appState.settings.hourlyRate)}/h`;
       document.getElementById('res-labor').textContent = formatMXN(summary.laborCost);
       document.getElementById('res-total-cost').textContent = formatMXN(summary.totalCost);
 
@@ -1708,7 +1671,7 @@ _Cotización válida por 7 días._ ¿Te gustaría que lo agendemos? 🙌`;
     }
 
     // =========================================================================
-    // 8. TAB 2: PEDIDOS (HISTORIAL)
+    // 8. PESTAÑA 2: HISTORIAL
     // =========================================================================
     function renderHistoryView() {
       const filtersBox = document.getElementById('h-status-filters');
@@ -1719,14 +1682,14 @@ _Cotización válida por 7 días._ ¿Te gustaría que lo agendemos? 🙌`;
         btn.type = 'button';
         btn.className = act
           ? 'px-3 py-1.5 rounded-xl text-xs font-extrabold bg-[#132645] text-white'
-          : 'px-3 py-1.5 rounded-xl text-xs font-bold bg-[#F4F7FB] text-[#132645] border border-slate-200';
+          : 'px-3 py-1.5 rounded-xl text-xs font-bold bg-[#F4F7FA] text-[#132645] border border-slate-200';
         btn.textContent = st;
         btn.addEventListener('click', () => { activeHistoryFilter = st; renderHistoryView(); });
         filtersBox.appendChild(btn);
       });
 
       const q = document.getElementById('h-search').value.trim().toLowerCase();
-      const filtered = appData.orders.filter(o => {
+      const filtered = appState.historial.filter(o => {
         const matchStatus = activeHistoryFilter === 'Todos' || o.status === activeHistoryFilter;
         const itemsText = (o.items || []).map(i => i.recipeName).join(' ').toLowerCase();
         return matchStatus && (!q || (o.clientName || '').toLowerCase().includes(q) || itemsText.includes(q));
@@ -1734,14 +1697,14 @@ _Cotización válida por 7 días._ ¿Te gustaría que lo agendemos? 🙌`;
 
       const list = document.getElementById('h-list');
       if (!filtered.length) {
-        list.innerHTML = `<div class="p-8 text-center rounded-xl border border-dashed border-slate-300 text-slate-400 text-sm">No hay pedidos guardados en esta vista.</div>`;
+        list.innerHTML = `<div class="p-8 text-center rounded-xl border border-dashed border-slate-300 text-slate-400 text-sm">No hay cotizaciones guardadas en esta vista.</div>`;
         return;
       }
 
       list.innerHTML = '';
       filtered.forEach(order => {
         const card = document.createElement('div');
-        card.className = 'p-4 rounded-xl border border-slate-200 bg-[#F4F7FB] flex flex-col lg:flex-row lg:items-center justify-between gap-3';
+        card.className = 'p-4 rounded-xl border border-slate-200 bg-[#F4F7FA] flex flex-col lg:flex-row lg:items-center justify-between gap-3';
         const statusColors = {
           'Cotizado': 'border-[#7BB5E6] bg-[#7BB5E6]/20 text-[#132645]',
           'Anticipo 50%': 'border-[#132645] bg-[#132645] text-white',
@@ -1767,20 +1730,20 @@ _Cotización válida por 7 días._ ¿Te gustaría que lo agendemos? 🙌`;
             </select>
             <button type="button" data-act="load" class="px-3 py-2 rounded-lg bg-white border border-slate-200 text-xs font-bold text-[#132645]">Duplicar</button>
             <button type="button" data-act="wa" class="px-3 py-2 rounded-lg bg-[#E5322D] text-xs font-bold text-white">Copiar WA</button>
-            <button type="button" data-act="del" class="px-2.5 py-2 rounded-lg bg-white border border-slate-200 text-xs font-bold text-[#E5322D]">Borrar</button>
+            <button type="button" data-act="del" class="px-2.5 py-2 rounded-lg bg-white border border-slate-200 text-xs font-bold text-[#E5322D]">Eliminar</button>
           </div>
         `;
 
         card.querySelector('.h-status-sel').addEventListener('change', e => {
           order.status = e.target.value;
-          saveData();
+          saveState();
           renderHistoryView();
           showToast(`Estatus: ${order.status}`);
         });
         card.querySelector('[data-act="load"]').addEventListener('click', () => {
           quoteState.clientName = order.clientName || '';
           quoteState.deliveryDays = order.deliveryDays || '2 a 4 días hábiles';
-          quoteState.marginPercent = order.marginPercent || appData.settings.defaultMargin;
+          quoteState.marginPercent = order.marginPercent || appState.settings.defaultMargin;
           quoteState.isPriceManual = Boolean(order.isPriceManual);
           quoteState.manualFinalPrice = order.finalPrice || 0;
           quoteState.waEditedManually = false;
@@ -1790,8 +1753,8 @@ _Cotización válida por 7 días._ ¿Te gustaría que lo agendemos? 🙌`;
           } else if (items.length === 1) {
             const it = items[0];
             quoteState.cart = [];
-            quoteState.category = it.category || 'sublimacion';
-            quoteState.recipeId = it.recipeId || appData.recipes[0].id;
+            quoteState.categoryFilter = 'Todas';
+            quoteState.recipeId = it.recipeId || appState.recetas[0].id;
             quoteState.quantity = it.quantity || 1;
             quoteState.selectedExtras = [...(it.selectedExtras || [])];
             quoteState.customDesignFee = it.customDesignFee || 50;
@@ -1801,15 +1764,15 @@ _Cotización válida por 7 días._ ¿Te gustaría que lo agendemos? 🙌`;
           }
           syncQuoteInputsFromState();
           switchTab('cotizador');
-          showToast('Pedido cargado en Cotizador');
+          showToast('Cotización cargada en Cotizador');
         });
         card.querySelector('[data-act="wa"]').addEventListener('click', () => copyToClipboard(order.whatsappMessage || ''));
         card.querySelector('[data-act="del"]').addEventListener('click', () => {
-          openConfirm('Eliminar pedido', `¿Eliminar el pedido de "${order.clientName || 'Sin nombre'}"?`, () => {
-            appData.orders = appData.orders.filter(x => x.id !== order.id);
-            saveData();
+          openConfirm('Eliminar cotización', `¿Eliminar el pedido de "${order.clientName || 'Sin nombre'}"?`, () => {
+            appState.historial = appState.historial.filter(x => x.id !== order.id);
+            saveState();
             renderHistoryView();
-            showToast('Pedido eliminado');
+            showToast('Eliminado del historial');
           });
         });
         list.appendChild(card);
@@ -1817,21 +1780,21 @@ _Cotización válida por 7 días._ ¿Te gustaría que lo agendemos? 🙌`;
     }
 
     // =========================================================================
-    // 9. TAB 3: GANANCIAS (RENDIMIENTOS)
+    // 9. PESTAÑA 3: RENDIMIENTOS
     // =========================================================================
     function renderPerformanceView() {
       document.querySelectorAll('.period-btn').forEach(btn => {
         const act = btn.dataset.period === activePeriod;
         btn.className = act
           ? 'period-btn px-3.5 py-2 rounded-xl text-xs font-extrabold bg-[#132645] text-white'
-          : 'period-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-[#F4F7FB] text-[#132645] border border-slate-200';
+          : 'period-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-[#F4F7FA] text-[#132645] border border-slate-200';
       });
 
       const now = new Date();
       const curY = now.getFullYear(), curM = now.getMonth();
       const prev = new Date(curY, curM - 1, 1);
 
-      const periodOrders = appData.orders.filter(o => {
+      const periodOrders = appState.historial.filter(o => {
         if (activePeriod === 'all') return true;
         const d = new Date(o.timestamp || Date.now());
         if (activePeriod === 'this_month') return d.getFullYear() === curY && d.getMonth() === curM;
@@ -1839,18 +1802,17 @@ _Cotización válida por 7 días._ ¿Te gustaría que lo agendemos? 🙌`;
         return true;
       });
 
-      const includeDeposit = document.getElementById('r-include-deposit').checked;
-      const validStatuses = includeDeposit ? ['Anticipo 50%', 'Entregado'] : ['Entregado'];
-      const closedOrders = periodOrders.filter(o => validStatuses.includes(o.status));
+      const closedOrders = periodOrders.filter(o => o.status === 'Anticipo 50%' || o.status === 'Entregado');
       const openQuotes = periodOrders.filter(o => o.status === 'Cotizado');
 
       let totalSales = 0, totalCosts = 0, totalLabor = 0, totalMinutes = 0, totalProfit = 0;
-      const catStats = { sublimacion: { sales: 0, count: 0 }, ramos: { sales: 0, count: 0 }, papeleria: { sales: 0, count: 0 } };
+      const catStats = {};
+      EXACT_CATEGORIES.forEach(c => { catStats[c] = { sales: 0, count: 0 }; });
 
       closedOrders.forEach(o => {
         const orderFinal = Number(o.finalPrice) || 0;
         totalSales += orderFinal;
-        totalCosts += (Number(o.materialsWithMerma) || 0) + (Number(o.machineryTotal) || 0);
+        totalCosts += (Number(o.materialsBase) || 0) + (Number(o.mermaAmount) || 0) + (Number(o.machineryTotal) || 0);
         totalLabor += Number(o.laborCost) || 0;
         totalMinutes += Number(o.totalMinutes) || 0;
         totalProfit += Number(o.workshopProfit) || 0;
@@ -1858,7 +1820,7 @@ _Cotización válida por 7 días._ ¿Te gustaría que lo agendemos? 🙌`;
         const items = Array.isArray(o.items) ? o.items : [];
         const sumSug = items.reduce((s, it) => s + (Number(it.suggestedTotal) || 0), 0);
         items.forEach(it => {
-          const cid = catStats[it.category] ? it.category : 'sublimacion';
+          const cid = catStats[it.category] ? it.category : EXACT_CATEGORIES[0];
           const weight = sumSug > 0 ? ((Number(it.suggestedTotal) || 0) / sumSug) : (1 / Math.max(1, items.length));
           catStats[cid].sales += orderFinal * weight;
           catStats[cid].count += 1;
@@ -1876,17 +1838,17 @@ _Cotización válida por 7 días._ ¿Te gustaría que lo agendemos? 🙌`;
 
       const linesBox = document.getElementById('r-lines-breakdown');
       linesBox.innerHTML = '';
-      CATEGORIES.forEach(cat => {
-        const st = catStats[cat.id];
+      EXACT_CATEGORIES.forEach(cat => {
+        const st = catStats[cat];
         const pct = totalSales > 0 ? Math.round((st.sales / totalSales) * 100) : 0;
         const row = document.createElement('div');
         row.className = 'space-y-1.5';
         row.innerHTML = `
           <div class="flex justify-between text-xs sm:text-sm">
-            <span class="font-bold text-[#132645]">${escapeHTML(cat.label)} (${st.count})</span>
+            <span class="font-bold text-[#132645]">${escapeHTML(cat)} (${st.count})</span>
             <span class="font-extrabold text-[#132645]">${formatMXN(st.sales)} <span class="text-[#E5322D]">(${pct}%)</span></span>
           </div>
-          <div class="w-full h-2.5 bg-[#F4F7FB] rounded-full overflow-hidden border border-slate-200">
+          <div class="w-full h-2.5 bg-[#F4F7FA] rounded-full overflow-hidden border border-slate-200">
             <div class="h-full bg-[#E5322D] rounded-full" style="width:${pct}%"></div>
           </div>
         `;
@@ -1894,12 +1856,12 @@ _Cotización válida por 7 días._ ¿Te gustaría que lo agendemos? 🙌`;
       });
 
       const oppTotal = openQuotes.reduce((s, o) => s + (Number(o.finalPrice) || 0), 0);
-      document.getElementById('r-opp-count').textContent = `${openQuotes.length} abiertas`;
+      document.getElementById('r-opp-count').textContent = `${openQuotes.length} en estatus Cotizado`;
       document.getElementById('r-opp-total').textContent = formatMXN(oppTotal);
     }
 
     // =========================================================================
-    // 10. TAB 4: RECETAS E INSUMOS
+    // 10. PESTAÑA 4: RECETAS E INSUMOS
     // =========================================================================
     function switchSubTab(subId) {
       activeSubTab = subId;
@@ -1912,80 +1874,46 @@ _Cotización válida por 7 días._ ¿Te gustaría que lo agendemos? 🙌`;
       document.querySelectorAll('.sub-panel').forEach(p => p.classList.add('hidden'));
       document.getElementById('sub-' + subId).classList.remove('hidden');
 
-      if (subId === 'supplies') renderSuppliesList();
-      if (subId === 'recipes') renderRecipesList();
-      if (subId === 'wholesale') renderWholesaleList();
-    }
-
-    function renderSuppliesList() {
-      const container = document.getElementById('supplies-list');
-      container.innerHTML = '';
-      ['Sublimación', 'Ramos', 'Papelería'].forEach(group => {
-        const items = appData.supplies.filter(s => s.category === group);
-        if (!items.length) return;
-        const card = document.createElement('div');
-        card.className = 'bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-2.5';
-        card.innerHTML = `<h3 class="text-xs font-extrabold uppercase tracking-wider text-[#132645]">${escapeHTML(group)}</h3>`;
-
-        items.forEach(sup => {
-          const uCost = getSupplyUnitCost(sup.id);
-          const row = document.createElement('div');
-          row.className = 'p-2.5 rounded-xl bg-[#F4F7FB] border border-slate-200 grid grid-cols-1 sm:grid-cols-12 gap-2 items-center';
-          row.innerHTML = `
-            <input type="text" data-f="name" value="${escapeHTML(sup.name)}" class="sm:col-span-4 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-bold text-[#132645]" />
-            <div class="sm:col-span-2 flex items-center gap-1">
-              <span class="text-xs text-slate-400 font-bold">$</span>
-              <input type="number" step="any" min="0" data-f="packagePrice" value="${sup.packagePrice}" class="w-full px-2 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-bold text-right" />
-            </div>
-            <div class="sm:col-span-2 flex items-center gap-1">
-              <span class="text-xs text-slate-400">/</span>
-              <input type="number" step="any" min="0.01" data-f="packageQty" value="${sup.packageQty}" class="w-full px-2 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-bold text-right" />
-            </div>
-            <input type="text" data-f="unit" value="${escapeHTML(sup.unit)}" class="sm:col-span-1 px-1.5 py-1.5 rounded-lg border border-slate-200 bg-white text-[11px] text-center" />
-            <div class="sm:col-span-2 text-right">
-              <span class="unit-badge inline-block px-2 py-1 rounded-lg bg-[#7BB5E6]/25 text-[#132645] text-xs font-extrabold">${formatMXN(uCost)}/${escapeHTML(sup.unit)}</span>
-            </div>
-            <div class="sm:col-span-1 text-right">
-              <button type="button" class="btn-del-sup text-xs font-bold text-[#E5322D]">Borrar</button>
-            </div>
-          `;
-          row.querySelectorAll('input').forEach(inp => {
-            inp.addEventListener('input', () => {
-              const f = inp.dataset.f;
-              sup[f] = (f === 'packagePrice' || f === 'packageQty') ? (Number(inp.value) || 0) : inp.value;
-              row.querySelector('.unit-badge').textContent = `${formatMXN(getSupplyUnitCost(sup.id))}/${sup.unit}`;
-              saveData();
-            });
-          });
-          row.querySelector('.btn-del-sup').addEventListener('click', () => {
-            appData.supplies = appData.supplies.filter(x => x.id !== sup.id);
-            saveData();
-            renderSuppliesList();
-          });
-          card.appendChild(row);
-        });
-        container.appendChild(card);
-      });
+      if (subId === 'recetas') renderRecipesList();
+      if (subId === 'insumos') renderSuppliesList();
     }
 
     function renderRecipesList() {
+      const fBox = document.getElementById('rec-cat-filters');
+      fBox.innerHTML = '';
+      ['Todas', ...EXACT_CATEGORIES].forEach(cat => {
+        const act = activeRecFilter === cat;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = act
+          ? 'px-3 py-1.5 rounded-xl text-xs font-extrabold bg-[#132645] text-white'
+          : 'px-3 py-1.5 rounded-xl text-xs font-bold bg-white border border-slate-200 text-[#132645]';
+        btn.textContent = cat;
+        btn.addEventListener('click', () => { activeRecFilter = cat; renderRecipesList(); });
+        fBox.appendChild(btn);
+      });
+
       const container = document.getElementById('recipes-list');
+      const list = activeRecFilter === 'Todas'
+        ? appState.recetas
+        : appState.recetas.filter(r => r.category === activeRecFilter);
+
       container.innerHTML = '';
-      appData.recipes.forEach(rec => {
+      list.forEach(rec => {
         const card = document.createElement('div');
         card.className = 'bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3';
         card.innerHTML = `
           <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center border-b border-slate-100 pb-3">
             <input type="text" data-rf="name" value="${escapeHTML(rec.name)}" class="sm:col-span-4 px-3 py-1.5 rounded-lg border border-slate-200 text-sm font-extrabold text-[#132645]" />
             <select data-rf="category" class="sm:col-span-3 px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-bold text-[#132645]">
-              ${CATEGORIES.map(c => `<option value="${c.id}" ${rec.category === c.id ? 'selected' : ''}>${c.label}</option>`).join('')}
+              ${EXACT_CATEGORIES.map(c => `<option value="${c}" ${rec.category === c ? 'selected' : ''}>${c}</option>`).join('')}
             </select>
-            <label class="sm:col-span-2 flex items-center gap-1 bg-[#F4F7FB] px-2 py-1.5 rounded-lg border border-slate-200 text-xs">
+            <label class="sm:col-span-2 flex items-center gap-1 bg-[#F4F7FA] px-2 py-1.5 rounded-lg border border-slate-200 text-xs">
               <span class="text-slate-500">Setup:</span>
               <input type="number" min="0" step="any" data-rf="setupMin" value="${rec.setupMin}" class="w-full text-right font-bold bg-transparent outline-none" />
               <span>m</span>
             </label>
-            <label class="sm:col-span-2 flex items-center gap-1 bg-[#F4F7FB] px-2 py-1.5 rounded-lg border border-slate-200 text-xs">
+            <label class="sm:col-span-2 flex items-center gap-1 bg-[#F4F7FA] px-2 py-1.5 rounded-lg border border-slate-200 text-xs">
               <span class="text-slate-500">/pza:</span>
               <input type="number" min="0" step="any" data-rf="unitMin" value="${rec.unitMin}" class="w-full text-right font-bold bg-transparent outline-none" />
               <span>m</span>
@@ -2016,14 +1944,14 @@ _Cotización válida por 7 días._ ¿Te gustaría que lo agendemos? 🙌`;
           el.addEventListener('input', () => {
             const f = el.dataset.rf;
             rec[f] = (f === 'setupMin' || f === 'unitMin') ? (Number(el.value) || 0) : el.value;
-            saveData();
+            saveState();
           });
         });
 
         card.querySelector('.btn-del-rec').addEventListener('click', () => {
-          if (appData.recipes.length <= 1) { showToast('Debe quedar al menos 1 receta', 'error'); return; }
-          appData.recipes = appData.recipes.filter(x => x.id !== rec.id);
-          saveData();
+          if (appState.recetas.length <= 1) { showToast('Debe quedar al menos 1 receta', 'error'); return; }
+          appState.recetas = appState.recetas.filter(x => x.id !== rec.id);
+          saveState();
           renderRecipesList();
         });
 
@@ -2032,21 +1960,21 @@ _Cotización válida por 7 días._ ¿Te gustaría que lo agendemos? 🙌`;
           const line = document.createElement('div');
           line.className = 'flex items-center gap-1.5';
           line.innerHTML = `
-            <select class="flex-1 px-2 py-1.5 rounded-lg border border-slate-200 bg-[#F4F7FB] text-xs">
-              ${appData.supplies.map(s => `<option value="${s.id}" ${s.id === it.supplyId ? 'selected' : ''}>${escapeHTML(s.name)}</option>`).join('')}
+            <select class="flex-1 px-2 py-1.5 rounded-lg border border-slate-200 bg-[#F4F7FA] text-xs">
+              ${appState.insumos.map(s => `<option value="${s.id}" ${s.id === it.supplyId ? 'selected' : ''}>${escapeHTML(s.name)}</option>`).join('')}
             </select>
             <input type="number" step="any" min="0" value="${it.qty}" class="w-16 px-2 py-1.5 rounded-lg border border-slate-200 text-xs font-bold text-right" />
             <button type="button" class="px-2 py-1 text-[#E5322D] font-bold text-xs">×</button>
           `;
-          line.querySelector('select').addEventListener('change', e => { it.supplyId = e.target.value; saveData(); });
-          line.querySelector('input').addEventListener('input', e => { it.qty = Number(e.target.value) || 0; saveData(); });
-          line.querySelector('button').addEventListener('click', () => { rec.items.splice(idx, 1); saveData(); renderRecipesList(); });
+          line.querySelector('select').addEventListener('change', e => { it.supplyId = e.target.value; saveState(); });
+          line.querySelector('input').addEventListener('input', e => { it.qty = Number(e.target.value) || 0; saveState(); });
+          line.querySelector('button').addEventListener('click', () => { rec.items.splice(idx, 1); saveState(); renderRecipesList(); });
           supBox.appendChild(line);
         });
         card.querySelector('.btn-add-rec-sup').addEventListener('click', () => {
-          if (!appData.supplies.length) return;
-          rec.items.push({ supplyId: appData.supplies[0].id, qty: 1 });
-          saveData();
+          if (!appState.insumos.length) return;
+          rec.items.push({ supplyId: appState.insumos[0].id, qty: 1 });
+          saveState();
           renderRecipesList();
         });
 
@@ -2055,22 +1983,22 @@ _Cotización válida por 7 días._ ¿Te gustaría que lo agendemos? 🙌`;
           const line = document.createElement('div');
           line.className = 'flex items-center gap-1.5';
           line.innerHTML = `
-            <select class="flex-1 px-2 py-1.5 rounded-lg border border-slate-200 bg-[#F4F7FB] text-xs">
-              ${appData.machines.map(m => `<option value="${m.id}" ${m.id === rm.machineId ? 'selected' : ''}>${escapeHTML(m.name)}</option>`).join('')}
+            <select class="flex-1 px-2 py-1.5 rounded-lg border border-slate-200 bg-[#F4F7FA] text-xs">
+              ${appState.maquinas.map(m => `<option value="${m.id}" ${m.id === rm.machineId ? 'selected' : ''}>${escapeHTML(m.name)}</option>`).join('')}
             </select>
             <input type="number" step="any" min="0" value="${rm.minutes}" class="w-16 px-2 py-1.5 rounded-lg border border-slate-200 text-xs font-bold text-right" />
             <span class="text-[11px] text-slate-400">m</span>
             <button type="button" class="px-2 py-1 text-[#E5322D] font-bold text-xs">×</button>
           `;
-          line.querySelector('select').addEventListener('change', e => { rm.machineId = e.target.value; saveData(); });
-          line.querySelector('input').addEventListener('input', e => { rm.minutes = Number(e.target.value) || 0; saveData(); });
-          line.querySelector('button').addEventListener('click', () => { rec.machines.splice(idx, 1); saveData(); renderRecipesList(); });
+          line.querySelector('select').addEventListener('change', e => { rm.machineId = e.target.value; saveState(); });
+          line.querySelector('input').addEventListener('input', e => { rm.minutes = Number(e.target.value) || 0; saveState(); });
+          line.querySelector('button').addEventListener('click', () => { rec.machines.splice(idx, 1); saveState(); renderRecipesList(); });
           machBox.appendChild(line);
         });
         card.querySelector('.btn-add-rec-mach').addEventListener('click', () => {
-          if (!appData.machines.length) return;
-          rec.machines.push({ machineId: appData.machines[0].id, minutes: 2 });
-          saveData();
+          if (!appState.maquinas.length) return;
+          rec.machines.push({ machineId: appState.maquinas[0].id, minutes: 2 });
+          saveState();
           renderRecipesList();
         });
 
@@ -2078,64 +2006,68 @@ _Cotización válida por 7 días._ ¿Te gustaría que lo agendemos? 🙌`;
       });
     }
 
-    function renderWholesaleList() {
-      const box = document.getElementById('wholesale-list');
-      box.innerHTML = '';
-      appData.wholesaleRules.forEach((rule, idx) => {
-        const row = document.createElement('div');
-        row.className = 'p-3 rounded-xl bg-[#F4F7FB] border border-slate-200 flex flex-wrap items-center justify-between gap-2';
-        row.innerHTML = `
-          <div class="flex flex-wrap items-center gap-3 text-xs sm:text-sm">
-            <label class="flex items-center gap-1.5">
-              <span>Desde</span>
-              <input type="number" min="1" step="1" data-wf="minQty" value="${rule.minQty}" class="w-16 px-2 py-1.5 rounded-lg border border-slate-200 bg-white font-bold text-right" />
-              <span>pzas</span>
-            </label>
-            <label class="flex items-center gap-1.5">
-              <span>→</span>
-              <input type="number" min="0" max="50" step="any" data-wf="discount" value="${rule.discount}" class="w-16 px-2 py-1.5 rounded-lg border border-slate-200 bg-white font-bold text-right text-[#E5322D]" />
-              <span>%</span>
-            </label>
-          </div>
-          <button type="button" class="text-xs font-bold text-[#E5322D]">Borrar</button>
-        `;
-        row.querySelectorAll('input').forEach(inp => {
-          inp.addEventListener('input', () => { rule[inp.dataset.wf] = Number(inp.value) || 0; saveData(); });
+    function renderSuppliesList() {
+      const container = document.getElementById('supplies-list');
+      container.innerHTML = '';
+      EXACT_CATEGORIES.forEach(group => {
+        const items = appState.insumos.filter(s => s.category === group);
+        if (!items.length) return;
+        const card = document.createElement('div');
+        card.className = 'bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-2.5';
+        card.innerHTML = `<h3 class="text-xs font-extrabold uppercase tracking-wider text-[#132645]">${escapeHTML(group)}</h3>`;
+
+        items.forEach(sup => {
+          const uCost = getSupplyUnitCost(sup.id);
+          const row = document.createElement('div');
+          row.className = 'p-2.5 rounded-xl bg-[#F4F7FA] border border-slate-200 grid grid-cols-1 sm:grid-cols-12 gap-2 items-center';
+          row.innerHTML = `
+            <input type="text" data-f="name" value="${escapeHTML(sup.name)}" class="sm:col-span-4 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-bold text-[#132645]" />
+            <div class="sm:col-span-2 flex items-center gap-1">
+              <span class="text-xs text-slate-400 font-bold">$</span>
+              <input type="number" step="any" min="0" data-f="packagePrice" value="${sup.packagePrice}" class="w-full px-2 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-bold text-right" />
+            </div>
+            <div class="sm:col-span-2 flex items-center gap-1">
+              <span class="text-xs text-slate-400">/</span>
+              <input type="number" step="any" min="0.01" data-f="packageQty" value="${sup.packageQty}" class="w-full px-2 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-bold text-right" />
+            </div>
+            <input type="text" data-f="unit" value="${escapeHTML(sup.unit)}" class="sm:col-span-1 px-1.5 py-1.5 rounded-lg border border-slate-200 bg-white text-[11px] text-center" />
+            <div class="sm:col-span-2 text-right">
+              <span class="unit-badge inline-block px-2 py-1 rounded-lg bg-[#7BB5E6]/25 text-[#132645] text-xs font-extrabold">${formatMXN(uCost)}/${escapeHTML(sup.unit)}</span>
+            </div>
+            <div class="sm:col-span-1 text-right">
+              <button type="button" class="btn-del-sup text-xs font-bold text-[#E5322D]">Borrar</button>
+            </div>
+          `;
+          row.querySelectorAll('input').forEach(inp => {
+            inp.addEventListener('input', () => {
+              const f = inp.dataset.f;
+              sup[f] = (f === 'packagePrice' || f === 'packageQty') ? (Number(inp.value) || 0) : inp.value;
+              row.querySelector('.unit-badge').textContent = `${formatMXN(getSupplyUnitCost(sup.id))}/${sup.unit}`;
+              saveState();
+            });
+          });
+          row.querySelector('.btn-del-sup').addEventListener('click', () => {
+            appState.insumos = appState.insumos.filter(x => x.id !== sup.id);
+            saveState();
+            renderSuppliesList();
+          });
+          card.appendChild(row);
         });
-        row.querySelector('button').addEventListener('click', () => {
-          appData.wholesaleRules.splice(idx, 1);
-          saveData();
-          renderWholesaleList();
-        });
-        box.appendChild(row);
+        container.appendChild(card);
       });
     }
 
     // =========================================================================
-    // 11. TAB 5: CATÁLOGO + EXPORTACIÓN PNG (9:16 Y 1:1) + PDF
+    // 11. PESTAÑA 5: CATÁLOGO + EXPORTACIÓN PNG (9:16 Y 1:1) + PDF
     // =========================================================================
-    function renderCatalogRecipeDropdown() {
-      const sel = document.getElementById('cat-recipe-link');
-      sel.innerHTML = `<option value="">-- Precio manual --</option>`;
-      appData.recipes.forEach(r => {
-        const sug = calculateRecipeUnitSuggested(r.id);
-        const opt = document.createElement('option');
-        opt.value = r.id;
-        opt.textContent = `${r.name} (~$${sug} MXN)`;
-        sel.appendChild(opt);
-      });
-    }
-
     function openCatalogForm(item = null) {
-      renderCatalogRecipeDropdown();
       const card = document.getElementById('cat-form-card');
       card.classList.remove('hidden');
       if (item) {
         document.getElementById('cat-form-title').textContent = 'Editar producto';
         document.getElementById('cat-edit-id').value = item.id;
         document.getElementById('cat-title').value = item.title || '';
-        document.getElementById('cat-category').value = item.category || 'sublimacion';
-        document.getElementById('cat-recipe-link').value = item.recipeId || '';
+        document.getElementById('cat-category').value = item.category || 'Sublimación';
         document.getElementById('cat-price-text').value = item.priceText || '';
         document.getElementById('cat-desc').value = item.description || '';
         document.getElementById('cat-days').value = item.deliveryDays || '';
@@ -2144,8 +2076,7 @@ _Cotización válida por 7 días._ ¿Te gustaría que lo agendemos? 🙌`;
         document.getElementById('cat-form-title').textContent = 'Nuevo producto de catálogo';
         document.getElementById('cat-edit-id').value = '';
         document.getElementById('cat-title').value = '';
-        document.getElementById('cat-category').value = 'sublimacion';
-        document.getElementById('cat-recipe-link').value = '';
+        document.getElementById('cat-category').value = 'Sublimación';
         document.getElementById('cat-price-text').value = '';
         document.getElementById('cat-desc').value = '';
         document.getElementById('cat-days').value = '2 a 4 días hábiles';
@@ -2171,20 +2102,23 @@ _Cotización válida por 7 días._ ¿Te gustaría que lo agendemos? 🙌`;
     function renderCatalogView() {
       const fBox = document.getElementById('cat-filters');
       fBox.innerHTML = '';
-      [{ id: 'all', label: 'Todos' }, ...CATEGORIES].forEach(o => {
-        const act = activeCatalogFilter === o.id;
+      ['Todas', ...EXACT_CATEGORIES].forEach(cat => {
+        const act = activeCatalogFilter === cat;
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = act
           ? 'px-3.5 py-2 rounded-xl text-xs font-extrabold bg-[#132645] text-white'
           : 'px-3.5 py-2 rounded-xl text-xs font-bold bg-white border border-slate-200 text-[#132645]';
-        btn.textContent = o.label;
-        btn.addEventListener('click', () => { activeCatalogFilter = o.id; renderCatalogView(); });
+        btn.textContent = cat;
+        btn.addEventListener('click', () => { activeCatalogFilter = cat; renderCatalogView(); });
         fBox.appendChild(btn);
       });
 
       const grid = document.getElementById('cat-grid');
-      const items = appData.catalog.filter(it => activeCatalogFilter === 'all' || it.category === activeCatalogFilter);
+      const items = activeCatalogFilter === 'Todas'
+        ? appState.catalogo
+        : appState.catalogo.filter(it => it.category === activeCatalogFilter);
+
       if (!items.length) {
         grid.innerHTML = `<div class="md:col-span-2 lg:col-span-3 p-8 text-center bg-white rounded-2xl border border-dashed border-slate-300 text-slate-400 text-sm">No hay productos en esta categoría.</div>`;
         return;
@@ -2202,9 +2136,9 @@ _Cotización válida por 7 días._ ¿Te gustaría que lo agendemos? 🙌`;
              </div>`;
 
         card.innerHTML = `
-          <div class="aspect-square bg-[#F4F7FB] relative overflow-hidden">
+          <div class="aspect-square bg-[#F4F7FA] relative overflow-hidden">
             ${photoHTML}
-            <span class="absolute top-3 left-3 px-2.5 py-1 rounded-lg bg-[#132645]/90 text-[#7BB5E6] text-[11px] font-extrabold">${escapeHTML(getCategoryLabel(item.category))}</span>
+            <span class="absolute top-3 left-3 px-2.5 py-1 rounded-lg bg-[#132645]/90 text-[#7BB5E6] text-[11px] font-extrabold">${escapeHTML(item.category)}</span>
           </div>
           <div class="p-4 flex-1 flex flex-col justify-between space-y-3">
             <div class="space-y-1">
@@ -2230,8 +2164,8 @@ _Cotización válida por 7 días._ ¿Te gustaría que lo agendemos? 🙌`;
         card.querySelector('[data-act="edit"]').addEventListener('click', () => openCatalogForm(item));
         card.querySelector('[data-act="del"]').addEventListener('click', () => {
           openConfirm('Eliminar producto', `¿Eliminar "${item.title}" del catálogo?`, () => {
-            appData.catalog = appData.catalog.filter(x => x.id !== item.id);
-            saveData();
+            appState.catalogo = appState.catalogo.filter(x => x.id !== item.id);
+            saveState();
             renderCatalogView();
             showToast('Producto eliminado');
           });
@@ -2275,7 +2209,7 @@ _Cotización válida por 7 días._ ¿Te gustaría que lo agendemos? 🙌`;
     }
 
     async function exportCatalogCardPNG(item, ratio) {
-      showToast(`Generando imagen ${ratio}...`);
+      showToast(`Generando tarjeta ${ratio}...`);
       const isStory = ratio === '9:16';
       const W = 1080, H = isStory ? 1920 : 1080;
       const canvas = document.createElement('canvas');
@@ -2286,8 +2220,8 @@ _Cotización válida por 7 días._ ¿Te gustaría que lo agendemos? 🙌`;
       ctx.fillStyle = '#0D1B33'; ctx.fillRect(0, 0, W, isStory ? 230 : 145);
       ctx.fillStyle = '#7BB5E6'; ctx.fillRect(0, isStory ? 230 : 145, W, 6);
 
-      const logoImg = appData.brandLogo
-        ? await loadImageAsync(appData.brandLogo)
+      const logoImg = appState.brandLogo
+        ? await loadImageAsync(appState.brandLogo)
         : await loadImageAsync('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(DEFAULT_LOGO_SVG.trim()));
 
       if (isStory) {
@@ -2295,13 +2229,13 @@ _Cotización válida por 7 días._ ¿Te gustaría que lo agendemos? 🙌`;
         ctx.fillStyle = '#FFFFFF'; ctx.font = '900 44px Inter, sans-serif'; ctx.textAlign = 'left';
         ctx.fillText("CRAFTSMAN'S ODYSSEY", 245, 110);
         ctx.fillStyle = '#7BB5E6'; ctx.font = '600 28px Inter, sans-serif';
-        ctx.fillText('Papelería creativa y más', 245, 155);
+        ctx.fillText('Playa del Carmen • Personalizados', 245, 155);
       } else {
         if (logoImg) ctx.drawImage(logoImg, 60, 22, 100, 100);
         ctx.fillStyle = '#FFFFFF'; ctx.font = '900 36px Inter, sans-serif'; ctx.textAlign = 'left';
         ctx.fillText("CRAFTSMAN'S ODYSSEY", 180, 72);
         ctx.fillStyle = '#7BB5E6'; ctx.font = '600 22px Inter, sans-serif';
-        ctx.fillText('Papelería creativa y más', 180, 106);
+        ctx.fillText('Playa del Carmen • Personalizados', 180, 106);
       }
 
       const photoSize = isStory ? 840 : 470;
@@ -2326,7 +2260,7 @@ _Cotización válida por 7 días._ ¿Te gustaría que lo agendemos? 🙌`;
       }
       ctx.restore();
 
-      const catText = getCategoryLabel(item.category).toUpperCase();
+      const catText = (item.category || '').toUpperCase();
       ctx.font = isStory ? '800 24px Inter, sans-serif' : '800 18px Inter, sans-serif';
       const catW = ctx.measureText(catText).width + 44;
       const catY = photoY + photoSize + (isStory ? 45 : 26);
@@ -2363,7 +2297,7 @@ _Cotización válida por 7 días._ ¿Te gustaría que lo agendemos? 🙌`;
       ctx.fillStyle = '#0D1B33'; ctx.fillRect(0, H - (isStory ? 95 : 62), W, isStory ? 95 : 62);
       ctx.fillStyle = '#FFFFFF';
       ctx.font = isStory ? '700 26px Inter, sans-serif' : '700 19px Inter, sans-serif';
-      ctx.fillText("Craftsman's Odyssey • Papelería creativa y más", W / 2, H - (isStory ? 38 : 23));
+      ctx.fillText("Craftsman's Odyssey • Anticipo 50%", W / 2, H - (isStory ? 38 : 23));
 
       const link = document.createElement('a');
       const slug = (item.title || 'producto').toLowerCase().replace(/[^a-z0-9]+/g, '-');
@@ -2374,10 +2308,13 @@ _Cotización válida por 7 días._ ¿Te gustaría que lo agendemos? 🙌`;
     }
 
     function exportCatalogPDF() {
-      const items = appData.catalog.filter(it => activeCatalogFilter === 'all' || it.category === activeCatalogFilter);
+      const items = activeCatalogFilter === 'Todas'
+        ? appState.catalogo
+        : appState.catalogo.filter(it => it.category === activeCatalogFilter);
       if (!items.length) { showToast('No hay productos para exportar', 'error'); return; }
-      const logoHtml = appData.brandLogo
-        ? `<img src="${appData.brandLogo}" style="width:70px;height:70px;object-fit:contain;border-radius:12px;" />`
+
+      const logoHtml = appState.brandLogo
+        ? `<img src="${appState.brandLogo}" style="width:70px;height:70px;object-fit:contain;border-radius:12px;" />`
         : `<div style="width:70px;height:70px;">${DEFAULT_LOGO_SVG}</div>`;
 
       document.getElementById('print-catalog-area').innerHTML = `
@@ -2387,7 +2324,7 @@ _Cotización válida por 7 días._ ¿Te gustaría que lo agendemos? 🙌`;
               ${logoHtml}
               <div>
                 <h1 style="margin:0; font-size:22px; font-weight:900;">CRAFTSMAN'S ODYSSEY</h1>
-                <p style="margin:4px 0 0; font-size:12px; color:#7BB5E6; font-weight:600;">Papelería creativa y más</p>
+                <p style="margin:4px 0 0; font-size:12px; color:#7BB5E6; font-weight:600;">Playa del Carmen • Sublimación, Ramos y Papelería</p>
               </div>
             </div>
             <div style="text-align:right; font-size:11px; color:#7BB5E6; font-weight:700;">Anticipo 50% para agendar</div>
@@ -2395,11 +2332,11 @@ _Cotización válida por 7 días._ ¿Te gustaría que lo agendemos? 🙌`;
           <div style="display:grid; grid-template-columns: repeat(2, 1fr); gap:16px;">
             ${items.map(item => `
               <div class="print-card" style="border:1.5px solid #CBD5E1; border-radius:16px; overflow:hidden; background:#FFFFFF;">
-                <div style="height:200px; background:#F4F7FB; display:flex; align-items:center; justify-content:center; overflow:hidden;">
+                <div style="height:200px; background:#F4F7FA; display:flex; align-items:center; justify-content:center; overflow:hidden;">
                   ${item.photo ? `<img src="${item.photo}" style="width:100%;height:100%;object-fit:cover;" />` : `<div style="width:76px;height:76px;">${DEFAULT_LOGO_SVG}</div>`}
                 </div>
                 <div style="padding:14px;">
-                  <div style="font-size:10px; font-weight:800; color:#1E3A63; text-transform:uppercase;">${escapeHTML(getCategoryLabel(item.category))}</div>
+                  <div style="font-size:10px; font-weight:800; color:#1E3A63; text-transform:uppercase;">${escapeHTML(item.category)}</div>
                   <h2 style="margin:4px 0 6px; font-size:15px; font-weight:800; color:#132645;">${escapeHTML(item.title)}</h2>
                   <p style="margin:0 0 10px; font-size:11px; color:#475569; line-height:1.4;">${escapeHTML(item.description)}</p>
                   <div style="display:flex; justify-content:space-between; border-top:1px solid #E2E8F0; padding-top:8px;">
@@ -2416,17 +2353,17 @@ _Cotización válida por 7 días._ ¿Te gustaría que lo agendemos? 🙌`;
     }
 
     // =========================================================================
-    // 12. TAB 6: AJUSTES Y MAQUINARIA
+    // 12. PESTAÑA 6: MAQUINARIA Y AJUSTES
     // =========================================================================
     function renderMachineryAndSettings() {
       renderBrandLogoElements();
       const list = document.getElementById('machines-list');
       list.innerHTML = '';
 
-      appData.machines.forEach((mach, idx) => {
+      appState.maquinas.forEach((mach, idx) => {
         const hrRate = getMachineHourlyRate(mach);
         const row = document.createElement('div');
-        row.className = 'p-3.5 rounded-xl bg-[#F4F7FB] border border-slate-200 grid grid-cols-1 sm:grid-cols-12 gap-2 items-center';
+        row.className = 'p-3.5 rounded-xl bg-[#F4F7FA] border border-slate-200 grid grid-cols-1 sm:grid-cols-12 gap-2 items-center';
         row.innerHTML = `
           <div class="sm:col-span-3">
             <label class="block text-[10px] font-bold uppercase text-slate-400">Equipo</label>
@@ -2459,34 +2396,33 @@ _Cotización válida por 7 días._ ¿Te gustaría que lo agendemos? 🙌`;
             const hr = getMachineHourlyRate(mach);
             row.querySelector('.mach-hr').textContent = `${formatMXN(hr)}/h`;
             row.querySelector('.mach-min').textContent = `${formatMXN(hr / 60)}/min`;
-            saveData();
+            saveState();
           });
         });
         row.querySelector('button').addEventListener('click', () => {
-          appData.machines.splice(idx, 1);
-          saveData();
+          appState.maquinas.splice(idx, 1);
+          saveState();
           renderMachineryAndSettings();
         });
         list.appendChild(row);
       });
 
-      document.getElementById('set-hourly').value = appData.settings.hourlyRate;
-      document.getElementById('set-cfe').value = appData.settings.cfeRate;
-      document.getElementById('set-merma').value = appData.settings.mermaPercent;
-      document.getElementById('set-margin').value = appData.settings.defaultMargin;
-      document.getElementById('set-max-disc').value = appData.settings.maxDiscount;
+      document.getElementById('set-hourly').value = appState.settings.hourlyRate;
+      document.getElementById('set-cfe').value = appState.settings.cfeRate;
+      document.getElementById('set-merma').value = appState.settings.mermaPercent;
+      document.getElementById('set-margin').value = appState.settings.defaultMargin;
     }
 
     // =========================================================================
-    // 13. INICIALIZACIÓN Y EVENTOS (DOMContentLoaded)
+    // 13. EVENTOS E INICIO DE LA APLICACIÓN
     // =========================================================================
     document.addEventListener('DOMContentLoaded', () => {
-      // Navigation tabs (both mobile bottom bar and desktop top bar)
+      // Navegación (móvil y escritorio)
       document.querySelectorAll('[data-tab]').forEach(btn => {
         btn.addEventListener('click', () => switchTab(btn.dataset.tab));
       });
 
-      // Confirm Modal
+      // Modal de confirmación
       document.getElementById('btn-confirm-cancel').addEventListener('click', () => {
         document.getElementById('confirm-modal').classList.add('hidden');
         confirmCallback = null;
@@ -2497,7 +2433,7 @@ _Cotización válida por 7 días._ ¿Te gustaría que lo agendemos? 🙌`;
         confirmCallback = null;
       });
 
-      // Quote inputs
+      // Cotizador
       document.getElementById('q-client').addEventListener('input', e => {
         quoteState.clientName = e.target.value;
         quoteState.waEditedManually = false;
@@ -2548,12 +2484,11 @@ _Cotización válida por 7 días._ ¿Te gustaría que lo agendemos? 🙌`;
         updateQuoteUI();
       });
       document.getElementById('q-discount').addEventListener('input', e => {
-        quoteState.discountPercent = Math.min(appData.settings.maxDiscount, Math.max(0, Number(e.target.value) || 0));
+        quoteState.discountPercent = Math.min(50, Math.max(0, Number(e.target.value) || 0));
         if (!quoteState.cart.length) quoteState.isPriceManual = false;
         updateQuoteUI();
       });
 
-      // Add to multi-product cart
       document.getElementById('btn-add-to-cart').addEventListener('click', () => {
         quoteState.cart.push({
           id: 'li_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
@@ -2585,7 +2520,6 @@ _Cotización válida por 7 días._ ¿Te gustaría que lo agendemos? 🙌`;
         showToast('Lista vaciada');
       });
 
-      // Margin & Final Price
       document.getElementById('q-margin').addEventListener('input', e => {
         quoteState.marginPercent = Number(e.target.value) || 0;
         document.getElementById('q-margin-range').value = Math.min(150, Math.max(10, quoteState.marginPercent));
@@ -2617,14 +2551,13 @@ _Cotización válida por 7 días._ ¿Te gustaría que lo agendemos? 🙌`;
         quoteState.waEditedManually = true;
       });
 
-      // Copy WhatsApp, Save Order, Clear Quote
       document.getElementById('btn-copy-wa').addEventListener('click', () => {
         copyToClipboard(document.getElementById('q-wa-preview').value);
       });
       document.getElementById('btn-save-order').addEventListener('click', () => {
         const summary = calculateOrderSummary();
         const now = new Date();
-        appData.orders.unshift({
+        appState.historial.unshift({
           id: 'ord_' + Date.now(),
           timestamp: now.getTime(),
           dateStr: now.toLocaleDateString('es-MX', { day: '2-digit', month: 'short', year: 'numeric' }),
@@ -2635,7 +2568,8 @@ _Cotización válida por 7 días._ ¿Te gustaría que lo agendemos? 🙌`;
           isPriceManual: quoteState.isPriceManual,
           finalPrice: summary.finalPrice,
           totalCost: summary.totalCost,
-          materialsWithMerma: summary.materialsWithMerma,
+          materialsBase: summary.materialsBase,
+          mermaAmount: summary.mermaAmount,
           machineryTotal: summary.machineryTotal,
           laborCost: summary.laborCost,
           totalMinutes: summary.totalMinutes,
@@ -2643,7 +2577,7 @@ _Cotización válida por 7 días._ ¿Te gustaría que lo agendemos? 🙌`;
           items: summary.lines,
           whatsappMessage: document.getElementById('q-wa-preview').value,
         });
-        saveData();
+        saveState();
         showToast('Guardado en Historial');
       });
       document.getElementById('btn-clear-quote').addEventListener('click', () => {
@@ -2660,14 +2594,13 @@ _Cotización válida por 7 días._ ¿Te gustaría que lo agendemos? 🙌`;
         showToast('Listo para nuevo pedido');
       });
 
-      // History search & Performance filters
+      // Historial y Rendimientos
       document.getElementById('h-search').addEventListener('input', renderHistoryView);
       document.querySelectorAll('.period-btn').forEach(btn => {
         btn.addEventListener('click', () => { activePeriod = btn.dataset.period; renderPerformanceView(); });
       });
-      document.getElementById('r-include-deposit').addEventListener('change', renderPerformanceView);
 
-      // Recipes / Supplies sub-tabs
+      // Recetas e Insumos
       document.querySelectorAll('.sub-tab-btn').forEach(btn => {
         btn.addEventListener('click', () => switchSubTab(btn.dataset.subTab));
       });
@@ -2677,7 +2610,7 @@ _Cotización válida por 7 días._ ¿Te gustaría que lo agendemos? 🙌`;
         const qty = Number(document.getElementById('add-sup-qty').value) || 1;
         const unit = document.getElementById('add-sup-unit').value.trim() || 'pza';
         if (!name) { showToast('Escribe el nombre del insumo', 'error'); return; }
-        appData.supplies.push({
+        appState.insumos.push({
           id: 's_' + Date.now(),
           name,
           category: document.getElementById('add-sup-cat').value,
@@ -2688,47 +2621,31 @@ _Cotización válida por 7 días._ ¿Te gustaría que lo agendemos? 🙌`;
         document.getElementById('add-sup-name').value = '';
         document.getElementById('add-sup-price').value = '';
         document.getElementById('add-sup-qty').value = '';
-        saveData();
+        saveState();
         renderSuppliesList();
         showToast('Insumo agregado');
       });
       document.getElementById('btn-add-recipe').addEventListener('click', () => {
-        appData.recipes.push({
+        appState.recetas.push({
           id: 'r_' + Date.now(),
-          category: 'sublimacion',
+          category: activeRecFilter === 'Todas' ? 'Sublimación' : activeRecFilter,
           name: 'Nueva Receta',
           setupMin: 10,
           unitMin: 5,
-          defaultDays: '2 a 3 días hábiles',
           baseDesc: 'Producto personalizado',
-          items: appData.supplies.length ? [{ supplyId: appData.supplies[0].id, qty: 1 }] : [],
+          items: appState.insumos.length ? [{ supplyId: appState.insumos[0].id, qty: 1 }] : [],
           machines: [],
         });
-        saveData();
+        saveState();
         renderRecipesList();
         showToast('Receta agregada');
       });
-      document.getElementById('btn-add-rule').addEventListener('click', () => {
-        appData.wholesaleRules.push({ id: 'wr_' + Date.now(), minQty: 10, discount: 5 });
-        saveData();
-        renderWholesaleList();
-      });
 
-      // Catalog events
+      // Catálogo
       document.getElementById('btn-toggle-cat-form').addEventListener('click', () => openCatalogForm(null));
       document.getElementById('btn-close-cat-form').addEventListener('click', () => document.getElementById('cat-form-card').classList.add('hidden'));
       document.getElementById('btn-cancel-cat').addEventListener('click', () => document.getElementById('cat-form-card').classList.add('hidden'));
       document.getElementById('btn-export-pdf').addEventListener('click', exportCatalogPDF);
-      document.getElementById('cat-recipe-link').addEventListener('change', e => {
-        const rid = e.target.value;
-        if (!rid) return;
-        const r = appData.recipes.find(x => x.id === rid);
-        if (r) {
-          document.getElementById('cat-price-text').value = `Desde $${calculateRecipeUnitSuggested(rid)} MXN`;
-          if (!document.getElementById('cat-title').value.trim()) document.getElementById('cat-title').value = r.name;
-          document.getElementById('cat-category').value = r.category;
-        }
-      });
       document.getElementById('cat-photo-input').addEventListener('change', async e => {
         const file = e.target.files[0];
         if (!file) return;
@@ -2749,31 +2666,30 @@ _Cotización válida por 7 días._ ¿Te gustaría que lo agendemos? 🙌`;
           id: editId || ('cat_' + Date.now()),
           title,
           category: document.getElementById('cat-category').value,
-          recipeId: document.getElementById('cat-recipe-link').value,
           priceText: document.getElementById('cat-price-text').value.trim() || 'Cotizar',
           description: document.getElementById('cat-desc').value.trim(),
           deliveryDays: document.getElementById('cat-days').value.trim(),
           photo: tempCatalogPhoto,
         };
         if (editId) {
-          const idx = appData.catalog.findIndex(x => x.id === editId);
-          if (idx >= 0) appData.catalog[idx] = payload;
+          const idx = appState.catalogo.findIndex(x => x.id === editId);
+          if (idx >= 0) appState.catalogo[idx] = payload;
         } else {
-          appData.catalog.unshift(payload);
+          appState.catalogo.unshift(payload);
         }
-        saveData();
+        saveState();
         document.getElementById('cat-form-card').classList.add('hidden');
         renderCatalogView();
         showToast('Producto guardado en catálogo');
       });
 
-      // Settings & Logo & Backup
+      // Ajustes, Logo y Respaldo
       document.getElementById('input-brand-logo').addEventListener('change', async e => {
         const file = e.target.files[0];
         if (!file) return;
         try {
-          appData.brandLogo = await compressImageFile(file, 360, 0.9, true);
-          saveData();
+          appState.brandLogo = await compressImageFile(file, 360, 0.9, true);
+          saveState();
           renderBrandLogoElements();
           showToast('Logo guardado');
         } catch (err) {
@@ -2782,21 +2698,21 @@ _Cotización válida por 7 días._ ¿Te gustaría que lo agendemos? 🙌`;
         e.target.value = '';
       });
       document.getElementById('btn-reset-logo').addEventListener('click', () => {
-        appData.brandLogo = null;
-        saveData();
+        appState.brandLogo = null;
+        saveState();
         renderBrandLogoElements();
         showToast('Logo restaurado');
       });
       document.getElementById('btn-add-machine').addEventListener('click', () => {
-        appData.machines.push({ id: 'm_' + Date.now(), name: 'Nuevo Equipo', cost: 1000, lifeHours: 1000, watts: 100 });
-        saveData();
+        appState.maquinas.push({ id: 'm_' + Date.now(), name: 'Nuevo Equipo', cost: 1000, lifeHours: 1000, watts: 100 });
+        saveState();
         renderMachineryAndSettings();
       });
 
       const bindSetting = (id, key) => {
         document.getElementById(id).addEventListener('input', e => {
-          appData.settings[key] = Number(e.target.value) || 0;
-          saveData();
+          appState.settings[key] = Number(e.target.value) || 0;
+          saveState();
           if (key === 'cfeRate') renderMachineryAndSettings();
         });
       };
@@ -2804,17 +2720,16 @@ _Cotización válida por 7 días._ ¿Te gustaría que lo agendemos? 🙌`;
       bindSetting('set-cfe', 'cfeRate');
       bindSetting('set-merma', 'mermaPercent');
       bindSetting('set-margin', 'defaultMargin');
-      bindSetting('set-max-disc', 'maxDiscount');
 
       document.getElementById('btn-export-json').addEventListener('click', () => {
-        const blob = new Blob([JSON.stringify(appData, null, 2)], { type: 'application/json' });
+        const blob = new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
         a.download = `respaldo-craftsmans-odyssey-${new Date().toISOString().slice(0, 10)}.json`;
         a.click();
         URL.revokeObjectURL(url);
-        showToast('Respaldo descargado');
+        showToast('Respaldo JSON descargado');
       });
       document.getElementById('input-import-json').addEventListener('change', e => {
         const file = e.target.files[0];
@@ -2823,9 +2738,9 @@ _Cotización válida por 7 días._ ¿Te gustaría que lo agendemos? 🙌`;
         reader.onload = ev => {
           try {
             const parsed = JSON.parse(ev.target.result);
-            if (!parsed.settings || !parsed.supplies || !parsed.recipes) throw new Error('inválido');
-            appData = parsed;
-            saveData();
+            if (!Array.isArray(parsed.insumos) || !Array.isArray(parsed.recetas)) throw new Error('inválido');
+            appState = parsed;
+            saveState();
             renderBrandLogoElements();
             syncQuoteInputsFromState();
             renderMachineryAndSettings();
@@ -2838,17 +2753,20 @@ _Cotización válida por 7 días._ ¿Te gustaría que lo agendemos? 🙌`;
         e.target.value = '';
       });
       document.getElementById('btn-reset-factory').addEventListener('click', () => {
-        openConfirm('Restaurar datos', '¿Restaurar todos los insumos, recetas y ajustes a los valores iniciales?', () => {
-          appData = deepClone(DEFAULT_DATA);
-          saveData();
+        openConfirm('Restaurar datos base', '¿Restaurar todos los insumos, recetas, maquinaria y catálogo a los datos iniciales?', () => {
+          appState = deepClone(DEFAULT_STATE);
+          saveState();
+          quoteState.categoryFilter = 'Todas';
+          quoteState.recipeId = appState.recetas[0].id;
+          quoteState.cart = [];
           renderBrandLogoElements();
           syncQuoteInputsFromState();
           renderMachineryAndSettings();
-          showToast('Datos restaurados');
+          showToast('Datos base restaurados');
         });
       });
 
-      // Boot app
+      // Arranque inicial
       renderBrandLogoElements();
       syncQuoteInputsFromState();
       switchTab('cotizador');
