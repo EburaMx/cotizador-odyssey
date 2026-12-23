@@ -7,10 +7,10 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Craftsman's" />
   <meta name="theme-color" content="#132645" />
-  <title>Craftsman's Odyssey — Cotizador y Taller</title>
+  <title>Craftsman's Odyssey — Cotizador y Catálogo</title>
   <style>
     /* =========================================================================
-       PALETA OFICIAL Y VARIABLES (SIN DEPENDENCIAS EXTERNAS, SIN AMARILLO)
+       PALETA OFICIAL CRAFTSMAN'S ODYSSEY (ESTRICTO: SIN COLOR AMARILLO)
        ========================================================================= */
     :root {
       --navy: #132645;
@@ -21,12 +21,12 @@
       --sky: #7BB5E6;
       --sky-soft: #EBF4FC;
       --white: #FFFFFF;
-      --bg: #F4F6F9;
+      --bg: #F3F6FA;
       --border: #D9E2EC;
-      --text: #1E293B;
+      --text: #132645;
       --muted: #5A6B82;
-      --emerald: #10B981;
-      --emerald-bg: #E6F8F1;
+      --green: #16A34A;
+      --green-bg: #E7F7ED;
       --red-bg: #FDECEC;
       --radius: 16px;
       --radius-sm: 10px;
@@ -51,7 +51,7 @@
     }
 
     /* =========================================================================
-       CABECERA SUPERIOR Y NAVEGACIÓN DESKTOP
+       CABECERA Y NAVEGACIÓN DESKTOP
        ========================================================================= */
     .app-header {
       position: sticky;
@@ -60,7 +60,7 @@
       background-color: var(--navy);
       color: var(--white);
       border-bottom: 2px solid var(--sky);
-      box-shadow: 0 2px 12px rgba(13, 27, 51, 0.2);
+      box-shadow: 0 2px 12px rgba(13, 27, 51, 0.22);
     }
 
     .header-inner {
@@ -111,10 +111,7 @@
       text-overflow: ellipsis;
     }
 
-    .brand-title span {
-      color: var(--sky);
-      font-weight: 700;
-    }
+    .brand-title span { color: var(--sky); font-weight: 700; }
 
     .brand-sub {
       margin: 2px 0 0 0;
@@ -144,7 +141,7 @@
       width: 8px;
       height: 8px;
       border-radius: 50%;
-      background-color: var(--emerald);
+      background-color: var(--green);
     }
 
     .desktop-nav {
@@ -180,51 +177,22 @@
     }
 
     /* =========================================================================
-       CONTENEDOR PRINCIPAL Y GRID RESPONSIVO
+       LAYOUT PRINCIPAL Y GRIDS RESPONSIVOS
        ========================================================================= */
     .app-main {
       max-width: 1120px;
       margin: 0 auto;
-      padding: 16px 14px 105px 14px;
+      padding: 16px 14px 112px 14px;
     }
 
-    .tab-panel {
-      display: none;
-    }
+    .tab-panel { display: none; }
+    .tab-panel.is-active { display: block; }
 
-    .tab-panel.is-active {
-      display: block;
-    }
-
-    .grid-2 {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 16px;
-    }
-
-    .grid-cols-2 {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-    }
-
-    .grid-kpi {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-    }
-
-    .grid-kpi-3 {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
-    }
-
-    .grid-catalog {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 16px;
-    }
+    .grid-2 { display: grid; grid-template-columns: 1fr; gap: 16px; }
+    .grid-cols-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .grid-kpi { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .grid-kpi-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .grid-catalog { display: grid; grid-template-columns: 1fr; gap: 16px; }
 
     @media (min-width: 768px) {
       .status-pill { display: inline-flex; }
@@ -323,9 +291,7 @@
       color: var(--navy);
     }
 
-    .field {
-      margin-bottom: 12px;
-    }
+    .field { margin-bottom: 12px; }
 
     .btn {
       display: inline-flex;
@@ -343,25 +309,18 @@
       text-decoration: none;
     }
 
-    .btn:active {
-      transform: scale(0.98);
-    }
-
+    .btn:active { transform: scale(0.98); }
     .btn-block { width: 100%; }
     .btn-red { background-color: var(--red); color: var(--white); }
     .btn-navy { background-color: var(--navy); color: var(--white); }
     .btn-sky { background-color: var(--sky-soft); color: var(--navy); border: 1.5px solid var(--sky); }
     .btn-outline { background-color: var(--white); color: var(--navy); border: 1.5px solid var(--border); }
-    .btn-emerald { background-color: var(--emerald); color: var(--white); }
+    .btn-green { background-color: var(--green); color: var(--white); }
     .btn-danger-soft { background-color: var(--red-bg); color: var(--red-dark); border: 1px solid rgba(229, 50, 45, 0.3); }
     .btn-sm { padding: 8px 12px; font-size: 12px; border-radius: 9px; }
 
     /* Chips */
-    .chip-group {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 7px;
-    }
+    .chip-group { display: flex; flex-wrap: wrap; gap: 7px; }
 
     .chip {
       padding: 7px 12px;
@@ -382,7 +341,7 @@
       color: var(--white);
     }
 
-    /* Badges */
+    /* Badges (SIN AMARILLO) */
     .badge {
       display: inline-flex;
       align-items: center;
@@ -393,26 +352,16 @@
       white-space: nowrap;
     }
 
-    .badge-emerald { background-color: var(--emerald-bg); color: #047857; }
+    .badge-green { background-color: var(--green-bg); color: var(--green); }
     .badge-sky { background-color: var(--sky-soft); color: var(--navy); border: 1px solid var(--sky); }
     .badge-red { background-color: var(--red-bg); color: var(--red-dark); }
     .badge-navy { background-color: var(--navy); color: var(--white); }
     .badge-red-solid { background-color: var(--red); color: var(--white); }
     .badge-sky-solid { background-color: var(--sky); color: var(--navy); }
 
-    /* Control de cantidad */
-    .qty-row {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .qty-stepper {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
+    /* Stepper de cantidad */
+    .qty-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .qty-stepper { display: flex; align-items: center; gap: 6px; }
 
     .qty-btn {
       width: 40px;
@@ -440,7 +389,7 @@
       background: var(--white);
     }
 
-    /* Resumen y listas */
+    /* Resúmenes y listas */
     .summary-box {
       background-color: var(--bg);
       border: 1px solid var(--border);
@@ -459,10 +408,7 @@
       color: var(--muted);
     }
 
-    .summary-row strong {
-      color: var(--navy);
-      font-weight: 800;
-    }
+    .summary-row strong { color: var(--navy); font-weight: 800; }
 
     .summary-divider {
       border-top: 1px solid var(--border);
@@ -481,32 +427,35 @@
       margin-bottom: 10px;
     }
 
-    .flex-between {
+    .phone-notice {
+      background-color: var(--sky-soft);
+      border: 1.5px solid var(--sky);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
-      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--navy);
     }
 
-    .flex-gap {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
+    .flex-between { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .flex-gap { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 
     .text-muted { color: var(--muted); font-size: 12px; }
     .text-sky { color: var(--sky); }
     .text-red { color: var(--red); }
-    .text-emerald { color: #047857; }
+    .text-green { color: var(--green); }
     .mt-2 { margin-top: 8px; }
     .mt-3 { margin-top: 12px; }
     .mb-2 { margin-bottom: 8px; }
     .hidden { display: none !important; }
 
     /* =========================================================================
-       BARRA INFERIOR FIJA PARA IPHONE SAFARI (PWA)
+       BARRA DE NAVEGACIÓN INFERIOR FIJA PARA IPHONE SAFARI (PWA)
        ========================================================================= */
     .bottom-nav {
       position: fixed;
@@ -523,7 +472,7 @@
       padding-top: 6px;
       padding-left: 4px;
       padding-right: 4px;
-      padding-bottom: calc(8px + env(safe-area-inset-bottom));
+      padding-bottom: calc(10px + env(safe-area-inset-bottom));
     }
 
     .nav-tab-btn {
@@ -565,7 +514,7 @@
     }
 
     /* =========================================================================
-       CATÁLOGO, GRÁFICAS Y MODALES
+       CATÁLOGO, SELECCIÓN DE PÓSTER Y MODALES
        ========================================================================= */
     .cat-img-box {
       width: 100%;
@@ -588,6 +537,34 @@
       height: 100%;
       object-fit: cover;
       display: block;
+    }
+
+    .poster-check-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background-color: var(--sky-soft);
+      border: 1.5px solid var(--sky);
+      margin-bottom: 10px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--navy);
+    }
+
+    .poster-check-row input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--red);
+      cursor: pointer;
+      margin: 0;
+    }
+
+    .cat-card-selected {
+      border: 2px solid var(--red) !important;
+      box-shadow: 0 4px 16px rgba(229, 50, 45, 0.14);
     }
 
     .bar-track {
@@ -630,47 +607,53 @@
       max-width: 340px;
     }
 
-    .toast.is-error {
-      border-left-color: var(--red);
-    }
+    .toast.is-error { border-left-color: var(--red); }
 
     .modal-backdrop {
       position: fixed;
       inset: 0;
       z-index: 10001;
-      background-color: rgba(13, 27, 51, 0.72);
+      background-color: rgba(13, 27, 51, 0.78);
       display: flex;
       align-items: center;
       justify-content: center;
       padding: 16px;
+      overflow-y: auto;
     }
 
     .modal-card {
       background-color: var(--white);
       border-radius: var(--radius);
-      padding: 20px;
-      max-width: 380px;
+      padding: 18px;
+      max-width: 440px;
       width: 100%;
-      box-shadow: 0 12px 32px rgba(13, 27, 51, 0.3);
+      box-shadow: 0 12px 32px rgba(13, 27, 51, 0.35);
+      max-height: 92vh;
+      overflow-y: auto;
+    }
+
+    .png-preview-img {
+      width: 100%;
+      max-height: 58vh;
+      object-fit: contain;
+      border-radius: 12px;
+      border: 1.5px solid var(--border);
+      background-color: var(--navy-dark);
+      display: block;
+      margin-bottom: 12px;
     }
 
     /* =========================================================================
        IMPRESIÓN PDF DEL CATÁLOGO
        ========================================================================= */
-    #print-catalog-area {
-      display: none;
-    }
+    #print-catalog-area { display: none; }
 
     @media print {
       @page { size: letter portrait; margin: 12mm; }
       body { background: #FFFFFF !important; color: #132645 !important; }
       .app-header, .app-main, .bottom-nav, .toast-wrap, .modal-backdrop { display: none !important; }
       #print-catalog-area { display: block !important; }
-      .print-grid {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 14px;
-      }
+      .print-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
       .print-item {
         border: 1.5px solid #D9E2EC;
         border-radius: 12px;
@@ -698,6 +681,23 @@
     </div>
   </div>
 
+  <!-- Modal de Vista Previa PNG para iPhone / Safari -->
+  <div id="png-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="flex-between mb-2">
+        <h3 id="png-modal-title" class="section-title">Imagen lista para compartir</h3>
+        <button id="btn-close-png-modal" type="button" class="btn btn-outline btn-sm">Cerrar</button>
+      </div>
+      <img id="png-preview-img" class="png-preview-img" alt="Vista previa de imagen exportada" />
+      <a id="btn-download-png" href="#" download="craftsmans-catalogo.png" class="btn btn-red btn-block mb-2">
+        Descargar PNG
+      </a>
+      <p class="text-muted" style="margin:0; text-align:center; font-weight:600;">
+        En iPhone también puedes mantener presionada la imagen para guardarla directo en tus Fotos.
+      </p>
+    </div>
+  </div>
+
   <!-- Área de impresión PDF -->
   <div id="print-catalog-area"></div>
 
@@ -708,7 +708,7 @@
         <div id="header-logo" class="brand-logo-wrap"></div>
         <div style="min-width:0;">
           <h1 class="brand-title">CRAFTSMAN'S <span>ODYSSEY</span></h1>
-          <p class="brand-sub">Playa del Carmen • Sublimación, Ramos y Papelería</p>
+          <p class="brand-sub">Sublimación • Flores Eternas • Papelería Creativa</p>
         </div>
       </div>
       <div class="status-pill">
@@ -771,7 +771,6 @@
               </div>
             </div>
 
-            <!-- Precio sugerido y precio de venta final editable -->
             <div class="card-highlight">
               <div class="grid-cols-2 mb-2">
                 <div>
@@ -794,7 +793,7 @@
                 <div style="text-align:right;">
                   <div class="text-muted">Subtotal producto</div>
                   <div id="q-item-subtotal" style="font-size:18px; font-weight:900; color:var(--navy);">$0.00</div>
-                  <span id="q-margin-badge" class="badge badge-emerald" style="margin-top:4px;">0% margen</span>
+                  <span id="q-margin-badge" class="badge badge-green" style="margin-top:4px;">0% margen</span>
                 </div>
               </div>
             </div>
@@ -824,6 +823,12 @@
               <span id="q-mode-label" class="badge badge-sky">1 producto</span>
             </div>
 
+            <!-- Aviso rápido si no hay teléfono configurado -->
+            <div id="q-phone-notice" class="phone-notice hidden">
+              <span>Agrega tu teléfono para mostrarlo en tus cotizaciones y catálogo.</span>
+              <button id="btn-go-phone" type="button" class="btn btn-navy btn-sm">Configurar</button>
+            </div>
+
             <div class="field">
               <label for="q-client-name" class="label">Nombre del cliente</label>
               <input id="q-client-name" type="text" class="input" placeholder="Ej. Sofía — Tazas y Ramo" />
@@ -837,12 +842,11 @@
               <div>
                 <label for="q-initial-status" class="label">Estatus inicial</label>
                 <select id="q-initial-status" class="select">
-                  <option value="Cotizado">Cotizado</option>
-                  <option value="Anticipo 50%">Anticipo 50%</option>
+                  <option value="Cotización">Cotización</option>
+                  <option value="Confirmado (50%)">Confirmado (50%)</option>
                   <option value="En producción">En producción</option>
                   <option value="Listo para entrega">Listo para entrega</option>
                   <option value="Entregado">Entregado</option>
-                  <option value="Cancelado">Cancelado</option>
                 </select>
               </div>
             </div>
@@ -863,7 +867,7 @@
               </div>
               <div class="summary-row summary-divider">
                 <span>Ganancia estimada</span>
-                <span id="sum-profit" class="text-emerald">$0.00</span>
+                <span id="sum-profit" class="text-green">$0.00</span>
               </div>
             </div>
 
@@ -881,15 +885,15 @@
             </div>
 
             <button id="btn-copy-wa" type="button" class="btn btn-red btn-block mb-2">
-              Copiar WhatsApp
+              Copiar para WhatsApp
             </button>
             <button id="btn-save-history" type="button" class="btn btn-navy btn-block">
-              Guardar Pedido
+              Guardar en Historial
             </button>
 
             <div class="mt-3">
               <label for="q-wa-text" class="label">Mensaje para WhatsApp (editable)</label>
-              <textarea id="q-wa-text" rows="8" class="textarea" style="font-size:12px; font-weight:500;"></textarea>
+              <textarea id="q-wa-text" rows="9" class="textarea" style="font-size:12px; font-weight:500;"></textarea>
             </div>
           </div>
         </div>
@@ -928,7 +932,7 @@
         <div class="flex-between mb-2">
           <label for="hist-sort" class="label" style="margin:0;">Ordenar por:</label>
           <select id="hist-sort" class="select" style="width:auto; padding:7px 10px; font-size:13px;">
-            <option value="delivery">Próximas entregas</option>
+            <option value="delivery">Urgencia / Próximas entregas</option>
             <option value="recent">Más recientes</option>
           </select>
         </div>
@@ -949,34 +953,30 @@
 
         <div class="grid-kpi mb-2">
           <div class="list-item" style="margin:0;">
-            <div class="label" style="margin-bottom:4px;">Ventas Confirmadas</div>
-            <div id="kpi-sales" style="font-size:19px; font-weight:900; color:var(--navy);">$0.00</div>
+            <div class="label" style="margin-bottom:4px;">Ingresos Cobrados</div>
+            <div id="kpi-paid" style="font-size:19px; font-weight:900; color:var(--green);">$0.00</div>
+          </div>
+          <div class="list-item" style="margin:0;">
+            <div class="label" style="margin-bottom:4px;">Saldo por Cobrar</div>
+            <div id="kpi-due" style="font-size:19px; font-weight:900; color:var(--red);">$0.00</div>
           </div>
           <div class="list-item" style="margin:0;">
             <div class="label" style="margin-bottom:4px;">Costo de Producción</div>
             <div id="kpi-cost" style="font-size:19px; font-weight:900; color:var(--navy);">$0.00</div>
           </div>
           <div class="card-navy" style="margin:0; padding:12px;">
-            <div class="text-sky" style="font-size:10px; font-weight:800; text-transform:uppercase;">Ganancia Neta</div>
+            <div class="text-sky" style="font-size:10px; font-weight:800; text-transform:uppercase;">Ganancia Neta Est.</div>
             <div id="kpi-profit" style="font-size:19px; font-weight:900; margin-top:4px;">$0.00</div>
-          </div>
-          <div class="list-item" style="margin:0;">
-            <div class="label" style="margin-bottom:4px;">Margen Promedio</div>
-            <div id="kpi-margin" style="font-size:19px; font-weight:900; color:var(--emerald);">0%</div>
           </div>
         </div>
 
-        <div class="grid-kpi-3">
+        <div class="grid-cols-2">
           <div class="list-item" style="margin:0;">
-            <div class="label" style="margin-bottom:4px;">Total Cobrado</div>
-            <div id="kpi-paid" style="font-size:16px; font-weight:900; color:var(--emerald);">$0.00</div>
+            <div class="label" style="margin-bottom:4px;">Ventas Confirmadas</div>
+            <div id="kpi-sales" style="font-size:16px; font-weight:900; color:var(--navy);">$0.00</div>
           </div>
           <div class="list-item" style="margin:0;">
-            <div class="label" style="margin-bottom:4px;">Saldo por Cobrar</div>
-            <div id="kpi-due" style="font-size:16px; font-weight:900; color:var(--red);">$0.00</div>
-          </div>
-          <div class="list-item" style="margin:0;">
-            <div class="label" style="margin-bottom:4px;">Cotizaciones Pend.</div>
+            <div class="label" style="margin-bottom:4px;">Cotizaciones Pendientes</div>
             <div id="kpi-pending" style="font-size:16px; font-weight:900; color:var(--muted);">$0.00</div>
           </div>
         </div>
@@ -984,9 +984,9 @@
 
       <div class="card">
         <div class="section-head">
-          <h2 class="section-title">Ingresos por categoría</h2>
+          <h2 class="section-title">Productos más cotizados</h2>
         </div>
-        <div id="rend-categories"></div>
+        <div id="rend-top-products"></div>
       </div>
     </section>
 
@@ -999,11 +999,10 @@
         <button type="button" class="chip" data-subtab="insumos">Insumos</button>
       </div>
 
-      <!-- Sub-pestaña Recetas -->
       <div id="subpanel-recetas">
         <div class="card">
           <div class="section-head">
-            <h2 class="section-title">Nueva receta rápida</h2>
+            <h2 class="section-title">Nueva receta</h2>
           </div>
           <div class="grid-cols-2 mb-2">
             <input id="new-rec-name" type="text" class="input" placeholder="Nombre del producto" />
@@ -1022,7 +1021,6 @@
         <div id="recipes-container"></div>
       </div>
 
-      <!-- Sub-pestaña Insumos -->
       <div id="subpanel-insumos" class="hidden">
         <div class="card">
           <div class="section-head">
@@ -1047,19 +1045,48 @@
     </section>
 
     <!-- =======================================================================
-         PESTAÑA 5: CATÁLOGO
+         PESTAÑA 5: CATÁLOGO (INDIVIDUAL + PÓSTER MULTI-PRODUCTO + PDF)
          ======================================================================= -->
     <section id="tab-catalogo" class="tab-panel">
+      <!-- Barra de Póster Multi-Producto -->
       <div class="card-navy">
-        <div class="flex-between">
+        <div class="flex-between mb-2">
           <div>
-            <h2 style="margin:0; font-size:18px; font-weight:900;">Catálogo Visual</h2>
-            <p class="text-sky" style="margin:4px 0 0 0; font-size:12px;">Descarga imágenes PNG 9:16, 1:1 o PDF para redes sociales.</p>
+            <h2 style="margin:0; font-size:18px; font-weight:900;">Catálogo y Póster Multi-Producto</h2>
+            <p class="text-sky" style="margin:3px 0 0 0; font-size:12px;">Selecciona varios productos y expórtalos juntos en 1 sola imagen lista para redes.</p>
           </div>
           <div class="flex-gap">
-            <button id="btn-new-cat-item" type="button" class="btn btn-red btn-sm">+ Nuevo producto</button>
+            <button id="btn-new-cat-item" type="button" class="btn btn-sky btn-sm">+ Nuevo producto</button>
             <button id="btn-export-pdf" type="button" class="btn btn-outline btn-sm">Exportar PDF</button>
           </div>
+        </div>
+
+        <div style="background:var(--navy-dark); border:1px solid rgba(123,181,230,0.35); border-radius:12px; padding:12px; margin-top:10px;">
+          <div class="flex-between mb-2">
+            <div class="flex-gap">
+              <button id="btn-poster-all" type="button" class="btn btn-sky btn-sm">Seleccionar todos</button>
+              <button id="btn-poster-none" type="button" class="btn btn-outline btn-sm">Deseleccionar</button>
+            </div>
+            <span id="poster-selected-count" class="badge badge-red-solid">0 seleccionados</span>
+          </div>
+
+          <div class="grid-cols-2 mb-2">
+            <div>
+              <label for="poster-title" class="label" style="color:var(--sky);">Título del póster</label>
+              <input id="poster-title" type="text" class="input" value="CATÁLOGO DE PRODUCTOS" style="background:var(--white);" />
+            </div>
+            <div>
+              <label for="poster-ratio" class="label" style="color:var(--sky);">Formato de imagen</label>
+              <select id="poster-ratio" class="select" style="background:var(--white);">
+                <option value="9:16">Vertical 9:16 (Historias / Estados)</option>
+                <option value="1:1">Cuadrado 1:1 (Feed IG / FB)</option>
+              </select>
+            </div>
+          </div>
+
+          <button id="btn-export-poster" type="button" class="btn btn-red btn-block">
+            Exportar Selección en 1 Imagen (PNG)
+          </button>
         </div>
       </div>
 
@@ -1067,6 +1094,7 @@
         <div id="cat-filter-chips" class="chip-group"></div>
       </div>
 
+      <!-- Formulario de producto de catálogo -->
       <div id="cat-form-card" class="card hidden" style="border:2px solid var(--sky);">
         <div class="section-head">
           <h3 id="cat-form-heading" class="section-title">Editar producto de catálogo</h3>
@@ -1082,6 +1110,13 @@
             </label>
           </div>
           <div>
+            <div class="field">
+              <label for="cat-recipe-pull" class="label">Jalar precio desde una Receta (opcional)</label>
+              <div class="flex-gap">
+                <select id="cat-recipe-pull" class="select" style="flex:1;"></select>
+                <button id="btn-pull-recipe-price" type="button" class="btn btn-sky btn-sm">Jalar</button>
+              </div>
+            </div>
             <div class="field">
               <label for="cat-title" class="label">Título</label>
               <input id="cat-title" type="text" class="input" />
@@ -1101,7 +1136,7 @@
               </div>
             </div>
             <div class="field">
-              <label for="cat-desc" class="label">Descripción</label>
+              <label for="cat-desc" class="label">Descripción corta</label>
               <textarea id="cat-desc" rows="4" class="textarea"></textarea>
             </div>
             <button id="btn-save-cat-item" type="button" class="btn btn-red btn-block">Guardar en Catálogo</button>
@@ -1116,13 +1151,33 @@
          PESTAÑA 6: MAQUINARIA Y AJUSTES
          ======================================================================= -->
     <section id="tab-ajustes" class="tab-panel">
+      <!-- Teléfono del negocio -->
+      <div class="card" style="border:2px solid var(--sky);">
+        <div class="section-head">
+          <h2 class="section-title">Teléfono / WhatsApp para Pedidos</h2>
+          <span class="badge badge-sky">WhatsApp + Catálogo</span>
+        </div>
+        <div class="field">
+          <label for="set-phone" class="label">Número telefónico / WhatsApp</label>
+          <div class="flex-gap">
+            <input id="set-phone" type="tel" class="input" style="flex:1;" placeholder="Ej. +52 984 123 4567" />
+            <button id="btn-save-phone" type="button" class="btn btn-red btn-sm">Guardar</button>
+          </div>
+        </div>
+        <div class="summary-box" style="margin-bottom:0;">
+          <div class="label" style="margin-bottom:4px;">Vista previa en cotizaciones e imágenes:</div>
+          <div id="set-phone-preview" style="font-size:13px; font-weight:800; color:var(--navy);">Sin número configurado</div>
+        </div>
+      </div>
+
+      <!-- Logo -->
       <div class="card">
         <div class="flex-between">
           <div class="flex-gap">
             <div id="settings-logo-preview" class="brand-logo-wrap" style="width:56px; height:56px;"></div>
             <div>
               <h2 class="section-title">Logo de Craftsman's Odyssey</h2>
-              <p class="text-muted" style="margin:2px 0 0 0;">Se muestra en la cabecera y en las exportaciones del catálogo.</p>
+              <p class="text-muted" style="margin:2px 0 0 0;">Visible en la cabecera y en todas las imágenes del catálogo.</p>
             </div>
           </div>
           <div class="flex-gap">
@@ -1135,6 +1190,7 @@
         </div>
       </div>
 
+      <!-- Parámetros globales -->
       <div class="card">
         <div class="section-head">
           <h2 class="section-title">Parámetros globales</h2>
@@ -1155,13 +1211,15 @@
         </div>
       </div>
 
+      <!-- Maquinaria -->
       <div class="card">
         <div class="section-head">
-          <h2 class="section-title">Maquinaria (Costo plano por uso: Desgaste + CFE)</h2>
+          <h2 class="section-title">Maquinaria (Desgaste + CFE por uso)</h2>
         </div>
         <div id="machines-container"></div>
       </div>
 
+      <!-- Respaldo JSON -->
       <div class="card">
         <div class="section-head">
           <h2 class="section-title">Respaldo y Restauración</h2>
@@ -1172,7 +1230,7 @@
             Importar Respaldo JSON
             <input id="input-import-json" type="file" accept=".json,application/json" class="hidden" />
           </label>
-          <button id="btn-factory-reset" type="button" class="btn btn-danger-soft btn-sm">Restaurar Valores de Fábrica</button>
+          <button id="btn-factory-reset" type="button" class="btn btn-danger-soft btn-sm">Restaurar de Fábrica</button>
         </div>
       </div>
     </section>
@@ -1212,20 +1270,20 @@
       'use strict';
 
       // =========================================================================
-      // 1. CONSTANTES Y DATOS POR DEFECTO
+      // 1. CONSTANTES Y VALORES POR DEFECTO
       // =========================================================================
       const STORAGE_KEY = 'craftsmans_odyssey_v6';
       const CATEGORIES = ['Sublimación', 'Ramos de Limpiapipas', 'Papelería Creativa'];
       const ORDER_STATUSES = [
-        'Cotizado',
-        'Anticipo 50%',
+        'Cotización',
+        'Confirmado (50%)',
         'En producción',
         'Listo para entrega',
         'Entregado',
         'Cancelado'
       ];
       const CONFIRMED_STATUSES = [
-        'Anticipo 50%',
+        'Confirmado (50%)',
         'En producción',
         'Listo para entrega',
         'Entregado'
@@ -1248,35 +1306,36 @@
             hourlyRate: 70,
             cfeRate: 3.50,
             defaultMargin: 50,
-            logoDataUrl: ''
+            logoDataUrl: '',
+            phone: ''
           },
           maquinas: [
             { id: 'm_cricut', name: 'Cricut Maker 5', price: 7649, lifeUses: 2000, watts: 45, minsPerUse: 8 },
-            { id: 'm_htvront_auto', name: 'Prensa HTVRONT Automática', price: 4500, lifeUses: 2500, watts: 1500, minsPerUse: 5 },
-            { id: 'm_htvront_taza', name: 'Prensa HTVRONT Tazas/Manual', price: 2510, lifeUses: 1500, watts: 350, minsPerUse: 5 },
-            { id: 'm_epson', name: 'Epson L1250 Sublimación', price: 3500, lifeUses: 3000, watts: 12, minsPerUse: 3 },
-            { id: 'm_canon', name: 'Canon G3170', price: 3500, lifeUses: 3000, watts: 16, minsPerUse: 3 },
-            { id: 'm_silicon', name: 'Pistola de Silicón', price: 250, lifeUses: 500, watts: 40, minsPerUse: 15 }
+            { id: 'm_canon', name: 'Canon PIXMA G3170', price: 3500, lifeUses: 3000, watts: 16, minsPerUse: 3 },
+            { id: 'm_epson', name: 'Epson EcoTank L1250', price: 3500, lifeUses: 3000, watts: 12, minsPerUse: 3 },
+            { id: 'm_htvront_plana', name: 'Prensa Plana HTVRONT 12x10', price: 4500, lifeUses: 2500, watts: 1500, minsPerUse: 5 },
+            { id: 'm_prensa_tazas', name: 'Prensa de Tazas', price: 2510, lifeUses: 1500, watts: 350, minsPerUse: 5 },
+            { id: 'm_freidora', name: 'Freidora de Aire', price: 1800, lifeUses: 1500, watts: 1400, minsPerUse: 8 }
           ],
           insumos: [
             { id: 's_taza11', name: 'Taza cerámica 11 oz', category: 'Sublimación', unitCost: 24.00, unit: 'pza' },
             { id: 's_termo20', name: 'Termo Skinny 20 oz', category: 'Sublimación', unitCost: 115.00, unit: 'pza' },
-            { id: 's_papel_sub', name: 'Papel sublimación rollo 21cm', category: 'Sublimación', unitCost: 3.50, unit: 'uso' },
+            { id: 's_papel_sub', name: 'Hoja papel sublimación', category: 'Sublimación', unitCost: 3.50, unit: 'hoja' },
             { id: 's_tinta_sub', name: 'Tinta sublimación Epson', category: 'Sublimación', unitCost: 4.00, unit: 'uso' },
-            { id: 's_blister', name: 'Caja blíster taza', category: 'Sublimación', unitCost: 12.00, unit: 'pza' },
+            { id: 's_blister', name: 'Caja blíster / empaque', category: 'Sublimación', unitCost: 12.00, unit: 'pza' },
+            { id: 's_cinta_termica', name: 'Cinta térmica', category: 'Sublimación', unitCost: 1.50, unit: 'uso' },
             { id: 's_limpiapipas', name: 'Limpiapipas mate', category: 'Ramos de Limpiapipas', unitCost: 1.20, unit: 'pza' },
             { id: 's_coreano', name: 'Papel coreano impermeable', category: 'Ramos de Limpiapipas', unitCost: 8.00, unit: 'pliego' },
-            { id: 's_palito', name: 'Palito madera', category: 'Ramos de Limpiapipas', unitCost: 1.50, unit: 'pza' },
+            { id: 's_palito', name: 'Palito de madera', category: 'Ramos de Limpiapipas', unitCost: 1.50, unit: 'pza' },
             { id: 's_led', name: 'Serie luz LED', category: 'Ramos de Limpiapipas', unitCost: 22.00, unit: 'pza' },
             { id: 's_liston', name: 'Listón satinado', category: 'Ramos de Limpiapipas', unitCost: 3.00, unit: 'metro' },
             { id: 's_cinta_floral', name: 'Cinta floral', category: 'Ramos de Limpiapipas', unitCost: 2.00, unit: 'uso' },
+            { id: 's_silicon', name: 'Silicón / pegamento', category: 'Ramos de Limpiapipas', unitCost: 3.00, unit: 'uso' },
             { id: 's_cartulina', name: 'Cartulina alto gramaje', category: 'Papelería Creativa', unitCost: 6.00, unit: 'hoja' },
             { id: 's_foto_adh', name: 'Papel fotográfico adhesivo 135g', category: 'Papelería Creativa', unitCost: 5.50, unit: 'hoja' },
             { id: 's_vinilo_imp', name: 'Vinilo adhesivo imprimible', category: 'Papelería Creativa', unitCost: 11.00, unit: 'hoja' },
             { id: 's_tinta_canon', name: 'Tinta Canon G3170', category: 'Papelería Creativa', unitCost: 3.50, unit: 'hoja' },
-            { id: 's_acetato', name: 'Palito/acetato topper', category: 'Papelería Creativa', unitCost: 5.00, unit: 'pza' },
-            { id: 's_cinta_termica', name: 'Cinta térmica', category: 'Sublimación', unitCost: 1.50, unit: 'uso' },
-            { id: 's_silicon', name: 'Silicón/pegamento', category: 'Ramos de Limpiapipas', unitCost: 3.00, unit: 'uso' }
+            { id: 's_acetato', name: 'Palito / acetato topper', category: 'Papelería Creativa', unitCost: 5.00, unit: 'pza' }
           ],
           recetas: [
             {
@@ -1292,11 +1351,11 @@
                 { supplyId: 's_cinta_termica', qty: 1 },
                 { supplyId: 's_blister', qty: 1 }
               ],
-              machines: ['m_epson', 'm_htvront_taza']
+              machines: ['m_epson', 'm_prensa_tazas']
             },
             {
               id: 'r_termo20',
-              name: 'Termo Skinny 20 oz',
+              name: 'Termo Skinny 20 oz Sublimado',
               category: 'Sublimación',
               laborMin: 18,
               margin: 50,
@@ -1306,60 +1365,44 @@
                 { supplyId: 's_tinta_sub', qty: 1.5 },
                 { supplyId: 's_cinta_termica', qty: 1.5 }
               ],
-              machines: ['m_epson', 'm_htvront_taza']
+              machines: ['m_epson', 'm_prensa_tazas']
             },
             {
-              id: 'r_ramo7',
-              name: 'Ramo 7 Flores Eternas',
+              id: 'r_ramo5',
+              name: 'Ramo 5 Flores Eternas Limpiapipas',
               category: 'Ramos de Limpiapipas',
-              laborMin: 45,
+              laborMin: 35,
               margin: 50,
               materials: [
-                { supplyId: 's_limpiapipas', qty: 42 },
-                { supplyId: 's_palito', qty: 7 },
+                { supplyId: 's_limpiapipas', qty: 30 },
+                { supplyId: 's_palito', qty: 5 },
                 { supplyId: 's_coreano', qty: 2 },
                 { supplyId: 's_liston', qty: 1 },
                 { supplyId: 's_cinta_floral', qty: 1 },
                 { supplyId: 's_silicon', qty: 1 }
               ],
-              machines: ['m_silicon']
+              machines: []
             },
             {
-              id: 'r_ramo12',
-              name: 'Ramo 12 Flores Eternas',
+              id: 'r_ramo10',
+              name: 'Ramo 10 Flores Eternas + LED',
               category: 'Ramos de Limpiapipas',
-              laborMin: 75,
+              laborMin: 65,
               margin: 50,
               materials: [
-                { supplyId: 's_limpiapipas', qty: 72 },
-                { supplyId: 's_palito', qty: 12 },
+                { supplyId: 's_limpiapipas', qty: 60 },
+                { supplyId: 's_palito', qty: 10 },
                 { supplyId: 's_coreano', qty: 3 },
                 { supplyId: 's_liston', qty: 1.5 },
                 { supplyId: 's_cinta_floral', qty: 1.5 },
-                { supplyId: 's_silicon', qty: 1.5 }
-              ],
-              machines: ['m_silicon']
-            },
-            {
-              id: 'r_ramo24',
-              name: 'Ramo 24 Flores Eternas',
-              category: 'Ramos de Limpiapipas',
-              laborMin: 140,
-              margin: 50,
-              materials: [
-                { supplyId: 's_limpiapipas', qty: 144 },
-                { supplyId: 's_palito', qty: 24 },
-                { supplyId: 's_coreano', qty: 5 },
-                { supplyId: 's_liston', qty: 2 },
-                { supplyId: 's_cinta_floral', qty: 2 },
-                { supplyId: 's_silicon', qty: 2 },
+                { supplyId: 's_silicon', qty: 1.5 },
                 { supplyId: 's_led', qty: 1 }
               ],
-              machines: ['m_silicon']
+              machines: []
             },
             {
               id: 'r_topper',
-              name: 'Cake Topper Multicapa',
+              name: 'Cake Topper Personalizado Capas',
               category: 'Papelería Creativa',
               laborMin: 25,
               margin: 60,
@@ -1369,11 +1412,24 @@
                 { supplyId: 's_acetato', qty: 1 },
                 { supplyId: 's_silicon', qty: 1 }
               ],
-              machines: ['m_canon', 'm_cricut', 'm_silicon']
+              machines: ['m_canon', 'm_cricut']
+            },
+            {
+              id: 'r_caja_blister',
+              name: 'Caja Blíster / Empaque Personalizado',
+              category: 'Papelería Creativa',
+              laborMin: 12,
+              margin: 55,
+              materials: [
+                { supplyId: 's_cartulina', qty: 2 },
+                { supplyId: 's_tinta_canon', qty: 1 },
+                { supplyId: 's_acetato', qty: 1 }
+              ],
+              machines: ['m_canon', 'm_cricut']
             },
             {
               id: 'r_sticker_foto',
-              name: 'Planilla de Stickers - Papel Fotográfico 135g',
+              name: 'Planilla de Stickers - Papel Fotográfico Adhesivo 135g',
               category: 'Papelería Creativa',
               laborMin: 8,
               margin: 60,
@@ -1385,7 +1441,7 @@
             },
             {
               id: 'r_sticker_vinilo',
-              name: 'Planilla de Stickers - Vinilo Adhesivo',
+              name: 'Planilla de Stickers - Vinilo Adhesivo Imprimible',
               category: 'Papelería Creativa',
               laborMin: 8,
               margin: 60,
@@ -1414,51 +1470,27 @@
               photo: ''
             },
             {
-              id: 'c_ramo7',
-              title: 'Ramo 7 Flores Eternas',
+              id: 'c_ramo',
+              title: 'Ramo Flores Eternas',
               category: 'Ramos de Limpiapipas',
-              price: 'Desde $190 MXN',
-              desc: 'Ramo artesanal de 7 flores hechas a mano con limpiapipas acabado mate y envoltura en papel coreano impermeable. ¡Nunca se marchitan!',
-              photo: ''
-            },
-            {
-              id: 'c_ramo12',
-              title: 'Ramo 12 Flores Eternas',
-              category: 'Ramos de Limpiapipas',
-              price: 'Desde $310 MXN',
-              desc: 'Ramo artesanal de 12 flores eternas en los tonos que prefieras con papel coreano impermeable y listón satinado. Opción de serie LED.',
-              photo: ''
-            },
-            {
-              id: 'c_ramo24',
-              title: 'Ramo 24 Flores Eternas + LED',
-              category: 'Ramos de Limpiapipas',
-              price: 'Desde $590 MXN',
-              desc: 'Ramo espectacular de 24 flores eternas hechas a mano con envoltura coreana de lujo y serie de luz LED incluida.',
-              photo: ''
-            },
-            {
-              id: 'c_topper',
-              title: 'Cake Topper Multicapa',
-              category: 'Papelería Creativa',
-              price: 'Desde $110 MXN',
-              desc: 'Topper personalizado para pastel en cartulina de alto gramaje con efecto 3D y corte de precisión en Cricut.',
+              price: 'Desde $180 MXN',
+              desc: 'Ramo artesanal de flores eternas hechas a mano con limpiapipas acabado mate y envoltura en papel coreano impermeable. ¡Nunca se marchitan!',
               photo: ''
             },
             {
               id: 'c_sticker_foto',
-              title: 'Planilla de Stickers - Papel Fotográfico 135g',
+              title: 'Planilla Stickers Fotográfico',
               category: 'Papelería Creativa',
               price: '$30 MXN',
-              desc: 'Planilla tamaño carta en papel fotográfico adhesivo brillante con corte de precisión. Ideal para fiestas, etiquetas y regalos.',
+              desc: 'Planilla tamaño carta en papel fotográfico adhesivo 135g brillante con corte de precisión en Cricut.',
               photo: ''
             },
             {
               id: 'c_sticker_vinilo',
-              title: 'Planilla de Stickers - Vinilo Adhesivo',
+              title: 'Planilla Stickers Vinilo',
               category: 'Papelería Creativa',
               price: '$40 MXN',
-              desc: 'Planilla en vinilo adhesivo imprimible de alta durabilidad con corte de precisión en Cricut. Ideal para termos, laptops y emprendimientos.',
+              desc: 'Planilla en vinilo adhesivo imprimible de alta durabilidad con corte de precisión. Ideal para termos, laptops y emprendimientos.',
               photo: ''
             }
           ],
@@ -1467,8 +1499,15 @@
       }
 
       // =========================================================================
-      // 2. PERSISTENCIA SEGURA (try/catch + BACKFILL)
+      // 2. PERSISTENCIA SEGURA (MERGE SIN BORRAR DATOS EXISTENTES)
       // =========================================================================
+      function normalizeStatus(st) {
+        if (st === 'Cotizado') return 'Cotización';
+        if (st === 'Anticipo 50%' || st === 'Anticipo recibido') return 'Confirmado (50%)';
+        if (st === 'Listo para entregar') return 'Listo para entrega';
+        return ORDER_STATUSES.indexOf(st) !== -1 ? st : 'Cotización';
+      }
+
       function loadState() {
         const def = getDefaultState();
         try {
@@ -1489,7 +1528,8 @@
             historial: Array.isArray(parsed.historial) ? parsed.historial : []
           };
 
-          // Normalizar maquinaria si venía con estructura antigua
+          if (typeof merged.settings.phone !== 'string') merged.settings.phone = '';
+
           merged.maquinas = merged.maquinas.map(function (m) {
             return {
               id: m.id || ('m_' + Math.random().toString(36).slice(2, 7)),
@@ -1501,25 +1541,19 @@
             };
           });
 
-          // Backfill seguro para pedidos antiguos
           merged.historial = merged.historial.map(function (h) {
-            let st = h.status || 'Cotizado';
-            if (st === 'Anticipo recibido') st = 'Anticipo 50%';
-            if (st === 'Listo para entregar') st = 'Listo para entrega';
-            if (ORDER_STATUSES.indexOf(st) === -1) st = 'Cotizado';
-
+            const st = normalizeStatus(h.status || 'Cotización');
             const totalSale = Number(h.totalSale) || 0;
-            const totalCost = Number(h.totalCost) || ((Number(h.totalMatMach) || 0) + (Number(h.totalLabor) || 0));
+            const totalCost = Number(h.totalCost) || 0;
             let paidAmount = h.paidAmount != null ? Number(h.paidAmount) : 0;
             if (h.paidAmount == null) {
-              if (st === 'Entregado' || h.paidFull) paidAmount = totalSale;
-              else if (CONFIRMED_STATUSES.indexOf(st) !== -1 || h.depositPaid) paidAmount = Math.round(totalSale * 0.5 * 100) / 100;
+              if (st === 'Entregado') paidAmount = totalSale;
+              else if (CONFIRMED_STATUSES.indexOf(st) !== -1) paidAmount = Math.round(totalSale * 0.5 * 100) / 100;
             }
-
             const items = Array.isArray(h.items) ? h.items.map(function (it) {
               const qty = Math.max(1, Number(it.qty) || 1);
-              const sub = Number(it.saleTotal) || 0;
-              const uPrice = it.unitPrice != null ? Number(it.unitPrice) : (it.saleUnit != null ? Number(it.saleUnit) : (sub / qty));
+              const sub = Number(it.subtotal != null ? it.subtotal : it.saleTotal) || 0;
+              const uPrice = it.unitPrice != null ? Number(it.unitPrice) : (sub / qty);
               return {
                 name: it.name || 'Producto',
                 category: it.category || 'Sublimación',
@@ -1546,7 +1580,7 @@
           });
 
           return merged;
-        } catch (err) {
+        } catch (_) {
           return def;
         }
       }
@@ -1556,12 +1590,12 @@
       function saveState() {
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        } catch (err) {
+        } catch (_) {
           showToast('Memoria llena. Reduce el tamaño de las fotos.', true);
         }
       }
 
-      // Estado de sesión del Cotizador
+      // Estado de sesión
       const quote = {
         catFilter: 'Todos',
         recipeId: state.recetas[0].id,
@@ -1570,7 +1604,7 @@
         orderItems: [],
         clientName: '',
         deliveryDate: '',
-        initialStatus: 'Cotizado',
+        initialStatus: 'Cotización',
         notes: '',
         waManual: false
       };
@@ -1579,6 +1613,7 @@
       let histSort = 'delivery';
       let catFilter = 'Todos';
       let catTempPhoto = '';
+      let selectedPosterIds = state.catalogo.slice(0, 4).map(function (c) { return c.id; });
       let confirmCallback = null;
 
       // =========================================================================
@@ -1619,6 +1654,19 @@
       function closeConfirm() {
         document.getElementById('confirm-modal').classList.add('hidden');
         confirmCallback = null;
+      }
+
+      function openPngModal(dataUrl, filename, titleText) {
+        document.getElementById('png-modal-title').textContent = titleText || 'Imagen lista para compartir';
+        document.getElementById('png-preview-img').src = dataUrl;
+        const dlBtn = document.getElementById('btn-download-png');
+        dlBtn.href = dataUrl;
+        dlBtn.download = filename || 'craftsmans-odyssey.png';
+        document.getElementById('png-modal').classList.remove('hidden');
+      }
+
+      function closePngModal() {
+        document.getElementById('png-modal').classList.add('hidden');
       }
 
       function copyToClipboard(text) {
@@ -1669,7 +1717,7 @@
       }
 
       // =========================================================================
-      // 4. MOTOR DE CÁLCULO
+      // 4. MOTOR DE CÁLCULO Y FORMATO WHATSAPP
       // =========================================================================
       function getMachineFlatCost(m) {
         const uses = Math.max(1, Number(m.lifeUses) || 1000);
@@ -1747,26 +1795,32 @@
         };
       }
 
-      function buildWhatsAppText(lines, totals) {
-        const client = quote.clientName.trim() || 'amigo(a)';
+      function buildWhatsAppText(clientName, lines, totals, deliveryDate) {
+        const headerClient = clientName && clientName.trim()
+          ? '¡Hola, ' + clientName.trim() + '! Aquí tienes tu cotización:\n\n'
+          : '¡Hola! Aquí tienes tu cotización:\n\n';
+
         const listStr = lines.map(function (l) {
           return '• ' + l.qty + ' × ' + l.name + ' — ' + mxn(l.unitPrice) + ' c/u (' + mxn(l.subtotal) + ')';
         }).join('\n');
 
-        const deliveryLine = quote.deliveryDate
-          ? '📅 *Fecha estimada de entrega:* ' + formatDateES(quote.deliveryDate) + '\n'
+        const deliveryLine = deliveryDate
+          ? '📅 *Fecha estimada de entrega:* ' + formatDateES(deliveryDate) + '\n'
           : '';
 
-        return '¡Hola, ' + client + '! ✨\n' +
-          'Gracias por escribir a *Craftsman\'s Odyssey*. Aquí tienes tu cotización:\n\n' +
+        const phone = (state.settings.phone || '').trim();
+        const phoneLine = phone ? '\n📲 *Pedidos y confirmación:* ' + phone : '';
+
+        return '✨ *Craftsman\'s Odyssey* ✨\n' +
+          headerClient +
           '📌 *Detalle del pedido:*\n' + listStr + '\n\n' +
           '💰 *Total:* ' + mxn(totals.sale) + ' MXN\n' +
           '💳 *Anticipo (50%):* ' + mxn(totals.deposit) + ' MXN\n' +
           '📦 *Restante (50%):* ' + mxn(totals.remaining) + ' MXN\n\n' +
           deliveryLine +
           '⏳ *Tiempo de elaboración:* 2 a 4 días hábiles.\n' +
-          '📌 *Nota de apartado:* Se aparta con el 50% de anticipo.\n\n' +
-          '¿Te gustaría confirmar tu pedido? 🙌';
+          '📌 *Nota:* Se aparta con el 50% de anticipo.' +
+          phoneLine;
       }
 
       // =========================================================================
@@ -1787,6 +1841,7 @@
         document.querySelectorAll('[data-tab]').forEach(function (btn) {
           btn.classList.toggle('is-active', btn.getAttribute('data-tab') === tabName);
         });
+        if (tabName === 'cotizador') updateCotizador();
         if (tabName === 'historial') renderHistorial();
         if (tabName === 'rendimientos') renderRendimientos();
         if (tabName === 'recetas') { renderRecipes(); renderSupplies(); }
@@ -1858,13 +1913,15 @@
       }
 
       function updateCotizador() {
+        const hasPhone = Boolean((state.settings.phone || '').trim());
+        document.getElementById('q-phone-notice').classList.toggle('hidden', hasPhone);
+
         const currentLine = calcLineItem({
           recipeId: quote.recipeId,
           qty: quote.qty,
           customUnitPrice: quote.customUnitPrice
         });
 
-        // Badge mayoreo
         const wBadge = document.getElementById('q-wholesale-badge');
         if (currentLine.discPct > 0) {
           wBadge.textContent = 'Mayoreo -' + currentLine.discPct + '%';
@@ -1883,15 +1940,13 @@
         document.getElementById('btn-use-suggested').classList.toggle('hidden', !currentLine.isCustom);
         document.getElementById('q-item-subtotal').textContent = mxn(currentLine.subtotal);
 
-        // Badge de margen (emerald >= sugerido, sky entre costo y sugerido, red < costo)
         const mBadge = document.getElementById('q-margin-badge');
         mBadge.textContent = Math.round(currentLine.realMargin) + '% margen';
         mBadge.className = 'badge ' + (
           currentLine.unitPrice < currentLine.unitCost ? 'badge-red' :
-          currentLine.unitPrice >= currentLine.suggestedUnit ? 'badge-emerald' : 'badge-sky'
+          currentLine.unitPrice > currentLine.suggestedUnit ? 'badge-green' : 'badge-sky'
         );
 
-        // Resumen del pedido completo (carrito o 1 producto activo)
         const activeLines = quote.orderItems.length > 0
           ? quote.orderItems.map(calcLineItem)
           : [currentLine];
@@ -1913,12 +1968,14 @@
         document.getElementById('sum-sale').textContent = mxn(totals.sale);
         const profEl = document.getElementById('sum-profit');
         profEl.textContent = mxn(totals.profit);
-        profEl.className = totals.profit >= 0 ? 'text-emerald' : 'text-red';
+        profEl.className = totals.profit >= 0 ? 'text-green' : 'text-red';
         document.getElementById('sum-deposit').textContent = mxn(totals.deposit);
         document.getElementById('sum-remaining').textContent = mxn(totals.remaining);
 
         if (!quote.waManual) {
-          document.getElementById('q-wa-text').value = buildWhatsAppText(activeLines, totals);
+          document.getElementById('q-wa-text').value = buildWhatsAppText(
+            quote.clientName, activeLines, totals, quote.deliveryDate
+          );
         }
       }
 
@@ -1928,7 +1985,6 @@
       function renderHistorial() {
         const isActive = function (h) { return h.status !== 'Entregado' && h.status !== 'Cancelado'; };
 
-        // KPIs
         const activeOrders = state.historial.filter(isActive);
         document.getElementById('hist-kpi-active').textContent = activeOrders.length;
 
@@ -1947,17 +2003,14 @@
         });
         document.getElementById('hist-kpi-due').textContent = mxn(totalDue);
 
-        // Filtros
-        const filters = ['Todos', 'Activos'].concat(ORDER_STATUSES);
+        const filters = ['Todos'].concat(ORDER_STATUSES);
         document.getElementById('hist-filter-chips').innerHTML = filters.map(function (f) {
           const active = histFilter === f ? ' is-active' : '';
           return '<button type="button" class="chip' + active + '" data-hfilter="' + esc(f) + '">' + esc(f) + '</button>';
         }).join('');
 
-        // Filtrado y ordenamiento
         let list = state.historial.filter(function (h) {
           if (histFilter === 'Todos') return true;
-          if (histFilter === 'Activos') return isActive(h);
           return h.status === histFilter;
         });
 
@@ -1991,8 +2044,8 @@
             const diff = getDaysUntil(h.deliveryDate);
             if (diff < 0) urgHtml = '<span class="badge badge-red-solid">VENCIDO</span>';
             else if (diff === 0) urgHtml = '<span class="badge badge-red-solid">ENTREGA HOY</span>';
-            else if (diff === 1) urgHtml = '<span class="badge badge-sky-solid">MAÑANA</span>';
-            else urgHtml = '<span class="badge badge-navy">En ' + diff + ' días</span>';
+            else if (diff === 1) urgHtml = '<span class="badge badge-navy">MAÑANA</span>';
+            else urgHtml = '<span class="badge badge-sky-solid">En ' + diff + ' días</span>';
           }
 
           const itemsHtml = (h.items || []).map(function (it) {
@@ -2025,16 +2078,16 @@
             '<div style="margin-bottom:8px;">' + itemsHtml + notesHtml + '</div>' +
             '<div class="flex-gap mb-2">' +
               '<span class="badge badge-navy">Total: ' + mxn(sale) + '</span>' +
-              '<span class="badge badge-emerald">Pagado: ' + mxn(paid) + '</span>' +
-              '<span class="badge badge-sky">Saldo: ' + mxn(due) + '</span>' +
+              '<span class="badge badge-green">Pagado: ' + mxn(paid) + '</span>' +
+              '<span class="badge badge-sky">Restante: ' + mxn(due) + '</span>' +
             '</div>' +
             '<div class="flex-between">' +
               '<div class="flex-gap">' +
                 '<button type="button" class="btn btn-sky btn-sm hist-pay-50" data-id="' + esc(h.id) + '">Anticipo 50%</button>' +
-                '<button type="button" class="btn btn-emerald btn-sm hist-pay-100" data-id="' + esc(h.id) + '">Liquidado 100%</button>' +
+                '<button type="button" class="btn btn-green btn-sm hist-pay-100" data-id="' + esc(h.id) + '">Liquidado 100%</button>' +
               '</div>' +
               '<div class="flex-gap">' +
-                '<button type="button" class="btn btn-outline btn-sm hist-copy" data-id="' + esc(h.id) + '">Copiar WA</button>' +
+                '<button type="button" class="btn btn-outline btn-sm hist-copy" data-id="' + esc(h.id) + '">Copiar WhatsApp</button>' +
                 '<button type="button" class="btn btn-danger-soft btn-sm hist-del" data-id="' + esc(h.id) + '">Eliminar</button>' +
               '</div>' +
             '</div>' +
@@ -2050,12 +2103,11 @@
           return CONFIRMED_STATUSES.indexOf(h.status) !== -1;
         });
         const pending = state.historial.filter(function (h) {
-          return h.status === 'Cotizado';
+          return h.status === 'Cotización';
         });
 
         let sales = 0, cost = 0, paid = 0, due = 0;
-        const byCat = {};
-        CATEGORIES.forEach(function (c) { byCat[c] = 0; });
+        const productCounts = {};
 
         confirmed.forEach(function (h) {
           const s = Number(h.totalSale) || 0;
@@ -2065,31 +2117,44 @@
           cost += c;
           paid += p;
           due += Math.max(0, s - p);
+        });
+
+        state.historial.forEach(function (h) {
+          if (h.status === 'Cancelado') return;
           (h.items || []).forEach(function (it) {
-            const cat = it.category || 'Sublimación';
-            byCat[cat] = (byCat[cat] || 0) + (Number(it.subtotal) || 0);
+            const key = it.name || 'Producto';
+            if (!productCounts[key]) productCounts[key] = { qty: 0, revenue: 0 };
+            productCounts[key].qty += Number(it.qty) || 1;
+            productCounts[key].revenue += Number(it.subtotal) || 0;
           });
         });
 
         const profit = sales - cost;
-        const marginPct = cost > 0 ? Math.round((profit / cost) * 100) : 0;
         const pendingTotal = pending.reduce(function (acc, h) { return acc + (Number(h.totalSale) || 0); }, 0);
 
-        document.getElementById('kpi-sales').textContent = mxn(sales);
-        document.getElementById('kpi-cost').textContent = mxn(cost);
-        document.getElementById('kpi-profit').textContent = mxn(profit);
-        document.getElementById('kpi-margin').textContent = marginPct + '%';
         document.getElementById('kpi-paid').textContent = mxn(paid);
         document.getElementById('kpi-due').textContent = mxn(due);
+        document.getElementById('kpi-cost').textContent = mxn(cost);
+        document.getElementById('kpi-profit').textContent = mxn(profit);
+        document.getElementById('kpi-sales').textContent = mxn(sales);
         document.getElementById('kpi-pending').textContent = mxn(pendingTotal);
 
-        document.getElementById('rend-categories').innerHTML = CATEGORIES.map(function (c) {
-          const amt = byCat[c] || 0;
-          const pct = sales > 0 ? Math.round((amt / sales) * 100) : 0;
+        const topList = Object.keys(productCounts).map(function (name) {
+          return { name: name, qty: productCounts[name].qty, revenue: productCounts[name].revenue };
+        }).sort(function (a, b) { return b.qty - a.qty; }).slice(0, 6);
+
+        const topBox = document.getElementById('rend-top-products');
+        if (!topList.length) {
+          topBox.innerHTML = '<p class="text-muted">Guarda cotizaciones en el Historial para ver tus productos más solicitados.</p>';
+          return;
+        }
+        const maxQty = topList[0].qty || 1;
+        topBox.innerHTML = topList.map(function (p) {
+          const pct = Math.round((p.qty / maxQty) * 100);
           return '<div class="mb-2">' +
             '<div class="flex-between">' +
-              '<strong style="font-size:13px;">' + esc(c) + '</strong>' +
-              '<span style="font-size:13px; font-weight:800;">' + mxn(amt) + ' (' + pct + '%)</span>' +
+              '<strong style="font-size:13px;">' + esc(p.name) + '</strong>' +
+              '<span style="font-size:12px; font-weight:800;">' + p.qty + ' pzas • ' + mxn(p.revenue) + '</span>' +
             '</div>' +
             '<div class="bar-track"><div class="bar-fill" style="width:' + pct + '%;"></div></div>' +
           '</div>';
@@ -2142,7 +2207,7 @@
       }
 
       // =========================================================================
-      // 10. PESTAÑA 5: CATÁLOGO (PNG 9:16, 1:1 Y PDF)
+      // 10. PESTAÑA 5: CATÁLOGO (INDIVIDUAL + PÓSTER MULTI-PRODUCTO + PDF)
       // =========================================================================
       function compressImageFile(file, maxDim, quality, callback) {
         const reader = new FileReader();
@@ -2163,7 +2228,22 @@
         reader.readAsDataURL(file);
       }
 
+      function updatePosterSelectionUI() {
+        const validIds = state.catalogo.map(function (c) { return c.id; });
+        selectedPosterIds = selectedPosterIds.filter(function (id) { return validIds.indexOf(id) !== -1; });
+        document.getElementById('poster-selected-count').textContent = selectedPosterIds.length + ' seleccionados';
+      }
+
       function renderCatalog() {
+        updatePosterSelectionUI();
+
+        // Poblar dropdown de recetas en formulario de catálogo
+        document.getElementById('cat-recipe-pull').innerHTML = state.recetas.map(function (r) {
+          const b = calcRecipeUnitCost(r);
+          const sug = Math.round(b.totalUnitCost * (1 + (Number(r.margin) || 50) / 100));
+          return '<option value="' + esc(r.id) + '">' + esc(r.name) + ' (~$' + sug + ')</option>';
+        }).join('');
+
         const filters = ['Todos'].concat(CATEGORIES);
         document.getElementById('cat-filter-chips').innerHTML = filters.map(function (f) {
           const active = catFilter === f ? ' is-active' : '';
@@ -2175,11 +2255,16 @@
           : state.catalogo.filter(function (c) { return c.category === catFilter; });
 
         document.getElementById('cat-grid').innerHTML = items.map(function (c) {
+          const isChecked = selectedPosterIds.indexOf(c.id) !== -1;
           const imgHtml = c.photo
             ? '<img src="' + c.photo + '" alt="' + esc(c.title) + '" />'
             : '<span>Sin foto (toca Editar para subir)</span>';
-          return '<div class="card" style="margin:0; display:flex; flex-direction:column; justify-content:space-between;">' +
+          return '<div class="card' + (isChecked ? ' cat-card-selected' : '') + '" style="margin:0; display:flex; flex-direction:column; justify-content:space-between;">' +
             '<div>' +
+              '<label class="poster-check-row">' +
+                '<input type="checkbox" class="poster-check" data-id="' + esc(c.id) + '"' + (isChecked ? ' checked' : '') + ' />' +
+                '<span>Incluir en póster</span>' +
+              '</label>' +
               '<div class="cat-img-box">' + imgHtml + '</div>' +
               '<span class="badge badge-sky mb-2">' + esc(c.category) + '</span>' +
               '<h3 style="margin:4px 0; font-size:16px; font-weight:900; color:var(--navy);">' + esc(c.title) + '</h3>' +
@@ -2188,8 +2273,8 @@
             '</div>' +
             '<div>' +
               '<div class="grid-cols-2 mb-2">' +
-                '<button type="button" class="btn btn-navy btn-sm cat-png-916" data-id="' + esc(c.id) + '">Descargar PNG 9:16</button>' +
-                '<button type="button" class="btn btn-sky btn-sm cat-png-11" data-id="' + esc(c.id) + '">Descargar PNG 1:1</button>' +
+                '<button type="button" class="btn btn-navy btn-sm cat-png-916" data-id="' + esc(c.id) + '">Tarjeta 9:16</button>' +
+                '<button type="button" class="btn btn-sky btn-sm cat-png-11" data-id="' + esc(c.id) + '">Tarjeta 1:1</button>' +
               '</div>' +
               '<div class="grid-cols-2">' +
                 '<button type="button" class="btn btn-outline btn-sm cat-edit" data-id="' + esc(c.id) + '">Editar</button>' +
@@ -2200,6 +2285,7 @@
         }).join('');
       }
 
+      // Helpers de dibujo en Canvas
       function drawRoundedRect(ctx, x, y, w, h, r) {
         ctx.beginPath();
         ctx.moveTo(x + r, y);
@@ -2232,6 +2318,39 @@
         return y + lineHeight;
       }
 
+      function loadImageSafe(src) {
+        return new Promise(function (resolve) {
+          if (!src) { resolve(null); return; }
+          const img = new Image();
+          img.onload = function () { resolve(img); };
+          img.onerror = function () { resolve(null); };
+          img.src = src;
+        });
+      }
+
+      function drawCoverImage(ctx, img, x, y, w, h, radius) {
+        ctx.save();
+        drawRoundedRect(ctx, x, y, w, h, radius);
+        ctx.clip();
+        if (img) {
+          const scale = Math.max(w / img.width, h / img.height);
+          const dw = img.width * scale;
+          const dh = img.height * scale;
+          ctx.drawImage(img, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+        } else {
+          ctx.fillStyle = '#0D1B33';
+          ctx.fillRect(x, y, w, h);
+          ctx.fillStyle = '#7BB5E6';
+          ctx.font = '800 22px -apple-system, BlinkMacSystemFont, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText("CRAFTSMAN'S", x + w / 2, y + h / 2 - 6);
+          ctx.fillText("ODYSSEY", x + w / 2, y + h / 2 + 22);
+          ctx.textAlign = 'left';
+        }
+        ctx.restore();
+      }
+
+      // Exportación Individual (9:16 o 1:1) con Teléfono + Modal iPhone
       function exportCatalogPNG(itemId, ratio) {
         const item = state.catalogo.find(function (c) { return c.id === itemId; });
         if (!item) return;
@@ -2243,98 +2362,199 @@
         canvas.height = h;
         const ctx = canvas.getContext('2d');
 
-        ctx.fillStyle = '#132645';
-        ctx.fillRect(0, 0, w, h);
-        ctx.fillStyle = '#7BB5E6';
-        ctx.fillRect(0, 0, w, 16);
+        Promise.all([
+          loadImageSafe(state.settings.logoDataUrl),
+          loadImageSafe(item.photo)
+        ]).then(function (imgs) {
+          const logoImg = imgs[0];
+          const photoImg = imgs[1];
 
-        const imgY = 175;
-        const imgH = ratio === '9:16' ? 960 : 470;
-        const imgW = w - 128;
+          ctx.fillStyle = '#132645';
+          ctx.fillRect(0, 0, w, h);
+          ctx.fillStyle = '#7BB5E6';
+          ctx.fillRect(0, 0, w, 16);
 
-        function finalizeCanvas() {
+          const textX = logoImg ? 172 : 64;
+          if (logoImg) drawCoverImage(ctx, logoImg, 64, 52, 88, 88, 18);
+
           ctx.fillStyle = '#FFFFFF';
           ctx.font = '900 40px -apple-system, BlinkMacSystemFont, sans-serif';
-          const textX = state.settings.logoDataUrl ? 170 : 64;
           ctx.fillText("CRAFTSMAN'S ODYSSEY", textX, 94);
           ctx.fillStyle = '#7BB5E6';
           ctx.font = '700 24px -apple-system, BlinkMacSystemFont, sans-serif';
-          ctx.fillText(item.category.toUpperCase() + ' • PLAYA DEL CARMEN', textX, 132);
+          ctx.fillText(item.category.toUpperCase(), textX, 132);
 
-          const boxY = imgY + imgH + 34;
-          const boxH = h - boxY - 60;
+          const imgY = 172;
+          const imgH = ratio === '9:16' ? 920 : 450;
+          const imgW = w - 128;
+          drawCoverImage(ctx, photoImg, 64, imgY, imgW, imgH, 28);
+
+          const boxY = imgY + imgH + 30;
+          const footerH = 88;
+          const boxH = h - boxY - footerH - 28;
           ctx.fillStyle = '#FFFFFF';
-          drawRoundedRect(ctx, 64, boxY, imgW, boxH, 30);
+          drawRoundedRect(ctx, 64, boxY, imgW, boxH, 28);
           ctx.fill();
 
           ctx.fillStyle = '#132645';
           ctx.font = '900 42px -apple-system, BlinkMacSystemFont, sans-serif';
-          const nextY = wrapCanvasText(ctx, item.title, 100, boxY + 72, imgW - 72, 50, 2);
+          const nextY = wrapCanvasText(ctx, item.title, 100, boxY + 68, imgW - 72, 48, 2);
 
           ctx.fillStyle = '#E5322D';
           ctx.font = '900 46px -apple-system, BlinkMacSystemFont, sans-serif';
-          ctx.fillText(item.price, 100, nextY + 26);
+          ctx.fillText(item.price, 100, nextY + 22);
 
           ctx.fillStyle = '#5A6B82';
-          ctx.font = '600 27px -apple-system, BlinkMacSystemFont, sans-serif';
-          wrapCanvasText(ctx, item.desc, 100, nextY + 80, imgW - 72, 36, ratio === '9:16' ? 8 : 3);
+          ctx.font = '600 26px -apple-system, BlinkMacSystemFont, sans-serif';
+          wrapCanvasText(ctx, item.desc, 100, nextY + 74, imgW - 72, 34, ratio === '9:16' ? 8 : 3);
 
-          ctx.fillStyle = '#132645';
-          ctx.font = '800 22px -apple-system, BlinkMacSystemFont, sans-serif';
-          ctx.fillText('Pedidos por WhatsApp • Se aparta con 50% de anticipo', 100, boxY + boxH - 34);
-
-          const link = document.createElement('a');
-          link.download = 'craftsmans-' + item.id + '-' + ratio.replace(':', 'x') + '.png';
-          link.href = canvas.toDataURL('image/png');
-          link.click();
-          showToast('PNG ' + ratio + ' descargado');
-        }
-
-        function drawLogoThenFinish() {
-          if (state.settings.logoDataUrl) {
-            const lImg = new Image();
-            lImg.onload = function () {
-              ctx.save();
-              drawRoundedRect(ctx, 64, 54, 88, 88, 18);
-              ctx.clip();
-              ctx.drawImage(lImg, 64, 54, 88, 88);
-              ctx.restore();
-              finalizeCanvas();
-            };
-            lImg.onerror = finalizeCanvas;
-            lImg.src = state.settings.logoDataUrl;
-          } else {
-            finalizeCanvas();
-          }
-        }
-
-        ctx.fillStyle = '#0D1B33';
-        drawRoundedRect(ctx, 64, imgY, imgW, imgH, 30);
-        ctx.fill();
-
-        if (item.photo) {
-          const pImg = new Image();
-          pImg.onload = function () {
-            ctx.save();
-            drawRoundedRect(ctx, 64, imgY, imgW, imgH, 30);
-            ctx.clip();
-            const scale = Math.max(imgW / pImg.width, imgH / pImg.height);
-            const dw = pImg.width * scale;
-            const dh = pImg.height * scale;
-            ctx.drawImage(pImg, 64 + (imgW - dw) / 2, imgY + (imgH - dh) / 2, dw, dh);
-            ctx.restore();
-            drawLogoThenFinish();
-          };
-          pImg.onerror = drawLogoThenFinish;
-          pImg.src = item.photo;
-        } else {
+          // Footer con teléfono
+          ctx.fillStyle = '#0D1B33';
+          ctx.fillRect(0, h - footerH, w, footerH);
           ctx.fillStyle = '#7BB5E6';
-          ctx.font = '800 34px -apple-system, BlinkMacSystemFont, sans-serif';
+          ctx.fillRect(0, h - footerH, w, 4);
+
+          const phone = (state.settings.phone || '').trim();
+          const footerText = phone
+            ? 'Pedidos y cotizaciones: ' + phone + '  •  Craftsman\'s Odyssey'
+            : 'Pedidos por WhatsApp • Se aparta con 50% de anticipo';
+          ctx.fillStyle = '#FFFFFF';
+          ctx.font = '800 26px -apple-system, BlinkMacSystemFont, sans-serif';
           ctx.textAlign = 'center';
-          ctx.fillText("CRAFTSMAN'S ODYSSEY", w / 2, imgY + imgH / 2);
+          ctx.fillText(footerText, w / 2, h - 34);
           ctx.textAlign = 'left';
-          drawLogoThenFinish();
+
+          const dataUrl = canvas.toDataURL('image/png');
+          openPngModal(dataUrl, 'craftsmans-' + item.id + '-' + ratio.replace(':', 'x') + '.png', 'Tarjeta ' + ratio + ' lista');
+        });
+      }
+
+      // NUEVO: Exportación Póster Multi-Producto en 1 sola imagen (9:16 o 1:1)
+      function exportMultiPosterPNG() {
+        const items = state.catalogo.filter(function (c) {
+          return selectedPosterIds.indexOf(c.id) !== -1;
+        });
+        if (!items.length) {
+          showToast('Selecciona al menos 1 producto para el póster', true);
+          return;
         }
+
+        const ratio = document.getElementById('poster-ratio').value || '9:16';
+        const posterTitle = (document.getElementById('poster-title').value || 'CATÁLOGO DE PRODUCTOS').trim().toUpperCase();
+        const w = 1080;
+        const h = ratio === '9:16' ? 1920 : 1080;
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+
+        const count = items.length;
+        let cols = 2;
+        if (count === 1) cols = 1;
+        else if (count <= 4) cols = 2;
+        else if (count <= 6) cols = ratio === '9:16' ? 2 : 3;
+        else cols = 3;
+        const rows = Math.ceil(count / cols);
+
+        const imgPromises = [loadImageSafe(state.settings.logoDataUrl)].concat(
+          items.map(function (it) { return loadImageSafe(it.photo); })
+        );
+
+        Promise.all(imgPromises).then(function (loaded) {
+          const logoImg = loaded[0];
+          const prodImgs = loaded.slice(1);
+
+          // Fondo azul marino + acentos geométricos (sin amarillo)
+          ctx.fillStyle = '#132645';
+          ctx.fillRect(0, 0, w, h);
+          ctx.fillStyle = '#7BB5E6';
+          ctx.fillRect(0, 0, w, 16);
+          ctx.fillStyle = '#E5322D';
+          ctx.fillRect(0, 16, 260, 8);
+
+          // Cabecera
+          const headerH = ratio === '9:16' ? 190 : 148;
+          const textX = logoImg ? 168 : 54;
+          if (logoImg) drawCoverImage(ctx, logoImg, 54, 42, 92, 92, 18);
+
+          ctx.fillStyle = '#FFFFFF';
+          ctx.font = '900 40px -apple-system, BlinkMacSystemFont, sans-serif';
+          ctx.fillText(posterTitle, textX, 86);
+          ctx.fillStyle = '#7BB5E6';
+          ctx.font = '800 24px -apple-system, BlinkMacSystemFont, sans-serif';
+          ctx.fillText("CRAFTSMAN'S ODYSSEY", textX, 122);
+
+          // Cuadrícula adaptable
+          const padX = 48;
+          const gap = 22;
+          const footerH = 92;
+          const gridTop = headerH + 10;
+          const gridH = h - gridTop - footerH - 28;
+          const gridW = w - padX * 2;
+          const cellW = (gridW - gap * (cols - 1)) / cols;
+          const cellH = (gridH - gap * (rows - 1)) / rows;
+
+          items.forEach(function (it, idx) {
+            const col = idx % cols;
+            const row = Math.floor(idx / cols);
+            const cx = padX + col * (cellW + gap);
+            const cy = gridTop + row * (cellH + gap);
+
+            // Tarjeta blanca
+            ctx.fillStyle = '#FFFFFF';
+            drawRoundedRect(ctx, cx, cy, cellW, cellH, 22);
+            ctx.fill();
+
+            const innerPad = 14;
+            const infoH = rows >= 4 ? 92 : 112;
+            const photoH = Math.max(80, cellH - infoH - innerPad * 2);
+            drawCoverImage(ctx, prodImgs[idx], cx + innerPad, cy + innerPad, cellW - innerPad * 2, photoH, 16);
+
+            // Nombre resumido del producto
+            const titleY = cy + innerPad + photoH + (rows >= 4 ? 28 : 34);
+            ctx.fillStyle = '#132645';
+            const titleFontSize = cols === 3 ? 22 : 26;
+            ctx.font = '900 ' + titleFontSize + 'px -apple-system, BlinkMacSystemFont, sans-serif';
+            wrapCanvasText(ctx, it.title, cx + innerPad + 4, titleY, cellW - innerPad * 2 - 8, titleFontSize + 4, 1);
+
+            // Píldora roja con el precio
+            const pillH = rows >= 4 ? 38 : 44;
+            const pillY = cy + cellH - pillH - 14;
+            ctx.fillStyle = '#E5322D';
+            drawRoundedRect(ctx, cx + innerPad, pillY, cellW - innerPad * 2, pillH, 12);
+            ctx.fill();
+
+            ctx.fillStyle = '#FFFFFF';
+            const priceFontSize = cols === 3 ? 21 : 25;
+            ctx.font = '900 ' + priceFontSize + 'px -apple-system, BlinkMacSystemFont, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(it.price, cx + cellW / 2, pillY + pillH / 2 + priceFontSize / 3);
+            ctx.textAlign = 'left';
+          });
+
+          // Pie de página con número telefónico
+          ctx.fillStyle = '#0D1B33';
+          ctx.fillRect(0, h - footerH, w, footerH);
+          ctx.fillStyle = '#7BB5E6';
+          ctx.fillRect(0, h - footerH, w, 4);
+
+          const phone = (state.settings.phone || '').trim();
+          const footerLine = phone
+            ? 'Pedidos y cotizaciones: ' + phone + '  •  Craftsman\'s Odyssey'
+            : 'Craftsman\'s Odyssey  •  Pedidos por WhatsApp';
+          ctx.fillStyle = '#FFFFFF';
+          ctx.font = '800 26px -apple-system, BlinkMacSystemFont, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(footerLine, w / 2, h - 36);
+          ctx.textAlign = 'left';
+
+          const dataUrl = canvas.toDataURL('image/png');
+          openPngModal(
+            dataUrl,
+            'craftsmans-poster-' + ratio.replace(':', 'x') + '.png',
+            'Póster Multi-Producto (' + count + ' productos)'
+          );
+        });
       }
 
       function exportCatalogPDF() {
@@ -2344,11 +2564,13 @@
         const logoHtml = state.settings.logoDataUrl
           ? '<img src="' + state.settings.logoDataUrl + '" style="width:52px;height:52px;border-radius:10px;object-fit:cover;" />'
           : '';
+        const phone = (state.settings.phone || '').trim();
+        const phoneHtml = phone ? ' • Pedidos y cotizaciones: ' + esc(phone) : '';
         document.getElementById('print-catalog-area').innerHTML =
           '<div style="display:flex;align-items:center;gap:14px;border-bottom:3px solid #132645;padding-bottom:12px;margin-bottom:18px;">' +
             logoHtml +
             '<div><h1 style="margin:0;font-size:22px;color:#132645;">CRAFTSMAN\'S ODYSSEY — CATÁLOGO</h1>' +
-            '<p style="margin:2px 0 0 0;font-size:12px;color:#5A6B82;">Playa del Carmen • ' + esc(catFilter) + '</p></div>' +
+            '<p style="margin:2px 0 0 0;font-size:12px;color:#5A6B82;">' + esc(catFilter) + phoneHtml + '</p></div>' +
           '</div>' +
           '<div class="print-grid">' +
             items.map(function (c) {
@@ -2368,8 +2590,17 @@
       // =========================================================================
       // 11. PESTAÑA 6: MAQUINARIA Y AJUSTES
       // =========================================================================
+      function updatePhonePreview() {
+        const phone = (state.settings.phone || '').trim();
+        document.getElementById('set-phone-preview').textContent = phone
+          ? '📲 Pedidos y confirmación: ' + phone
+          : 'Sin número configurado (opcional)';
+      }
+
       function renderSettings() {
         renderLogos();
+        document.getElementById('set-phone').value = state.settings.phone || '';
+        updatePhonePreview();
         document.getElementById('set-hourly').value = state.settings.hourlyRate;
         document.getElementById('set-cfe').value = state.settings.cfeRate;
         document.getElementById('set-margin').value = state.settings.defaultMargin;
@@ -2450,7 +2681,7 @@
             const h = state.historial.find(function (x) { return x.id === hPay50.getAttribute('data-id'); });
             if (h) {
               h.paidAmount = Math.round((Number(h.totalSale) || 0) * 0.5 * 100) / 100;
-              if (h.status === 'Cotizado') h.status = 'Anticipo 50%';
+              if (h.status === 'Cotización') h.status = 'Confirmado (50%)';
               saveState();
               renderHistorial();
               showToast('Anticipo 50% registrado');
@@ -2463,7 +2694,7 @@
             const h = state.historial.find(function (x) { return x.id === hPay100.getAttribute('data-id'); });
             if (h) {
               h.paidAmount = Number(h.totalSale) || 0;
-              if (h.status === 'Cotizado') h.status = 'Anticipo 50%';
+              if (h.status === 'Cotización') h.status = 'Confirmado (50%)';
               saveState();
               renderHistorial();
               showToast('Pedido liquidado al 100%');
@@ -2474,7 +2705,17 @@
           const hCopy = e.target.closest('.hist-copy');
           if (hCopy) {
             const h = state.historial.find(function (x) { return x.id === hCopy.getAttribute('data-id'); });
-            if (h && h.waText) copyToClipboard(h.waText);
+            if (h) {
+              const sale = Number(h.totalSale) || 0;
+              const deposit = Math.round(sale * 0.5 * 100) / 100;
+              const text = buildWhatsAppText(
+                h.client,
+                h.items || [],
+                { sale: sale, deposit: deposit, remaining: Math.round((sale - deposit) * 100) / 100 },
+                h.deliveryDate
+              );
+              copyToClipboard(text);
+            }
             return;
           }
 
@@ -2558,6 +2799,12 @@
               showToast('Producto eliminado');
             });
           }
+        });
+
+        // Acceso rápido a configurar teléfono
+        document.getElementById('btn-go-phone').addEventListener('click', function () {
+          switchTab('ajustes');
+          setTimeout(function () { document.getElementById('set-phone').focus(); }, 150);
         });
 
         // Cotizador inputs
@@ -2673,7 +2920,7 @@
 
           const totalSale = activeLines.reduce(function (a, l) { return a + l.subtotal; }, 0);
           const totalCost = activeLines.reduce(function (a, l) { return a + l.totalCost; }, 0);
-          const st = quote.initialStatus || 'Cotizado';
+          const st = quote.initialStatus || 'Cotización';
           let paidAmount = 0;
           if (st === 'Entregado') paidAmount = totalSale;
           else if (CONFIRMED_STATUSES.indexOf(st) !== -1) paidAmount = Math.round(totalSale * 0.5 * 100) / 100;
@@ -2698,7 +2945,7 @@
           showToast('Pedido guardado en Historial');
         });
 
-        // Historial cambios
+        // Historial
         document.getElementById('hist-sort').addEventListener('change', function (e) {
           histSort = e.target.value;
           renderHistorial();
@@ -2776,7 +3023,48 @@
           showToast('Insumo guardado');
         });
 
-        // Catálogo
+        // Catálogo y Póster Multi-Producto
+        document.getElementById('cat-grid').addEventListener('change', function (e) {
+          if (e.target.classList.contains('poster-check')) {
+            const id = e.target.getAttribute('data-id');
+            if (e.target.checked) {
+              if (selectedPosterIds.indexOf(id) === -1) selectedPosterIds.push(id);
+            } else {
+              selectedPosterIds = selectedPosterIds.filter(function (x) { return x !== id; });
+            }
+            renderCatalog();
+          }
+        });
+
+        document.getElementById('btn-poster-all').addEventListener('click', function () {
+          const visible = catFilter === 'Todos'
+            ? state.catalogo
+            : state.catalogo.filter(function (c) { return c.category === catFilter; });
+          selectedPosterIds = visible.map(function (c) { return c.id; });
+          renderCatalog();
+        });
+
+        document.getElementById('btn-poster-none').addEventListener('click', function () {
+          selectedPosterIds = [];
+          renderCatalog();
+        });
+
+        document.getElementById('btn-export-poster').addEventListener('click', exportMultiPosterPNG);
+
+        document.getElementById('btn-pull-recipe-price').addEventListener('click', function () {
+          const rId = document.getElementById('cat-recipe-pull').value;
+          const r = state.recetas.find(function (x) { return x.id === rId; });
+          if (!r) return;
+          const b = calcRecipeUnitCost(r);
+          const sug = Math.round(b.totalUnitCost * (1 + (Number(r.margin) || 50) / 100));
+          if (!document.getElementById('cat-title').value.trim()) {
+            document.getElementById('cat-title').value = r.name;
+          }
+          document.getElementById('cat-category').value = r.category;
+          document.getElementById('cat-price').value = 'Desde $' + sug + ' MXN';
+          showToast('Precio jalado desde receta');
+        });
+
         document.getElementById('btn-new-cat-item').addEventListener('click', function () {
           document.getElementById('cat-edit-id').value = '';
           document.getElementById('cat-title').value = '';
@@ -2814,7 +3102,9 @@
               item.title = title; item.category = category; item.price = price; item.desc = desc; item.photo = catTempPhoto;
             }
           } else {
-            state.catalogo.unshift({ id: 'c_' + Date.now(), title: title, category: category, price: price, desc: desc, photo: catTempPhoto });
+            const newId = 'c_' + Date.now();
+            state.catalogo.unshift({ id: newId, title: title, category: category, price: price, desc: desc, photo: catTempPhoto });
+            selectedPosterIds.push(newId);
           }
           saveState();
           document.getElementById('cat-form-card').classList.add('hidden');
@@ -2824,7 +3114,16 @@
 
         document.getElementById('btn-export-pdf').addEventListener('click', exportCatalogPDF);
 
-        // Ajustes y Maquinaria
+        // Ajustes: Teléfono
+        document.getElementById('btn-save-phone').addEventListener('click', function () {
+          state.settings.phone = document.getElementById('set-phone').value.trim();
+          saveState();
+          updatePhonePreview();
+          quote.waManual = false;
+          updateCotizador();
+          showToast('Teléfono guardado');
+        });
+
         ['set-hourly', 'set-cfe', 'set-margin'].forEach(function (id) {
           document.getElementById(id).addEventListener('change', function () {
             state.settings.hourlyRate = Math.max(1, Number(document.getElementById('set-hourly').value) || 70);
@@ -2901,12 +3200,13 @@
         });
 
         document.getElementById('btn-factory-reset').addEventListener('click', function () {
-          openConfirm('Restaurar Valores de Fábrica', 'Se reiniciarán insumos, recetas, maquinaria y catálogo a sus valores iniciales. ¿Continuar?', function () {
+          openConfirm('Restaurar de Fábrica', 'Se reiniciarán insumos, recetas, maquinaria y catálogo a sus valores iniciales. ¿Continuar?', function () {
             state = getDefaultState();
             saveState();
             quote.orderItems = [];
             quote.catFilter = 'Todos';
             quote.recipeId = state.recetas[0].id;
+            selectedPosterIds = state.catalogo.slice(0, 4).map(function (c) { return c.id; });
             initUI();
             showToast('Valores de fábrica restaurados');
           });
@@ -2918,6 +3218,8 @@
           closeConfirm();
           if (typeof cb === 'function') cb();
         });
+
+        document.getElementById('btn-close-png-modal').addEventListener('click', closePngModal);
       }
 
       // =========================================================================
