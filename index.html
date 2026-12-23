@@ -1654,16 +1654,18 @@
         const client = quote.clientName.trim() || 'amigo(a)';
         const listStr = lines.map(function (l) {
           const exTxt = l.extraLabels.length ? ' (' + l.extraLabels.join(', ') + ')' : '';
-          return '• ' + l.qty + ' × *' + l.name + '*' + exTxt + ' — ' + mxn(l.saleTotal) + ' MXN';
+          return '• ' + l.qty + ' × ' + l.name + exTxt + ' — ' + mxn(l.saleUnit) + ' c/u (' + mxn(l.saleTotal) + ')';
         }).join('\n');
 
         return '¡Hola, ' + client + '! ✨\n' +
           'Gracias por escribir a *Craftsman\'s Odyssey*. Aquí tienes tu cotización:\n\n' +
           '📌 *Detalle del pedido:*\n' + listStr + '\n\n' +
           '💰 *Total:* ' + mxn(totals.sale) + ' MXN\n' +
-          '💳 *Anticipo (50%):* ' + mxn(totals.deposit) + ' MXN para apartar fecha.\n' +
+          '💳 *Anticipo (50%):* ' + mxn(totals.deposit) + ' MXN\n' +
           '📦 *Restante al entregar (50%):* ' + mxn(totals.remaining) + ' MXN\n\n' +
-          '_Cotización válida por 7 días._ ¿Te gustaría agendar tu pedido? 🙌';
+          '⏳ *Tiempo de elaboración:* 2 a 4 días hábiles.\n' +
+          '📌 *Nota:* Tu pedido se agenda y pasa a producción al recibir el 50% de anticipo. Cotización válida por 7 días.\n\n' +
+          '¿Te gustaría confirmar tu pedido? 🙌';
       }
 
       // =========================================================================
@@ -1860,7 +1862,8 @@
             return '<option value="' + esc(st) + '"' + (h.status === st ? ' selected' : '') + '>' + esc(st) + '</option>';
           }).join('');
           const itemsDesc = (h.items || []).map(function (it) {
-            return it.qty + '× ' + it.name;
+            const unitTxt = it.saleUnit != null ? ' (' + mxn(it.saleUnit) + ' c/u)' : '';
+            return it.qty + '× ' + it.name + unitTxt;
           }).join(', ');
 
           return '<div class="list-item">' +
@@ -2463,7 +2466,7 @@
             client: quote.clientName.trim() || 'Cliente sin nombre',
             status: 'Cotizado',
             items: activeLines.map(function (l) {
-              return { name: l.name, category: l.category, qty: l.qty, saleTotal: l.saleTotal };
+              return { name: l.name, category: l.category, qty: l.qty, saleUnit: l.saleUnit, saleTotal: l.saleTotal };
             }),
             totalSale: totals.sale,
             totalMatMach: totals.matMach,
