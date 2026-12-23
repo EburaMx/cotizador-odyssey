@@ -220,41 +220,63 @@
         </div>
         <div class="hidden sm:flex items-center gap-2 text-xs font-bold text-white bg-[#0D1B33] border border-[#7BB5E6]/40 px-3 py-1.5 rounded-xl shrink-0">
           <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-          <span>v4 • Guardado local</span>
+          <span>v5 • Guardado local</span>
         </div>
       </div>
-
-      <!-- Barra de 6 Pestañas para Escritorio -->
-      <nav class="hidden md:flex max-w-6xl mx-auto px-4 sm:px-6 items-center gap-1 border-t border-[#1E3A63]" aria-label="Navegación escritorio">
-        <button type="button" data-tab="cotizador" class="desktop-tab-btn px-4 py-3 text-sm font-bold rounded-t-lg">1. Cotizador</button>
-        <button type="button" data-tab="historial" class="desktop-tab-btn px-4 py-3 text-sm font-bold rounded-t-lg">2. Historial</button>
-        <button type="button" data-tab="rendimientos" class="desktop-tab-btn px-4 py-3 text-sm font-bold rounded-t-lg">3. Rendimientos</button>
-        <button type="button" data-tab="recetas" class="desktop-tab-btn px-4 py-3 text-sm font-bold rounded-t-lg">4. Recetas e Insumos</button>
-        <button type="button" data-tab="catalogo" class="desktop-tab-btn px-4 py-3 text-sm font-bold rounded-t-lg">5. Catálogo</button>
-        <button type="button" data-tab="ajustes" class="desktop-tab-btn px-4 py-3 text-sm font-bold rounded-t-lg">6. Maquinaria y Ajustes</button>
-      </nav>
-    </header>
-
-    <!-- Contenido Principal -->
-    <main id="app-main" class="max-w-6xl mx-auto px-3 sm:px-6 py-4 sm:py-6">
-
-      <!-- =================================================================== -->
-      <!-- PESTAÑA 1: COTIZADOR (MULTI-PRODUCTO)                               -->
-      <!-- =================================================================== -->
-      <section id="tab-cotizador" class="tab-panel space-y-5">
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-
-          <!-- Columna Izquierda: Datos + Constructor de Producto + Carrito -->
-          <div class="lg:col-span-7 space-y-4">
-
-            <!-- Datos del Pedido -->
-            <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs space-y-3.5">
-              <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
-                <h2 class="text-sm sm:text-base font-extrabold text-[#132645]">Datos del pedido</h2>
-                <span id="q-mode-badge" class="text-[11px] font-extrabold text-[#132645] bg-[#7BB5E6]/25 border border-[#7BB5E6] px-2.5 py-0.5 rounded-full">
-                  Modo rápido (1 producto)
-                </span>
+              <!-- Descuento y Precio de Venta Final por Pieza -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end pt-1">
+                <div>
+                  <div class="flex items-center justify-between mb-1">
+                    <label for="q-discount" class="text-xs font-bold uppercase tracking-wider text-slate-500">Descuento (%)</label>
+                    <span class="text-[11px] text-slate-400 font-bold">Auto: 12/25/50 pzas</span>
+                  </div>
+                  <div class="relative flex items-center">
+                    <input id="q-discount" type="number" min="0" max="50" step="any" value="0" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-[#F4F7FA] focus:bg-white focus:border-[#7BB5E6] outline-none text-sm font-extrabold text-[#132645]" />
+                    <span class="absolute right-3.5 text-xs font-bold text-slate-400">%</span>
+                  </div>
+                </div>
+                <div class="p-2.5 rounded-xl bg-[#F4F7FA] border border-slate-200 flex items-center justify-between text-xs">
+                  <div>
+                    <p class="text-[10px] font-bold uppercase text-slate-400">Costo real c/u</p>
+                    <p id="q-unit-cost" class="font-extrabold text-[#132645]">$0.00</p>
+                  </div>
+                  <div class="text-right">
+                    <p class="text-[10px] font-bold uppercase text-slate-400">Sugerido c/u</p>
+                    <p id="q-unit-sug" class="font-extrabold text-[#1E3A63]">$0.00</p>
+                  </div>
+                </div>
               </div>
+
+              <!-- Caja prominente: Precio de venta final editable por producto -->
+              <div class="p-3.5 rounded-xl bg-[#132645]/5 border-2 border-[#7BB5E6] space-y-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <label for="q-unit-sale-price" class="text-xs font-extrabold uppercase tracking-wider text-[#132645]">
+                    Precio de venta final (MXN / pza)
+                  </label>
+                  <button id="btn-use-sug-unit" type="button" class="hidden text-[11px] font-extrabold text-white bg-[#132645] hover:bg-[#1E3A63] px-2.5 py-1 rounded-lg transition">
+                    Usar sugerido
+                  </button>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center">
+                  <div class="sm:col-span-6 relative flex items-center">
+                    <span class="absolute left-3 text-base font-black text-[#E5322D]">$</span>
+                    <input id="q-unit-sale-price" type="number" min="0" step="any" placeholder="0.00" class="w-full pl-7 pr-12 py-2.5 rounded-xl border border-[#7BB5E6] bg-white focus:border-[#132645] outline-none text-lg font-black text-[#132645]" />
+                    <span class="absolute right-3 text-[11px] font-bold text-slate-400">/ pza</span>
+                  </div>
+                  <div class="sm:col-span-6 flex items-center justify-between sm:justify-end gap-3">
+                    <div class="text-left sm:text-right">
+                      <p class="text-[10px] font-bold uppercase text-slate-500">Subtotal producto</p>
+                      <p id="q-unit-subtotal" class="text-base font-black text-[#132645]">$0.00</p>
+                    </div>
+                    <span id="q-unit-margin-badge" class="text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-[#7BB5E6]/25 text-[#132645] shrink-0">0%</span>
+                  </div>
+                </div>
+              </div>
+
+              <button id="btn-add-to-cart" type="button" class="w-full py-3 px-4 rounded-xl bg-[#132645] hover:bg-[#1E3A63] text-white font-extrabold text-sm shadow-xs transition active:scale-[0.98]">
+                + Agregar producto al pedido
+              </button>
+            </div>
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label for="q-client" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Cliente o referencia</label>
@@ -432,7 +454,7 @@
             <!-- Precio Público Editable -->
             <div class="p-4 rounded-xl bg-[#132645] text-white space-y-2 shadow-sm">
               <div class="flex items-center justify-between gap-2">
-                <label for="q-final-price" class="text-xs font-extrabold uppercase tracking-wider text-[#7BB5E6]">Precio Sugerido (Editable)</label>
+                <label for="q-final-price" class="text-xs font-extrabold uppercase tracking-wider text-[#7BB5E6]">Total de Venta Final (Editable)</label>
                 <button id="btn-restore-sug" type="button" class="hidden text-xs font-bold text-white underline">Restaurar</button>
               </div>
               <div class="relative flex items-center">
@@ -440,33 +462,9 @@
                 <input id="q-final-price" type="number" min="0" step="any" class="w-full pl-8 pr-14 py-2.5 rounded-xl border border-[#1E3A63] bg-white outline-none text-2xl font-black text-[#132645]" />
                 <span class="absolute right-3.5 text-xs font-bold text-slate-400">MXN</span>
               </div>
-              <p id="res-final-unit" class="text-xs text-[#7BB5E6] font-semibold"></p>
-            </div>
-
-            <!-- Alerta de Pérdida -->
-            <div id="res-loss-alert" class="hidden p-3 rounded-xl bg-[#E5322D]/10 border border-[#E5322D] text-[#C92622] text-xs font-bold">
-              Atención: El precio final está por debajo de tu costo total de producción.
-            </div>
-
-            <!-- Utilidad Neta -->
-            <div class="rounded-xl border border-slate-200 p-3.5 space-y-2 bg-white">
-              <div class="flex items-center justify-between">
-                <span class="text-xs font-bold uppercase text-slate-500">Utilidad estimada</span>
-                <span id="res-real-margin" class="text-xs font-extrabold px-2 py-0.5 rounded-full bg-[#7BB5E6]/25 text-[#132645]">0%</span>
-              </div>
-              <div class="grid grid-cols-2 gap-2 text-xs">
-                <div class="p-2.5 rounded-lg bg-[#F4F7FA]">
-                  <p class="text-slate-500">Tu mano de obra</p>
-                  <p id="res-sum-labor" class="text-sm font-extrabold text-[#132645] mt-0.5">$0.00</p>
-                </div>
-                <div class="p-2.5 rounded-lg bg-[#F4F7FA]">
-                  <p class="text-slate-500">Utilidad neta taller</p>
-                  <p id="res-sum-profit" class="text-sm font-extrabold text-[#132645] mt-0.5">$0.00</p>
-                </div>
-              </div>
-              <div class="p-2.5 rounded-lg bg-emerald-50 border border-emerald-200 flex items-center justify-between">
-                <span class="text-xs font-bold text-emerald-800">Total para ti (Sueldo + Taller)</span>
-                <span id="res-sum-total" class="text-base font-black text-emerald-700">$0.00</span>
+              <div class="flex flex-wrap items-center justify-between gap-1 pt-0.5">
+                <p id="res-final-unit" class="text-xs text-[#7BB5E6] font-semibold"></p>
+                <p id="res-deposit-50" class="text-xs font-extrabold text-white bg-[#0D1B33] px-2.5 py-1 rounded-lg border border-[#7BB5E6]/40">Anticipo 50%: $0.00</p>
               </div>
             </div>
 
@@ -798,290 +796,25 @@
     // =========================================================================
     // 1. CONSTANTES Y CATEGORÍAS EXACTAS UNIFICADAS
     // =========================================================================
-    const STORAGE_KEY = 'craftsmans_odyssey_v4';
-
-    // Nombres de categorías EXACTOS usados en Cotizador, Recetas, Insumos y Catálogo
-    const EXACT_CATEGORIES = [
-      'Sublimación',
-      'Ramos de Limpiapipas',
-      'Papelería Creativa'
-    ];
-
-    const ORDER_STATUSES = ['Cotizado', 'Anticipo 50%', 'Entregado', 'Cancelado'];
-
-    // Emblema vectorial oficial (sin amarillo)
-    const DEFAULT_LOGO_SVG = `
-      <svg viewBox="0 0 120 120" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
-        <rect width="120" height="120" rx="20" fill="#132645"/>
-        <g stroke="#7BB5E6" stroke-width="3.5" fill="none" stroke-linecap="round">
-          <circle cx="22" cy="82" r="5"/>
-          <circle cx="32" cy="88" r="5"/>
-          <line x1="26" y1="78" x2="36" y2="62"/>
-          <line x1="30" y1="83" x2="21" y2="63"/>
-        </g>
-        <g transform="translate(86,64) rotate(35)">
-          <rect x="0" y="0" width="9" height="24" rx="2" fill="#E5322D" stroke="#FFFFFF" stroke-width="2"/>
-          <polygon points="0,24 9,24 4.5,32" fill="#FFFFFF"/>
-        </g>
-        <path d="M40 32 C44 18, 76 18, 80 34 C86 48, 86 78, 72 88 C62 94, 48 92, 40 84 C32 74, 34 46, 40 32 Z" fill="#E5322D" stroke="#FFFFFF" stroke-width="3.5"/>
-        <path d="M40 32 C42 20, 62 16, 76 26 C68 25, 56 26, 42 35 Z" fill="#0D1B33"/>
-        <path d="M44 43 C54 38, 68 38, 72 48 C72 58, 56 60, 44 54 Z" fill="#0D1B33"/>
-        <rect x="49" y="42" width="5" height="4" rx="1" fill="#FFFFFF"/>
-        <rect x="61" y="41" width="5" height="4" rx="1" fill="#FFFFFF"/>
-        <rect x="53" y="53" width="6" height="4" rx="1" fill="#FFFFFF"/>
-        <path d="M47 36 L52 34 L47 32" stroke="#0D1B33" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-      </svg>
-    `;
-
-    // =========================================================================
-    // 2. DATOS REALES PRECARGADOS (MERCADO LIBRE MXN)
-    // =========================================================================
-    const DEFAULT_STATE = {
-      brandLogo: null,
-      settings: {
-        hourlyRate: 70,
-        cfeRate: 3.50,
-        mermaPercent: 5,
-        defaultMargin: 45,
-      },
-      maquinas: [
-        { id: 'm_cricut', name: 'Cricut Maker 5', cost: 7649, lifeHours: 1500, watts: 45 },
-        { id: 'm_sub_htv', name: 'Sublimadora HTVRONT', cost: 2510, lifeHours: 1000, watts: 350 },
-        { id: 'm_plancha_12', name: 'Plancha HTVRONT 12x10"', cost: 1965, lifeHours: 1000, watts: 1200 },
-        { id: 'm_mini_plancha', name: 'Mini Plancha', cost: 394, lifeHours: 500, watts: 300 },
-        { id: 'm_epson', name: 'Epson EcoTank L1250', cost: 3500, lifeHours: 1000, watts: 12 },
-        { id: 'm_canon', name: 'Canon PIXMA G3170', cost: 3500, lifeHours: 1000, watts: 16 },
-      ],
-      insumos: [
-        // Sublimación
-        { id: 's_taza11', name: 'Taza blanca 11 oz (caja 24)', category: 'Sublimación', packagePrice: 634.32, packageQty: 24, unit: 'pza' },
-        { id: 's_termo20', name: 'Termo Skinny 20 oz (caja 24)', category: 'Sublimación', packagePrice: 2493.36, packageQty: 24, unit: 'pza' },
-        { id: 's_blister', name: 'Caja blíster 11 oz (100 pzas)', category: 'Sublimación', packagePrice: 283.00, packageQty: 100, unit: 'pza' },
-        { id: 's_rollo_sub', name: 'Rollo papel sublimación 21cm x 100m', category: 'Sublimación', packagePrice: 349.00, packageQty: 100, unit: 'm' },
-        { id: 's_cinta_ter', name: 'Cinta térmica (300 m)', category: 'Sublimación', packagePrice: 219.00, packageQty: 300, unit: 'm' },
-        { id: 's_tinta_taza', name: 'Tinta sublimación prorrateada (taza)', category: 'Sublimación', packagePrice: 1.50, packageQty: 1, unit: 'taza' },
-        { id: 's_tinta_termo', name: 'Tinta sublimación prorrateada (termo)', category: 'Sublimación', packagePrice: 2.50, packageQty: 1, unit: 'termo' },
+    const STORAGE_KEY = 'craftsmans_odyssey_v5';
+    const PREV_STORAGE_KEY = 'craftsmans_odyssey_v4';
+// ... existing code ... -->
         // Ramos de Limpiapipas
         { id: 's_limpia_surt', name: 'Limpiapipas surtidos (600 pzas)', category: 'Ramos de Limpiapipas', packagePrice: 246.00, packageQty: 600, unit: 'pza' },
         { id: 's_limpia_20col', name: 'Limpiapipas 20 colores (1,000 pzas)', category: 'Ramos de Limpiapipas', packagePrice: 270.00, packageQty: 1000, unit: 'pza' },
+        { id: 's_limpia_mate', name: 'Limpiapipas acabado mate (900 pzas)', category: 'Ramos de Limpiapipas', packagePrice: 342.00, packageQty: 900, unit: 'pza' },
         { id: 's_coreano', name: 'Papel coreano (120 hojas)', category: 'Ramos de Limpiapipas', packagePrice: 249.60, packageQty: 120, unit: 'hoja' },
-        { id: 's_kraft', name: 'Papel kraft (50 m)', category: 'Ramos de Limpiapipas', packagePrice: 201.50, packageQty: 50, unit: 'm' },
-        { id: 's_floratape', name: 'Cinta floratape (9 rollos)', category: 'Ramos de Limpiapipas', packagePrice: 99.00, packageQty: 9, unit: 'rollo' },
-        { id: 's_espuma', name: 'Espuma floral Floricel (24 bloques)', category: 'Ramos de Limpiapipas', packagePrice: 418.08, packageQty: 24, unit: 'bloque' },
-        { id: 's_led', name: 'Serie luz LED', category: 'Ramos de Limpiapipas', packagePrice: 25.00, packageQty: 1, unit: 'pza' },
-        // Papelería Creativa
-        { id: 's_foto_mate', name: 'Papel fotográfico mate 250g (100h)', category: 'Papelería Creativa', packagePrice: 279.00, packageQty: 100, unit: 'hoja' },
-        { id: 's_foto_adh', name: 'Papel fotográfico adhesivo glossy 135g (100h)', category: 'Papelería Creativa', packagePrice: 299.00, packageQty: 100, unit: 'hoja' },
-        { id: 's_vinil_imp', name: 'Vinilo adhesivo imprimible A4 (50h)', category: 'Papelería Creativa', packagePrice: 195.00, packageQty: 50, unit: 'hoja' },
-        { id: 's_vinil_corte', name: 'Vinil adhesivo corte 30x30 (18h)', category: 'Papelería Creativa', packagePrice: 202.32, packageQty: 18, unit: 'hoja' },
-        { id: 's_transfer', name: 'Papel transfer (30x30)', category: 'Papelería Creativa', packagePrice: 3.65, packageQty: 1, unit: 'hoja' },
-        { id: 's_tinta_canon', name: 'Tinta Canon prorrateada', category: 'Papelería Creativa', packagePrice: 1.80, packageQty: 1, unit: 'hoja' },
-      ],
-      recetas: [
-        // Sublimación (3)
-        {
-          id: 'r_taza11',
-          category: 'Sublimación',
-          name: 'Taza 11 oz Sublimada',
-          setupMin: 10,
-          unitMin: 4,
-          baseDesc: 'Taza de cerámica blanca brillante 11 oz sublimada',
-          items: [
-            { supplyId: 's_taza11', qty: 1 },
-            { supplyId: 's_rollo_sub', qty: 0.10 },
-            { supplyId: 's_cinta_ter', qty: 0.50 },
-            { supplyId: 's_tinta_taza', qty: 1 },
-          ],
-          machines: [
-            { machineId: 'm_epson', minutes: 2 },
-            { machineId: 'm_sub_htv', minutes: 4 },
-          ],
-        },
-        {
-          id: 'r_taza11_blister',
-          category: 'Sublimación',
-          name: 'Taza 11 oz + Caja Blíster',
-          setupMin: 10,
-          unitMin: 5,
-          baseDesc: 'Taza de cerámica blanca 11 oz sublimada con caja blíster individual',
-          items: [
-            { supplyId: 's_taza11', qty: 1 },
-            { supplyId: 's_blister', qty: 1 },
-            { supplyId: 's_rollo_sub', qty: 0.10 },
-            { supplyId: 's_cinta_ter', qty: 0.50 },
-            { supplyId: 's_tinta_taza', qty: 1 },
-          ],
-          machines: [
-            { machineId: 'm_epson', minutes: 2 },
-            { machineId: 'm_sub_htv', minutes: 4 },
-          ],
-        },
-        {
-          id: 'r_termo20',
-          category: 'Sublimación',
-          name: 'Termo Skinny 20 oz Sublimado',
-          setupMin: 10,
-          unitMin: 6,
-          baseDesc: 'Termo Skinny 20 oz acero inoxidable con tapa, popotes y caja',
-          items: [
-            { supplyId: 's_termo20', qty: 1 },
-            { supplyId: 's_rollo_sub', qty: 0.22 },
-            { supplyId: 's_cinta_ter', qty: 0.80 },
-            { supplyId: 's_tinta_termo', qty: 1 },
-          ],
-          machines: [
-            { machineId: 'm_epson', minutes: 3 },
-            { machineId: 'm_sub_htv', minutes: 6 },
-          ],
-        },
-        // Ramos de Limpiapipas (2)
-        {
-          id: 'r_ramo6',
-          category: 'Ramos de Limpiapipas',
-          name: 'Ramo 6 Flores Eternas',
-          setupMin: 10,
-          unitMin: 25,
-          baseDesc: '6 flores eternas hechas a mano con limpiapipas y papel coreano',
-          items: [
-            { supplyId: 's_limpia_surt', qty: 30 },
-            { supplyId: 's_coreano', qty: 3 },
-            { supplyId: 's_floratape', qty: 0.15 },
-            { supplyId: 's_espuma', qty: 0.25 },
-          ],
-          machines: [],
-        },
-        {
-          id: 'r_ramo12',
-          category: 'Ramos de Limpiapipas',
-          name: 'Ramo 12 Flores Eternas',
-          setupMin: 10,
-          unitMin: 45,
-          baseDesc: '12 flores eternas hechas a mano con limpiapipas y papel coreano',
-          items: [
-            { supplyId: 's_limpia_surt', qty: 60 },
-            { supplyId: 's_coreano', qty: 4 },
-            { supplyId: 's_floratape', qty: 0.25 },
-            { supplyId: 's_espuma', qty: 0.5 },
-          ],
-          machines: [],
-        },
-        // Papelería Creativa (3)
-        {
-          id: 'r_stickers_foto',
-          category: 'Papelería Creativa',
-          name: 'Planilla de Stickers (Papel Fotográfico 135g)',
-          setupMin: 10,
-          unitMin: 2,
-          baseDesc: 'Impresión en papel fotográfico adhesivo glossy 135g + corte Cricut',
-          items: [
-            { supplyId: 's_foto_adh', qty: 1 },
-            { supplyId: 's_tinta_canon', qty: 1 },
-          ],
-          machines: [
-            { machineId: 'm_canon', minutes: 2 },
-            { machineId: 'm_cricut', minutes: 3 },
-          ],
-        },
-        {
-          id: 'r_stickers_vinil',
-          category: 'Papelería Creativa',
-          name: 'Planilla de Stickers (Vinilo Imprimible)',
-          setupMin: 10,
-          unitMin: 2,
-          baseDesc: 'Impresión en vinilo adhesivo blanco glossy resistente + corte Cricut',
-          items: [
-            { supplyId: 's_vinil_imp', qty: 1 },
-            { supplyId: 's_tinta_canon', qty: 1 },
-          ],
-          machines: [
-            { machineId: 'm_canon', minutes: 2 },
-            { machineId: 'm_cricut', minutes: 3 },
-          ],
-        },
-        {
-          id: 'r_topper',
-          category: 'Papelería Creativa',
-          name: 'Cake Topper Personalizado',
-          setupMin: 15,
-          unitMin: 8,
-          baseDesc: 'Cake topper en capas de papel fotográfico 250g con vinil',
-          items: [
-            { supplyId: 's_foto_mate', qty: 2 },
-            { supplyId: 's_vinil_corte', qty: 0.25 },
-            { supplyId: 's_tinta_canon', qty: 2 },
-          ],
-          machines: [
-            { machineId: 'm_canon', minutes: 3 },
-            { machineId: 'm_cricut', minutes: 6 },
-          ],
-        },
-      ],
-      catalogo: [
-        {
-          id: 'cat_taza',
-          title: 'Taza 11 oz Sublimada',
-          category: 'Sublimación',
-          priceText: 'Desde $120 MXN',
-          description: 'Taza de cerámica blanca brillante 11 oz personalizada con tu foto, frase o diseño favorito. Descuentos especiales de mayoreo desde 12 piezas.',
-          deliveryDays: '2 a 3 días hábiles',
-          photo: null,
-        },
-        {
-          id: 'cat_termo',
-          title: 'Termo Skinny 20 oz Sublimado',
-          category: 'Sublimación',
-          priceText: 'Desde $260 MXN',
-          description: 'Termo Skinny de acero inoxidable (20 oz / 600 ml) personalizado 100% a tu gusto con sublimación de alta definición. Incluye tapa hermética, popote metálico, popote de plástico y caja.',
-          deliveryDays: '2 a 4 días hábiles',
-          photo: null,
-        },
-        {
-          id: 'cat_ramo',
-          title: 'Ramo 12 Flores Eternas',
-          category: 'Ramos de Limpiapipas',
-          priceText: 'Desde $380 MXN',
-          description: 'Ramo artesanal de flores eternas hechas a mano con limpiapipas en los colores que prefieras y envoltura en papel coreano impermeable.',
-          deliveryDays: '2 a 3 días hábiles',
-          photo: null,
-        },
-        {
-          id: 'cat_stickers_foto',
-          title: 'Planilla de Stickers (Papel Fotográfico 135g)',
-          category: 'Papelería Creativa',
-          priceText: '$30 MXN',
-          description: 'Impresión en alta resolución en papel fotográfico adhesivo glossy 135g con corte de precisión en Cricut. Ideal para emprendimientos y eventos.',
-          deliveryDays: '1 a 2 días hábiles',
-          photo: null,
-        },
-        {
-          id: 'cat_stickers_vinil',
-          title: 'Planilla de Stickers (Vinilo Imprimible)',
-          category: 'Papelería Creativa',
-          priceText: '$40 MXN',
-          description: 'Impresión en vinilo adhesivo blanco glossy resistente con corte de precisión en Cricut. Colores vibrantes y excelente durabilidad.',
-          deliveryDays: '1 a 2 días hábiles',
-          photo: null,
-        },
-      ],
-      historial: [],
-    };
-
-    const QUICK_EXTRAS = [
-      { id: 'ex_blister', label: 'Caja blíster', supplyId: 's_blister', unitText: '/pza' },
-      { id: 'ex_led', label: 'Serie LED', supplyId: 's_led', unitText: '/pza' },
-      { id: 'ex_diseno', label: 'Diseño personalizado', isCustomDesign: true, unitText: ' único' },
-    ];
-
-    // =========================================================================
-    // 3. INICIALIZACIÓN Y VALIDACIÓN SEGURA (loadState)
-    // =========================================================================
-    function deepClone(obj) {
-      return JSON.parse(JSON.stringify(obj));
-    }
-
+// ... existing code ... -->
     function loadState() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
+        let raw = localStorage.getItem(STORAGE_KEY);
+        // Migración automática desde v4 si aún no existe v5
+        if (!raw) {
+          const prevRaw = localStorage.getItem(PREV_STORAGE_KEY);
+          if (prevRaw) {
+            raw = prevRaw;
+          }
+        }
         if (!raw) {
           const fresh = deepClone(DEFAULT_STATE);
           localStorage.setItem(STORAGE_KEY, JSON.stringify(fresh));
@@ -1099,9 +832,10 @@
           return fresh;
         }
 
-        // Asegurar settings y historial válidos
+        // Asegurar settings y historial válidos y guardar en v5
         parsed.settings = Object.assign({}, DEFAULT_STATE.settings, parsed.settings || {});
         if (!Array.isArray(parsed.historial)) parsed.historial = [];
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
         return parsed;
       } catch (e) {
         const fresh = deepClone(DEFAULT_STATE);
@@ -1109,17 +843,7 @@
         return fresh;
       }
     }
-
-    let appState = loadState();
-    let activeTab = 'cotizador';
-    let activeSubTab = 'recetas';
-    let activeRecFilter = 'Todas';
-    let activeHistoryFilter = 'Todos';
-    let activeCatalogFilter = 'Todas';
-    let activePeriod = 'this_month';
-    let tempCatalogPhoto = null;
-    let confirmCallback = null;
-
+// ... existing code ... -->
     const quoteState = {
       clientName: '',
       deliveryDays: '2 a 4 días hábiles',
@@ -1131,182 +855,23 @@
       manualExtraDesc: '',
       manualExtraAmt: 0,
       discountPercent: 0,
+      customUnitPrice: null, // null = usa precio sugerido; número = precio de venta elegido por el usuario
       cart: [],
       marginPercent: appState.settings.defaultMargin || 45,
       isPriceManual: false,
       manualFinalPrice: 0,
       waEditedManually: false,
     };
-
-    function saveState() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-      } catch (e) {
-        showToast('Memoria llena. Exporta un respaldo JSON o reduce fotos.', 'error');
-      }
-    }
-
-    // =========================================================================
-    // 4. UTILIDADES
-    // =========================================================================
-    function formatMXN(val) {
-      const n = Number(val) || 0;
-      return '$' + n.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    }
-
-    function escapeHTML(str) {
-      return String(str || '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
-    }
-
-    function getSupplyUnitCost(supplyId) {
-      const s = appState.insumos.find(x => x.id === supplyId);
-      if (!s || !s.packageQty || Number(s.packageQty) <= 0) return 0;
-      return (Number(s.packagePrice) || 0) / Number(s.packageQty);
-    }
-
-    function getMachineHourlyRate(machine) {
-      const cost = Number(machine.cost) || 0;
-      const life = Number(machine.lifeHours) || 1;
-      const watts = Number(machine.watts) || 0;
-      const cfe = Number(appState.settings.cfeRate) || 3.5;
-      return (cost / (life > 0 ? life : 1)) + ((watts / 1000) * cfe);
-    }
-
-    function getAutoVolumeDiscount(qty) {
-      if (qty >= 50) return 20;
-      if (qty >= 25) return 15;
-      if (qty >= 12) return 10;
-      return 0;
-    }
-
-    function renderBrandLogoElements() {
-      const html = appState.brandLogo
-        ? `<img src="${appState.brandLogo}" alt="Craftsman's Odyssey" class="w-full h-full object-contain p-0.5" />`
-        : DEFAULT_LOGO_SVG;
-      const hWrap = document.getElementById('header-logo-wrap');
-      const sWrap = document.getElementById('settings-logo-preview');
-      if (hWrap) hWrap.innerHTML = html;
-      if (sWrap) sWrap.innerHTML = html;
-    }
-
-    function compressImageFile(file, maxDim = 600, quality = 0.78, asPng = false) {
-      return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = ev => {
-          const img = new Image();
-          img.onload = () => {
-            let w = img.width, h = img.height;
-            if (w > maxDim || h > maxDim) {
-              if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
-              else { w = Math.round((w * maxDim) / h); h = maxDim; }
-            }
-            const canvas = document.createElement('canvas');
-            canvas.width = w;
-            canvas.height = h;
-            canvas.getContext('2d').drawImage(img, 0, 0, w, h);
-            resolve(canvas.toDataURL(asPng ? 'image/png' : 'image/jpeg', quality));
-          };
-          img.onerror = reject;
-          img.src = ev.target.result;
-        };
-        reader.onerror = reject;
-        reader.readAsDataURL(file);
-      });
-    }
-
-    function showToast(msg, type = 'success') {
-      const container = document.getElementById('toast-container');
-      const el = document.createElement('div');
-      const bg = type === 'error' ? 'bg-[#E5322D]' : 'bg-[#132645]';
-      el.className = `${bg} text-white border border-[#7BB5E6]/50 text-xs sm:text-sm font-bold px-4 py-3 rounded-xl shadow-lg pointer-events-auto transition-all duration-300 opacity-0`;
-      el.textContent = msg;
-      container.appendChild(el);
-      requestAnimationFrame(() => el.classList.remove('opacity-0'));
-      setTimeout(() => {
-        el.classList.add('opacity-0');
-        setTimeout(() => el.remove(), 300);
-      }, 2400);
-    }
-
-    function copyToClipboard(text) {
-      try {
-        const ta = document.createElement('textarea');
-        ta.value = text;
-        ta.setAttribute('readonly', '');
-        ta.style.position = 'fixed';
-        ta.style.opacity = '0';
-        document.body.appendChild(ta);
-        ta.select();
-        const ok = document.execCommand('copy');
-        document.body.removeChild(ta);
-        if (ok) { showToast('Cotización copiada para WhatsApp'); return; }
-      } catch (e) {}
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text)
-          .then(() => showToast('Cotización copiada para WhatsApp'))
-          .catch(() => showToast('Copia el mensaje manualmente', 'error'));
-      }
-    }
-
-    function openConfirm(title, message, onConfirm) {
-      document.getElementById('confirm-title').textContent = title;
-      document.getElementById('confirm-message').textContent = message;
-      confirmCallback = onConfirm;
-      document.getElementById('confirm-modal').classList.remove('hidden');
-    }
-
-    // =========================================================================
-    // 5. MOTOR DE CÁLCULO MULTI-PRODUCTO
-    // =========================================================================
-    function computeLineItem(itemSpec, marginPercent) {
-      const recipe = appState.recetas.find(r => r.id === itemSpec.recipeId) || appState.recetas[0];
-      const qty = Math.max(1, parseInt(itemSpec.quantity, 10) || 1);
-      const mermaPct = Number(appState.settings.mermaPercent) || 0;
-
-      let baseMatPerUnit = 0;
-      (recipe.items || []).forEach(it => {
-        baseMatPerUnit += getSupplyUnitCost(it.supplyId) * (Number(it.qty) || 0);
-      });
-
-      let extrasPerUnit = 0;
-      let uniqueExtras = Number(itemSpec.manualExtraAmt) || 0;
-      const extrasLabels = [];
-
-      (itemSpec.selectedExtras || []).forEach(exId => {
-        const ex = QUICK_EXTRAS.find(x => x.id === exId);
-        if (!ex) return;
-        extrasLabels.push(ex.label);
-        if (ex.isCustomDesign) uniqueExtras += Number(itemSpec.customDesignFee) || 0;
-        else extrasPerUnit += getSupplyUnitCost(ex.supplyId);
-      });
-      if (itemSpec.manualExtraDesc && itemSpec.manualExtraDesc.trim()) {
-        extrasLabels.push(itemSpec.manualExtraDesc.trim());
-      }
-
-      const materialsBase = ((baseMatPerUnit + extrasPerUnit) * qty) + uniqueExtras;
-      const mermaAmount = ((baseMatPerUnit + extrasPerUnit) * qty) * (mermaPct / 100);
-
-      let machPerUnit = 0;
-      (recipe.machines || []).forEach(rm => {
-        const mach = appState.maquinas.find(m => m.id === rm.machineId);
-        if (mach) machPerUnit += (getMachineHourlyRate(mach) / 60) * (Number(rm.minutes) || 0);
-      });
-      const machineryTotal = machPerUnit * qty;
-
-      const totalMinutes = (Number(recipe.setupMin) || 0) + ((Number(recipe.unitMin) || 0) * qty);
-      const laborCost = (totalMinutes / 60) * (Number(appState.settings.hourlyRate) || 70);
-      const totalCost = materialsBase + mermaAmount + machineryTotal + laborCost;
-
-      const marginMult = 1 + ((Number(marginPercent) || 0) / 100);
-      const clampedDisc = Math.min(50, Math.max(0, Number(itemSpec.discountPercent) || 0));
-      const discMult = 1 - (clampedDisc / 100);
-
+// ... existing code ... -->
       const suggestedTotal = Math.round(totalCost * marginMult * discMult * 100) / 100;
-      const suggestedUnit = suggestedTotal / qty;
+      const suggestedUnit = Math.round((suggestedTotal / qty) * 100) / 100;
+      const unitCost = totalCost / qty;
+
+      const hasCustom = itemSpec.customUnitPrice !== null && itemSpec.customUnitPrice !== undefined && itemSpec.customUnitPrice !== '' && !isNaN(Number(itemSpec.customUnitPrice));
+      const saleUnit = hasCustom ? Math.max(0, Number(itemSpec.customUnitPrice)) : suggestedUnit;
+      const saleTotal = Math.round(saleUnit * qty * 100) / 100;
+      const lineProfit = saleTotal - totalCost;
+      const lineMarginPct = totalCost > 0 ? (lineProfit / totalCost) * 100 : 0;
 
       return {
         id: itemSpec.id || ('li_' + Date.now()),
@@ -1320,6 +885,8 @@
         manualExtraDesc: itemSpec.manualExtraDesc || '',
         manualExtraAmt: Number(itemSpec.manualExtraAmt) || 0,
         discountPercent: clampedDisc,
+        customUnitPrice: hasCustom ? saleUnit : null,
+        isCustomPrice: hasCustom,
         extrasLabels,
         materialsBase,
         mermaAmount,
@@ -1327,28 +894,34 @@
         totalMinutes,
         laborCost,
         totalCost,
+        unitCost,
         suggestedTotal,
         suggestedUnit,
+        saleUnit,
+        saleTotal,
+        lineProfit,
+        lineMarginPct,
       };
     }
 
     function calculateOrderSummary() {
       const isMultiMode = quoteState.cart.length > 0;
-      const activeSpecs = isMultiMode
-        ? quoteState.cart
-        : [{
-            id: 'live',
-            recipeId: quoteState.recipeId,
-            quantity: quoteState.quantity,
-            selectedExtras: quoteState.selectedExtras,
-            customDesignFee: quoteState.customDesignFee,
-            manualExtraDesc: quoteState.manualExtraDesc,
-            manualExtraAmt: quoteState.manualExtraAmt,
-            discountPercent: quoteState.discountPercent,
-          }];
+      const currentSpec = {
+        id: 'live',
+        recipeId: quoteState.recipeId,
+        quantity: quoteState.quantity,
+        selectedExtras: quoteState.selectedExtras,
+        customDesignFee: quoteState.customDesignFee,
+        manualExtraDesc: quoteState.manualExtraDesc,
+        manualExtraAmt: quoteState.manualExtraAmt,
+        discountPercent: quoteState.discountPercent,
+        customUnitPrice: quoteState.customUnitPrice,
+      };
+      const currentLine = computeLineItem(currentSpec, quoteState.marginPercent);
+      const activeSpecs = isMultiMode ? quoteState.cart : [currentSpec];
 
       const lines = activeSpecs.map(spec => computeLineItem(spec, quoteState.marginPercent));
-      let materialsBase = 0, mermaAmount = 0, machineryTotal = 0, totalMinutes = 0, laborCost = 0, totalCost = 0, suggestedTotal = 0, totalQty = 0;
+      let materialsBase = 0, mermaAmount = 0, machineryTotal = 0, totalMinutes = 0, laborCost = 0, totalCost = 0, suggestedTotal = 0, itemsSaleTotal = 0, totalQty = 0;
 
       lines.forEach(l => {
         materialsBase += l.materialsBase;
@@ -1358,18 +931,21 @@
         laborCost += l.laborCost;
         totalCost += l.totalCost;
         suggestedTotal += l.suggestedTotal;
+        itemsSaleTotal += l.saleTotal;
         totalQty += l.quantity;
       });
 
       suggestedTotal = Math.round(suggestedTotal * 100) / 100;
-      const finalPrice = quoteState.isPriceManual ? (Number(quoteState.manualFinalPrice) || 0) : suggestedTotal;
+      itemsSaleTotal = Math.round(itemsSaleTotal * 100) / 100;
+      const finalPrice = quoteState.isPriceManual ? (Number(quoteState.manualFinalPrice) || 0) : itemsSaleTotal;
+      const deposit50 = Math.round(finalPrice * 0.5 * 100) / 100;
       const workshopProfit = finalPrice - totalCost;
       const totalEarnings = workshopProfit + laborCost;
       const realMarginPct = totalCost > 0 ? ((finalPrice - totalCost) / totalCost) * 100 : 0;
 
       return {
-        isMultiMode, lines, totalQty, materialsBase, mermaAmount, machineryTotal,
-        totalMinutes, laborCost, totalCost, suggestedTotal, finalPrice,
+        isMultiMode, currentLine, lines, totalQty, materialsBase, mermaAmount, machineryTotal,
+        totalMinutes, laborCost, totalCost, suggestedTotal, itemsSaleTotal, finalPrice, deposit50,
         workshopProfit, totalEarnings, realMarginPct,
       };
     }
@@ -1378,11 +954,12 @@
       const name = quoteState.clientName.trim() || 'amigo(a)';
       const daysStr = quoteState.deliveryDays.trim() || '2 a 4 días hábiles';
       const totalFmt = summary.finalPrice.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      const depFmt = summary.deposit50.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
       const itemsLines = summary.lines.map(l => {
         const extrasTxt = l.extrasLabels.length ? ` _(${l.extrasLabels.join(', ')})_` : '';
-        const subFmt = (summary.lines.length === 1 ? summary.finalPrice : l.suggestedTotal)
-          .toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        const subVal = summary.lines.length === 1 ? summary.finalPrice : l.saleTotal;
+        const subFmt = subVal.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
         return `• ${l.quantity} × *${l.recipeName}*${extrasTxt} — $${subFmt} MXN`;
       }).join('\n');
 
@@ -1393,67 +970,19 @@ Gracias por escribir a *Craftsman's Odyssey*. Aquí tienes tu cotización:
 ${itemsLines}
 
 💰 *Total:* $${totalFmt} MXN
+💳 *Anticipo (50%):* $${depFmt} MXN para apartar fecha e iniciar tu pedido.
 ⏳ *Elaboración:* ${daysStr}
-💳 *Anticipo:* 50% para apartar fecha e iniciar tu pedido.
 
 _Cotización válida por 7 días._ ¿Te gustaría que lo agendemos? 🙌`;
     }
-
-    // =========================================================================
-    // 6. NAVEGACIÓN PRINCIPAL (6 PESTAÑAS)
-    // =========================================================================
-    function switchTab(tabId) {
-      activeTab = tabId;
-      document.querySelectorAll('.tab-panel').forEach(sec => sec.classList.add('hidden'));
-      const target = document.getElementById('tab-' + tabId);
-      if (target) target.classList.remove('hidden');
-
-      document.querySelectorAll('[data-tab]').forEach(btn => {
-        if (btn.dataset.tab === tabId) btn.classList.add('is-active');
-        else btn.classList.remove('is-active');
-      });
-
-      if (tabId === 'cotizador') {
-        renderQuoteCategories();
-        renderQuoteRecipesSelect();
-        renderQuoteExtras();
-        renderCartList();
-        updateQuoteUI();
-      } else if (tabId === 'historial') {
-        renderHistoryView();
-      } else if (tabId === 'rendimientos') {
-        renderPerformanceView();
-      } else if (tabId === 'recetas') {
-        switchSubTab(activeSubTab);
-      } else if (tabId === 'catalogo') {
-        renderCatalogView();
-      } else if (tabId === 'ajustes') {
-        renderMachineryAndSettings();
-      }
-
-      window.scrollTo({ top: 0, behavior: 'instant' });
-    }
-
-    // =========================================================================
-    // 7. PESTAÑA 1: COTIZADOR
-    // =========================================================================
-    function renderQuoteCategories() {
-      const box = document.getElementById('q-categories');
-      box.innerHTML = '';
-      ['Todas', ...EXACT_CATEGORIES].forEach(cat => {
-        const act = quoteState.categoryFilter === cat;
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = act
-          ? 'py-2 px-2 rounded-xl text-xs font-extrabold bg-[#132645] text-white shadow-xs transition'
-          : 'py-2 px-2 rounded-xl text-xs font-bold bg-[#F4F7FA] text-[#132645] border border-slate-200 transition';
-        btn.textContent = cat === 'Ramos de Limpiapipas' ? 'Ramos' : (cat === 'Papelería Creativa' ? 'Papelería' : cat);
+// ... existing code ... -->
         btn.addEventListener('click', () => {
           quoteState.categoryFilter = cat;
           const recs = cat === 'Todas'
             ? appState.recetas
             : appState.recetas.filter(r => r.category === cat);
           if (recs.length) quoteState.recipeId = recs[0].id;
+          quoteState.customUnitPrice = null;
           if (!quoteState.cart.length) {
             quoteState.isPriceManual = false;
             quoteState.waEditedManually = false;
@@ -1462,79 +991,11 @@ _Cotización válida por 7 días._ ¿Te gustaría que lo agendemos? 🙌`;
           renderQuoteRecipesSelect();
           updateQuoteUI();
         });
-        box.appendChild(btn);
-      });
-    }
-
-    function renderQuoteRecipesSelect() {
-      const sel = document.getElementById('q-recipe');
-      const recs = quoteState.categoryFilter === 'Todas'
-        ? appState.recetas
-        : appState.recetas.filter(r => r.category === quoteState.categoryFilter);
-
-      // Respaldo de seguridad: si el filtro no devuelve nada, mostrar todas
-      const listToShow = recs.length ? recs : appState.recetas;
-      if (!listToShow.some(r => r.id === quoteState.recipeId) && listToShow.length) {
-        quoteState.recipeId = listToShow[0].id;
-      }
-
-      sel.innerHTML = '';
-      listToShow.forEach(r => {
-        const opt = document.createElement('option');
-        opt.value = r.id;
-        opt.textContent = `${r.name} (${r.category})`;
-        if (r.id === quoteState.recipeId) opt.selected = true;
-        sel.appendChild(opt);
-      });
-    }
-
-    function renderQuoteExtras() {
-      const box = document.getElementById('q-extras-chips');
-      box.innerHTML = '';
-      QUICK_EXTRAS.forEach(ex => {
-        const active = quoteState.selectedExtras.includes(ex.id);
-        const unitPrice = ex.isCustomDesign
-          ? (Number(quoteState.customDesignFee) || 0)
-          : getSupplyUnitCost(ex.supplyId);
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = active
-          ? 'px-3 py-2 rounded-xl text-xs font-extrabold bg-[#E5322D] text-white border border-[#E5322D] transition'
-          : 'px-3 py-2 rounded-xl text-xs font-bold bg-[#F4F7FA] text-[#132645] border border-slate-200 transition';
-        btn.textContent = `${ex.label} (${formatMXN(unitPrice)}${ex.unitText})`;
-        btn.addEventListener('click', () => {
-          if (active) quoteState.selectedExtras = quoteState.selectedExtras.filter(x => x !== ex.id);
-          else quoteState.selectedExtras.push(ex.id);
-          if (!quoteState.cart.length) {
-            quoteState.isPriceManual = false;
-            quoteState.waEditedManually = false;
-          }
-          renderQuoteExtras();
-          updateQuoteUI();
-        });
-        box.appendChild(btn);
-      });
-      document.getElementById('q-design-box').classList.toggle('hidden', !quoteState.selectedExtras.includes('ex_diseno'));
-    }
-
-    function renderCartList() {
-      const card = document.getElementById('q-cart-card');
-      const box = document.getElementById('q-cart-items');
-      const countEl = document.getElementById('q-cart-count');
-
-      if (!quoteState.cart.length) {
-        card.classList.add('hidden');
-        return;
-      }
-
-      card.classList.remove('hidden');
-      countEl.textContent = quoteState.cart.length;
-      box.innerHTML = '';
-
+// ... existing code ... -->
       quoteState.cart.forEach((spec, idx) => {
         const line = computeLineItem(spec, quoteState.marginPercent);
         const row = document.createElement('div');
-        row.className = 'p-3 rounded-xl bg-[#F4F7FA] border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5';
+        row.className = 'p-3.5 rounded-xl bg-[#F4F7FA] border border-slate-200 space-y-2.5';
         const extrasText = line.extrasLabels.length
           ? `<p class="text-[11px] text-[#1E3A63] font-semibold">Extras: ${escapeHTML(line.extrasLabels.join(', '))}</p>`
           : '';
@@ -1542,22 +1003,39 @@ _Cotización válida por 7 días._ ¿Te gustaría que lo agendemos? 🙌`;
           ? `<span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-[#7BB5E6]/30 text-[#132645]">-${line.discountPercent}%</span>`
           : '';
 
+        let badgeClass = 'bg-[#7BB5E6]/25 text-[#132645]';
+        if (line.saleTotal < line.totalCost) badgeClass = 'bg-[#E5322D]/15 text-[#C92622]';
+        else if (line.saleUnit > line.suggestedUnit + 0.01) badgeClass = 'bg-emerald-100 text-emerald-800';
+
         row.innerHTML = `
-          <div class="min-w-0 space-y-0.5">
-            <div class="flex flex-wrap items-center gap-1.5">
-              <span class="text-xs sm:text-sm font-extrabold text-[#132645]">${escapeHTML(line.recipeName)}</span>
-              ${discBadge}
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div class="min-w-0 space-y-0.5">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="text-xs sm:text-sm font-extrabold text-[#132645]">${escapeHTML(line.recipeName)}</span>
+                ${discBadge}
+                <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full ${badgeClass}">${line.lineMarginPct.toFixed(0)}% margen</span>
+              </div>
+              ${extrasText}
+              <p class="text-[11px] text-slate-500">
+                Costo: <strong>${formatMXN(line.unitCost)}</strong> • Sugerido: <strong>${formatMXN(line.suggestedUnit)}</strong>
+              </p>
             </div>
-            ${extrasText}
-            <p class="text-[11px] text-slate-500">c/u: ${formatMXN(line.suggestedUnit)} • Subtotal: <strong class="text-[#132645]">${formatMXN(line.suggestedTotal)}</strong></p>
+            <div class="flex items-center gap-2 shrink-0">
+              <div class="flex items-center gap-1 bg-white border border-slate-200 rounded-lg p-0.5">
+                <button type="button" data-cact="dec" class="w-7 h-7 rounded-md font-black text-[#132645]">−</button>
+                <input type="number" min="1" step="1" value="${spec.quantity}" class="cart-qty-inp w-10 text-center text-xs font-extrabold text-[#132645] outline-none" />
+                <button type="button" data-cact="inc" class="w-7 h-7 rounded-md font-black text-[#132645]">+</button>
+              </div>
+              <button type="button" data-cact="del" class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-[#E5322D] text-xs font-bold">Borrar</button>
+            </div>
           </div>
-          <div class="flex items-center gap-2 shrink-0">
-            <div class="flex items-center gap-1 bg-white border border-slate-200 rounded-lg p-0.5">
-              <button type="button" data-cact="dec" class="w-7 h-7 rounded-md font-black text-[#132645]">−</button>
-              <input type="number" min="1" step="1" value="${spec.quantity}" class="cart-qty-inp w-10 text-center text-xs font-extrabold text-[#132645] outline-none" />
-              <button type="button" data-cact="inc" class="w-7 h-7 rounded-md font-black text-[#132645]">+</button>
+          <div class="pt-2 border-t border-slate-200/80 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5">
+              <span class="text-[11px] font-bold text-[#132645]">Venta c/u: $</span>
+              <input type="number" min="0" step="any" value="${line.saleUnit.toFixed(2)}" class="cart-unit-price-inp w-24 px-2 py-1 rounded-lg border border-[#7BB5E6] bg-white text-xs font-black text-[#132645] text-right outline-none" />
+              ${line.isCustomPrice ? `<button type="button" data-cact="reset-price" class="text-[10px] font-extrabold text-white bg-[#132645] px-2 py-1 rounded-md">Usar sugerido</button>` : ''}
             </div>
-            <button type="button" data-cact="del" class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-[#E5322D] text-xs font-bold">Borrar</button>
+            <span class="text-xs font-black text-[#132645]">Subtotal: ${formatMXN(line.saleTotal)}</span>
           </div>
         `;
 
@@ -1574,6 +1052,24 @@ _Cotización válida por 7 días._ ¿Te gustaría que lo agendemos? 🙌`;
         row.querySelector('[data-cact="dec"]').addEventListener('click', () => updateItemQty(spec.quantity - 1));
         row.querySelector('[data-cact="inc"]').addEventListener('click', () => updateItemQty(spec.quantity + 1));
         row.querySelector('.cart-qty-inp').addEventListener('change', e => updateItemQty(e.target.value));
+        row.querySelector('.cart-unit-price-inp').addEventListener('change', e => {
+          const val = e.target.value;
+          spec.customUnitPrice = val === '' ? null : Math.max(0, Number(val) || 0);
+          quoteState.isPriceManual = false;
+          quoteState.waEditedManually = false;
+          renderCartList();
+          updateQuoteUI();
+        });
+        const resetBtn = row.querySelector('[data-cact="reset-price"]');
+        if (resetBtn) {
+          resetBtn.addEventListener('click', () => {
+            spec.customUnitPrice = null;
+            quoteState.isPriceManual = false;
+            quoteState.waEditedManually = false;
+            renderCartList();
+            updateQuoteUI();
+          });
+        }
         row.querySelector('[data-cact="del"]').addEventListener('click', () => {
           quoteState.cart.splice(idx, 1);
           quoteState.isPriceManual = false;
@@ -1588,6 +1084,28 @@ _Cotización válida por 7 días._ ¿Te gustaría que lo agendemos? 🙌`;
 
     function updateQuoteUI() {
       const summary = calculateOrderSummary();
+      const cur = summary.currentLine;
+
+      // Actualizar caja de Precio de Venta Final por pieza del selector actual
+      document.getElementById('q-unit-cost').textContent = formatMXN(cur.unitCost);
+      document.getElementById('q-unit-sug').textContent = formatMXN(cur.suggestedUnit);
+      const unitSaleInput = document.getElementById('q-unit-sale-price');
+      if (document.activeElement !== unitSaleInput) {
+        unitSaleInput.value = cur.saleUnit.toFixed(2);
+      }
+      unitSaleInput.placeholder = cur.suggestedUnit.toFixed(2);
+      document.getElementById('btn-use-sug-unit').classList.toggle('hidden', !cur.isCustomPrice);
+      document.getElementById('q-unit-subtotal').textContent = formatMXN(cur.saleTotal);
+
+      const unitMarginBadge = document.getElementById('q-unit-margin-badge');
+      unitMarginBadge.textContent = `${cur.lineMarginPct.toFixed(0)}% margen`;
+      if (cur.saleTotal < cur.totalCost) {
+        unitMarginBadge.className = 'text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-[#E5322D]/15 text-[#C92622] shrink-0';
+      } else if (cur.saleUnit > cur.suggestedUnit + 0.01) {
+        unitMarginBadge.className = 'text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 shrink-0';
+      } else {
+        unitMarginBadge.className = 'text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-[#7BB5E6]/25 text-[#132645] shrink-0';
+      }
 
       const modeBadge = document.getElementById('q-mode-badge');
       const scopeLabel = document.getElementById('res-scope-label');
@@ -1622,15 +1140,18 @@ _Cotización válida por 7 días._ ¿Te gustaría que lo agendemos? 🙌`;
       if (summary.lines.length === 1) {
         document.getElementById('res-sug-unit-label').textContent = 'Sugerido c/u';
         document.getElementById('res-sug-unit').textContent = formatMXN(summary.suggestedTotal / summary.totalQty);
-        document.getElementById('res-final-unit').textContent = `Precio unitario: ${formatMXN(summary.finalPrice / summary.totalQty)} c/u`;
+        document.getElementById('res-final-unit').textContent = `Venta c/u: ${formatMXN(summary.finalPrice / summary.totalQty)}`;
       } else {
         document.getElementById('res-sug-unit-label').textContent = 'Total piezas';
         document.getElementById('res-sug-unit').textContent = `${summary.totalQty} pzas`;
         document.getElementById('res-final-unit').textContent = `Pedido combinado (${summary.lines.length} productos)`;
       }
+      document.getElementById('res-deposit-50').textContent = `Anticipo 50%: ${formatMXN(summary.deposit50)}`;
 
       const finalInput = document.getElementById('q-final-price');
-      if (!quoteState.isPriceManual) finalInput.value = summary.suggestedTotal.toFixed(2);
+      if (!quoteState.isPriceManual && document.activeElement !== finalInput) {
+        finalInput.value = summary.itemsSaleTotal.toFixed(2);
+      }
       document.getElementById('btn-restore-sug').classList.toggle('hidden', !quoteState.isPriceManual);
 
       const isLoss = summary.finalPrice < summary.totalCost;
@@ -1644,848 +1165,48 @@ _Cotización válida por 7 días._ ¿Te gustaría que lo agendemos? 🙌`;
 
       const mBadge = document.getElementById('res-real-margin');
       mBadge.textContent = `${summary.realMarginPct.toFixed(1)}% margen`;
-      mBadge.className = isLoss
-        ? 'text-xs font-extrabold px-2 py-0.5 rounded-full bg-[#E5322D]/15 text-[#C92622]'
-        : 'text-xs font-extrabold px-2 py-0.5 rounded-full bg-[#7BB5E6]/25 text-[#132645]';
+      if (isLoss) {
+        mBadge.className = 'text-xs font-extrabold px-2 py-0.5 rounded-full bg-[#E5322D]/15 text-[#C92622]';
+      } else if (summary.finalPrice > summary.suggestedTotal + 0.05) {
+        mBadge.className = 'text-xs font-extrabold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800';
+      } else {
+        mBadge.className = 'text-xs font-extrabold px-2 py-0.5 rounded-full bg-[#7BB5E6]/25 text-[#132645]';
+      }
 
       if (!quoteState.waEditedManually) {
         document.getElementById('q-wa-preview').value = buildWhatsAppMessage(summary);
       }
     }
-
-    function syncQuoteInputsFromState() {
-      document.getElementById('q-client').value = quoteState.clientName;
-      document.getElementById('q-days').value = quoteState.deliveryDays;
-      document.getElementById('q-qty').value = quoteState.quantity;
-      document.getElementById('q-design-fee').value = quoteState.customDesignFee;
-      document.getElementById('q-manual-extra-desc').value = quoteState.manualExtraDesc;
-      document.getElementById('q-manual-extra-amt').value = quoteState.manualExtraAmt || '';
-      document.getElementById('q-discount').value = quoteState.discountPercent;
-      document.getElementById('q-margin').value = quoteState.marginPercent;
-      document.getElementById('q-margin-range').value = Math.min(150, Math.max(10, quoteState.marginPercent));
-      renderQuoteCategories();
-      renderQuoteRecipesSelect();
-      renderQuoteExtras();
-      renderCartList();
-      updateQuoteUI();
-    }
-
-    // =========================================================================
-    // 8. PESTAÑA 2: HISTORIAL
-    // =========================================================================
-    function renderHistoryView() {
-      const filtersBox = document.getElementById('h-status-filters');
-      filtersBox.innerHTML = '';
-      ['Todos', ...ORDER_STATUSES].forEach(st => {
-        const act = activeHistoryFilter === st;
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = act
-          ? 'px-3 py-1.5 rounded-xl text-xs font-extrabold bg-[#132645] text-white'
-          : 'px-3 py-1.5 rounded-xl text-xs font-bold bg-[#F4F7FA] text-[#132645] border border-slate-200';
-        btn.textContent = st;
-        btn.addEventListener('click', () => { activeHistoryFilter = st; renderHistoryView(); });
-        filtersBox.appendChild(btn);
-      });
-
-      const q = document.getElementById('h-search').value.trim().toLowerCase();
-      const filtered = appState.historial.filter(o => {
-        const matchStatus = activeHistoryFilter === 'Todos' || o.status === activeHistoryFilter;
-        const itemsText = (o.items || []).map(i => i.recipeName).join(' ').toLowerCase();
-        return matchStatus && (!q || (o.clientName || '').toLowerCase().includes(q) || itemsText.includes(q));
-      });
-
-      const list = document.getElementById('h-list');
-      if (!filtered.length) {
-        list.innerHTML = `<div class="p-8 text-center rounded-xl border border-dashed border-slate-300 text-slate-400 text-sm">No hay cotizaciones guardadas en esta vista.</div>`;
-        return;
-      }
-
-      list.innerHTML = '';
-      filtered.forEach(order => {
-        const card = document.createElement('div');
-        card.className = 'p-4 rounded-xl border border-slate-200 bg-[#F4F7FA] flex flex-col lg:flex-row lg:items-center justify-between gap-3';
-        const statusColors = {
-          'Cotizado': 'border-[#7BB5E6] bg-[#7BB5E6]/20 text-[#132645]',
-          'Anticipo 50%': 'border-[#132645] bg-[#132645] text-white',
-          'Entregado': 'border-emerald-300 bg-emerald-50 text-emerald-800',
-          'Cancelado': 'border-[#E5322D]/40 bg-[#E5322D]/10 text-[#C92622]',
-        };
-
-        card.innerHTML = `
-          <div class="space-y-1 min-w-0">
-            <div class="flex flex-wrap items-center gap-2">
-              <span class="font-extrabold text-sm text-[#132645]">${escapeHTML(order.clientName || 'Sin nombre')}</span>
-              <span class="text-xs text-slate-400">${escapeHTML(order.dateStr)}</span>
-            </div>
-            <ul class="space-y-0.5">${(order.items || []).map(it => `<li class="text-xs font-bold text-[#1E3A63]">• ${it.quantity} × ${escapeHTML(it.recipeName)}</li>`).join('')}</ul>
-            <div class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500 pt-0.5">
-              <span>Total: <strong class="text-[#132645]">${formatMXN(order.finalPrice)}</strong></span>
-              <span>Utilidad: <strong class="text-emerald-700">${formatMXN(order.workshopProfit)}</strong></span>
-            </div>
-          </div>
-          <div class="flex flex-wrap items-center gap-2 shrink-0">
-            <select class="h-status-sel px-2.5 py-2 rounded-lg border text-xs font-bold outline-none ${statusColors[order.status] || 'bg-white'}">
-              ${ORDER_STATUSES.map(st => `<option value="${st}" ${order.status === st ? 'selected' : ''}>${st}</option>`).join('')}
-            </select>
-            <button type="button" data-act="load" class="px-3 py-2 rounded-lg bg-white border border-slate-200 text-xs font-bold text-[#132645]">Duplicar</button>
-            <button type="button" data-act="wa" class="px-3 py-2 rounded-lg bg-[#E5322D] text-xs font-bold text-white">Copiar WA</button>
-            <button type="button" data-act="del" class="px-2.5 py-2 rounded-lg bg-white border border-slate-200 text-xs font-bold text-[#E5322D]">Eliminar</button>
-          </div>
-        `;
-
-        card.querySelector('.h-status-sel').addEventListener('change', e => {
-          order.status = e.target.value;
-          saveState();
-          renderHistoryView();
-          showToast(`Estatus: ${order.status}`);
-        });
-        card.querySelector('[data-act="load"]').addEventListener('click', () => {
-          quoteState.clientName = order.clientName || '';
-          quoteState.deliveryDays = order.deliveryDays || '2 a 4 días hábiles';
-          quoteState.marginPercent = order.marginPercent || appState.settings.defaultMargin;
-          quoteState.isPriceManual = Boolean(order.isPriceManual);
-          quoteState.manualFinalPrice = order.finalPrice || 0;
-          quoteState.waEditedManually = false;
-          const items = Array.isArray(order.items) ? order.items : [];
-          if (items.length > 1) {
-            quoteState.cart = items.map(it => ({ ...it, id: 'li_' + Date.now() + Math.random() }));
-          } else if (items.length === 1) {
-            const it = items[0];
-            quoteState.cart = [];
-            quoteState.categoryFilter = 'Todas';
-            quoteState.recipeId = it.recipeId || appState.recetas[0].id;
-            quoteState.quantity = it.quantity || 1;
-            quoteState.selectedExtras = [...(it.selectedExtras || [])];
-            quoteState.customDesignFee = it.customDesignFee || 50;
-            quoteState.manualExtraDesc = it.manualExtraDesc || '';
-            quoteState.manualExtraAmt = it.manualExtraAmt || 0;
-            quoteState.discountPercent = it.discountPercent || 0;
-          }
-          syncQuoteInputsFromState();
-          switchTab('cotizador');
-          showToast('Cotización cargada en Cotizador');
-        });
-        card.querySelector('[data-act="wa"]').addEventListener('click', () => copyToClipboard(order.whatsappMessage || ''));
-        card.querySelector('[data-act="del"]').addEventListener('click', () => {
-          openConfirm('Eliminar cotización', `¿Eliminar el pedido de "${order.clientName || 'Sin nombre'}"?`, () => {
-            appState.historial = appState.historial.filter(x => x.id !== order.id);
-            saveState();
-            renderHistoryView();
-            showToast('Eliminado del historial');
-          });
-        });
-        list.appendChild(card);
-      });
-    }
-
-    // =========================================================================
-    // 9. PESTAÑA 3: RENDIMIENTOS
-    // =========================================================================
-    function renderPerformanceView() {
-      document.querySelectorAll('.period-btn').forEach(btn => {
-        const act = btn.dataset.period === activePeriod;
-        btn.className = act
-          ? 'period-btn px-3.5 py-2 rounded-xl text-xs font-extrabold bg-[#132645] text-white'
-          : 'period-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-[#F4F7FA] text-[#132645] border border-slate-200';
-      });
-
-      const now = new Date();
-      const curY = now.getFullYear(), curM = now.getMonth();
-      const prev = new Date(curY, curM - 1, 1);
-
-      const periodOrders = appState.historial.filter(o => {
-        if (activePeriod === 'all') return true;
-        const d = new Date(o.timestamp || Date.now());
-        if (activePeriod === 'this_month') return d.getFullYear() === curY && d.getMonth() === curM;
-        if (activePeriod === 'last_month') return d.getFullYear() === prev.getFullYear() && d.getMonth() === prev.getMonth();
-        return true;
-      });
-
-      const closedOrders = periodOrders.filter(o => o.status === 'Anticipo 50%' || o.status === 'Entregado');
-      const openQuotes = periodOrders.filter(o => o.status === 'Cotizado');
-
-      let totalSales = 0, totalCosts = 0, totalLabor = 0, totalMinutes = 0, totalProfit = 0;
-      const catStats = {};
-      EXACT_CATEGORIES.forEach(c => { catStats[c] = { sales: 0, count: 0 }; });
-
-      closedOrders.forEach(o => {
-        const orderFinal = Number(o.finalPrice) || 0;
-        totalSales += orderFinal;
-        totalCosts += (Number(o.materialsBase) || 0) + (Number(o.mermaAmount) || 0) + (Number(o.machineryTotal) || 0);
-        totalLabor += Number(o.laborCost) || 0;
-        totalMinutes += Number(o.totalMinutes) || 0;
-        totalProfit += Number(o.workshopProfit) || 0;
-
-        const items = Array.isArray(o.items) ? o.items : [];
-        const sumSug = items.reduce((s, it) => s + (Number(it.suggestedTotal) || 0), 0);
-        items.forEach(it => {
-          const cid = catStats[it.category] ? it.category : EXACT_CATEGORIES[0];
-          const weight = sumSug > 0 ? ((Number(it.suggestedTotal) || 0) / sumSug) : (1 / Math.max(1, items.length));
-          catStats[cid].sales += orderFinal * weight;
-          catStats[cid].count += 1;
-        });
-      });
-
-      const avgMargin = totalSales > 0 ? (totalProfit / totalSales) * 100 : 0;
-      document.getElementById('kpi-sales').textContent = formatMXN(totalSales);
-      document.getElementById('kpi-orders-count').textContent = `${closedOrders.length} pedidos`;
-      document.getElementById('kpi-costs').textContent = formatMXN(totalCosts);
-      document.getElementById('kpi-labor').textContent = formatMXN(totalLabor);
-      document.getElementById('kpi-hours').textContent = `${(totalMinutes / 60).toFixed(1)} h trabajadas`;
-      document.getElementById('kpi-profit').textContent = formatMXN(totalProfit);
-      document.getElementById('kpi-margin').textContent = `${avgMargin.toFixed(1)}% margen`;
-
-      const linesBox = document.getElementById('r-lines-breakdown');
-      linesBox.innerHTML = '';
-      EXACT_CATEGORIES.forEach(cat => {
-        const st = catStats[cat];
-        const pct = totalSales > 0 ? Math.round((st.sales / totalSales) * 100) : 0;
-        const row = document.createElement('div');
-        row.className = 'space-y-1.5';
-        row.innerHTML = `
-          <div class="flex justify-between text-xs sm:text-sm">
-            <span class="font-bold text-[#132645]">${escapeHTML(cat)} (${st.count})</span>
-            <span class="font-extrabold text-[#132645]">${formatMXN(st.sales)} <span class="text-[#E5322D]">(${pct}%)</span></span>
-          </div>
-          <div class="w-full h-2.5 bg-[#F4F7FA] rounded-full overflow-hidden border border-slate-200">
-            <div class="h-full bg-[#E5322D] rounded-full" style="width:${pct}%"></div>
-          </div>
-        `;
-        linesBox.appendChild(row);
-      });
-
-      const oppTotal = openQuotes.reduce((s, o) => s + (Number(o.finalPrice) || 0), 0);
-      document.getElementById('r-opp-count').textContent = `${openQuotes.length} en estatus Cotizado`;
-      document.getElementById('r-opp-total').textContent = formatMXN(oppTotal);
-    }
-
-    // =========================================================================
-    // 10. PESTAÑA 4: RECETAS E INSUMOS
-    // =========================================================================
-    function switchSubTab(subId) {
-      activeSubTab = subId;
-      document.querySelectorAll('.sub-tab-btn').forEach(btn => {
-        const act = btn.dataset.subTab === subId;
-        btn.className = act
-          ? 'sub-tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-[#132645] text-white'
-          : 'sub-tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-white border border-slate-200 text-[#132645]';
-      });
-      document.querySelectorAll('.sub-panel').forEach(p => p.classList.add('hidden'));
-      document.getElementById('sub-' + subId).classList.remove('hidden');
-
-      if (subId === 'recetas') renderRecipesList();
-      if (subId === 'insumos') renderSuppliesList();
-    }
-
-    function renderRecipesList() {
-      const fBox = document.getElementById('rec-cat-filters');
-      fBox.innerHTML = '';
-      ['Todas', ...EXACT_CATEGORIES].forEach(cat => {
-        const act = activeRecFilter === cat;
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = act
-          ? 'px-3 py-1.5 rounded-xl text-xs font-extrabold bg-[#132645] text-white'
-          : 'px-3 py-1.5 rounded-xl text-xs font-bold bg-white border border-slate-200 text-[#132645]';
-        btn.textContent = cat;
-        btn.addEventListener('click', () => { activeRecFilter = cat; renderRecipesList(); });
-        fBox.appendChild(btn);
-      });
-
-      const container = document.getElementById('recipes-list');
-      const list = activeRecFilter === 'Todas'
-        ? appState.recetas
-        : appState.recetas.filter(r => r.category === activeRecFilter);
-
-      container.innerHTML = '';
-      list.forEach(rec => {
-        const card = document.createElement('div');
-        card.className = 'bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3';
-        card.innerHTML = `
-          <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center border-b border-slate-100 pb-3">
-            <input type="text" data-rf="name" value="${escapeHTML(rec.name)}" class="sm:col-span-4 px-3 py-1.5 rounded-lg border border-slate-200 text-sm font-extrabold text-[#132645]" />
-            <select data-rf="category" class="sm:col-span-3 px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-bold text-[#132645]">
-              ${EXACT_CATEGORIES.map(c => `<option value="${c}" ${rec.category === c ? 'selected' : ''}>${c}</option>`).join('')}
-            </select>
-            <label class="sm:col-span-2 flex items-center gap-1 bg-[#F4F7FA] px-2 py-1.5 rounded-lg border border-slate-200 text-xs">
-              <span class="text-slate-500">Setup:</span>
-              <input type="number" min="0" step="any" data-rf="setupMin" value="${rec.setupMin}" class="w-full text-right font-bold bg-transparent outline-none" />
-              <span>m</span>
-            </label>
-            <label class="sm:col-span-2 flex items-center gap-1 bg-[#F4F7FA] px-2 py-1.5 rounded-lg border border-slate-200 text-xs">
-              <span class="text-slate-500">/pza:</span>
-              <input type="number" min="0" step="any" data-rf="unitMin" value="${rec.unitMin}" class="w-full text-right font-bold bg-transparent outline-none" />
-              <span>m</span>
-            </label>
-            <div class="sm:col-span-1 text-right">
-              <button type="button" class="btn-del-rec text-xs font-bold text-[#E5322D]">Borrar</button>
-            </div>
-          </div>
-          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            <div class="space-y-2">
-              <div class="flex items-center justify-between">
-                <span class="text-xs font-bold uppercase text-slate-500">Insumos por pieza</span>
-                <button type="button" class="btn-add-rec-sup text-xs font-bold text-[#E5322D]">+ Insumo</button>
-              </div>
-              <div class="rec-sup-box space-y-1.5"></div>
-            </div>
-            <div class="space-y-2">
-              <div class="flex items-center justify-between">
-                <span class="text-xs font-bold uppercase text-slate-500">Maquinaria (min/pza)</span>
-                <button type="button" class="btn-add-rec-mach text-xs font-bold text-[#E5322D]">+ Máquina</button>
-              </div>
-              <div class="rec-mach-box space-y-1.5"></div>
-            </div>
-          </div>
-        `;
-
-        card.querySelectorAll('[data-rf]').forEach(el => {
-          el.addEventListener('input', () => {
-            const f = el.dataset.rf;
-            rec[f] = (f === 'setupMin' || f === 'unitMin') ? (Number(el.value) || 0) : el.value;
-            saveState();
-          });
-        });
-
-        card.querySelector('.btn-del-rec').addEventListener('click', () => {
-          if (appState.recetas.length <= 1) { showToast('Debe quedar al menos 1 receta', 'error'); return; }
-          appState.recetas = appState.recetas.filter(x => x.id !== rec.id);
-          saveState();
-          renderRecipesList();
-        });
-
-        const supBox = card.querySelector('.rec-sup-box');
-        (rec.items || []).forEach((it, idx) => {
-          const line = document.createElement('div');
-          line.className = 'flex items-center gap-1.5';
-          line.innerHTML = `
-            <select class="flex-1 px-2 py-1.5 rounded-lg border border-slate-200 bg-[#F4F7FA] text-xs">
-              ${appState.insumos.map(s => `<option value="${s.id}" ${s.id === it.supplyId ? 'selected' : ''}>${escapeHTML(s.name)}</option>`).join('')}
-            </select>
-            <input type="number" step="any" min="0" value="${it.qty}" class="w-16 px-2 py-1.5 rounded-lg border border-slate-200 text-xs font-bold text-right" />
-            <button type="button" class="px-2 py-1 text-[#E5322D] font-bold text-xs">×</button>
-          `;
-          line.querySelector('select').addEventListener('change', e => { it.supplyId = e.target.value; saveState(); });
-          line.querySelector('input').addEventListener('input', e => { it.qty = Number(e.target.value) || 0; saveState(); });
-          line.querySelector('button').addEventListener('click', () => { rec.items.splice(idx, 1); saveState(); renderRecipesList(); });
-          supBox.appendChild(line);
-        });
-        card.querySelector('.btn-add-rec-sup').addEventListener('click', () => {
-          if (!appState.insumos.length) return;
-          rec.items.push({ supplyId: appState.insumos[0].id, qty: 1 });
-          saveState();
-          renderRecipesList();
-        });
-
-        const machBox = card.querySelector('.rec-mach-box');
-        (rec.machines || []).forEach((rm, idx) => {
-          const line = document.createElement('div');
-          line.className = 'flex items-center gap-1.5';
-          line.innerHTML = `
-            <select class="flex-1 px-2 py-1.5 rounded-lg border border-slate-200 bg-[#F4F7FA] text-xs">
-              ${appState.maquinas.map(m => `<option value="${m.id}" ${m.id === rm.machineId ? 'selected' : ''}>${escapeHTML(m.name)}</option>`).join('')}
-            </select>
-            <input type="number" step="any" min="0" value="${rm.minutes}" class="w-16 px-2 py-1.5 rounded-lg border border-slate-200 text-xs font-bold text-right" />
-            <span class="text-[11px] text-slate-400">m</span>
-            <button type="button" class="px-2 py-1 text-[#E5322D] font-bold text-xs">×</button>
-          `;
-          line.querySelector('select').addEventListener('change', e => { rm.machineId = e.target.value; saveState(); });
-          line.querySelector('input').addEventListener('input', e => { rm.minutes = Number(e.target.value) || 0; saveState(); });
-          line.querySelector('button').addEventListener('click', () => { rec.machines.splice(idx, 1); saveState(); renderRecipesList(); });
-          machBox.appendChild(line);
-        });
-        card.querySelector('.btn-add-rec-mach').addEventListener('click', () => {
-          if (!appState.maquinas.length) return;
-          rec.machines.push({ machineId: appState.maquinas[0].id, minutes: 2 });
-          saveState();
-          renderRecipesList();
-        });
-
-        container.appendChild(card);
-      });
-    }
-
-    function renderSuppliesList() {
-      const container = document.getElementById('supplies-list');
-      container.innerHTML = '';
-      EXACT_CATEGORIES.forEach(group => {
-        const items = appState.insumos.filter(s => s.category === group);
-        if (!items.length) return;
-        const card = document.createElement('div');
-        card.className = 'bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-2.5';
-        card.innerHTML = `<h3 class="text-xs font-extrabold uppercase tracking-wider text-[#132645]">${escapeHTML(group)}</h3>`;
-
-        items.forEach(sup => {
-          const uCost = getSupplyUnitCost(sup.id);
-          const row = document.createElement('div');
-          row.className = 'p-2.5 rounded-xl bg-[#F4F7FA] border border-slate-200 grid grid-cols-1 sm:grid-cols-12 gap-2 items-center';
-          row.innerHTML = `
-            <input type="text" data-f="name" value="${escapeHTML(sup.name)}" class="sm:col-span-4 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-bold text-[#132645]" />
-            <div class="sm:col-span-2 flex items-center gap-1">
-              <span class="text-xs text-slate-400 font-bold">$</span>
-              <input type="number" step="any" min="0" data-f="packagePrice" value="${sup.packagePrice}" class="w-full px-2 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-bold text-right" />
-            </div>
-            <div class="sm:col-span-2 flex items-center gap-1">
-              <span class="text-xs text-slate-400">/</span>
-              <input type="number" step="any" min="0.01" data-f="packageQty" value="${sup.packageQty}" class="w-full px-2 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-bold text-right" />
-            </div>
-            <input type="text" data-f="unit" value="${escapeHTML(sup.unit)}" class="sm:col-span-1 px-1.5 py-1.5 rounded-lg border border-slate-200 bg-white text-[11px] text-center" />
-            <div class="sm:col-span-2 text-right">
-              <span class="unit-badge inline-block px-2 py-1 rounded-lg bg-[#7BB5E6]/25 text-[#132645] text-xs font-extrabold">${formatMXN(uCost)}/${escapeHTML(sup.unit)}</span>
-            </div>
-            <div class="sm:col-span-1 text-right">
-              <button type="button" class="btn-del-sup text-xs font-bold text-[#E5322D]">Borrar</button>
-            </div>
-          `;
-          row.querySelectorAll('input').forEach(inp => {
-            inp.addEventListener('input', () => {
-              const f = inp.dataset.f;
-              sup[f] = (f === 'packagePrice' || f === 'packageQty') ? (Number(inp.value) || 0) : inp.value;
-              row.querySelector('.unit-badge').textContent = `${formatMXN(getSupplyUnitCost(sup.id))}/${sup.unit}`;
-              saveState();
-            });
-          });
-          row.querySelector('.btn-del-sup').addEventListener('click', () => {
-            appState.insumos = appState.insumos.filter(x => x.id !== sup.id);
-            saveState();
-            renderSuppliesList();
-          });
-          card.appendChild(row);
-        });
-        container.appendChild(card);
-      });
-    }
-
-    // =========================================================================
-    // 11. PESTAÑA 5: CATÁLOGO + EXPORTACIÓN PNG (9:16 Y 1:1) + PDF
-    // =========================================================================
-    function openCatalogForm(item = null) {
-      const card = document.getElementById('cat-form-card');
-      card.classList.remove('hidden');
-      if (item) {
-        document.getElementById('cat-form-title').textContent = 'Editar producto';
-        document.getElementById('cat-edit-id').value = item.id;
-        document.getElementById('cat-title').value = item.title || '';
-        document.getElementById('cat-category').value = item.category || 'Sublimación';
-        document.getElementById('cat-price-text').value = item.priceText || '';
-        document.getElementById('cat-desc').value = item.description || '';
-        document.getElementById('cat-days').value = item.deliveryDays || '';
-        tempCatalogPhoto = item.photo || null;
-      } else {
-        document.getElementById('cat-form-title').textContent = 'Nuevo producto de catálogo';
-        document.getElementById('cat-edit-id').value = '';
-        document.getElementById('cat-title').value = '';
-        document.getElementById('cat-category').value = 'Sublimación';
-        document.getElementById('cat-price-text').value = '';
-        document.getElementById('cat-desc').value = '';
-        document.getElementById('cat-days').value = '2 a 4 días hábiles';
-        tempCatalogPhoto = null;
-      }
-      updateCatalogPhotoPreview();
-    }
-
-    function updateCatalogPhotoPreview() {
-      const img = document.getElementById('cat-photo-preview');
-      const ph = document.getElementById('cat-photo-placeholder');
-      if (tempCatalogPhoto) {
-        img.src = tempCatalogPhoto;
-        img.classList.remove('hidden');
-        ph.classList.add('hidden');
-      } else {
-        img.src = '';
-        img.classList.add('hidden');
-        ph.classList.remove('hidden');
-      }
-    }
-
-    function renderCatalogView() {
-      const fBox = document.getElementById('cat-filters');
-      fBox.innerHTML = '';
-      ['Todas', ...EXACT_CATEGORIES].forEach(cat => {
-        const act = activeCatalogFilter === cat;
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = act
-          ? 'px-3.5 py-2 rounded-xl text-xs font-extrabold bg-[#132645] text-white'
-          : 'px-3.5 py-2 rounded-xl text-xs font-bold bg-white border border-slate-200 text-[#132645]';
-        btn.textContent = cat;
-        btn.addEventListener('click', () => { activeCatalogFilter = cat; renderCatalogView(); });
-        fBox.appendChild(btn);
-      });
-
-      const grid = document.getElementById('cat-grid');
-      const items = activeCatalogFilter === 'Todas'
-        ? appState.catalogo
-        : appState.catalogo.filter(it => it.category === activeCatalogFilter);
-
-      if (!items.length) {
-        grid.innerHTML = `<div class="md:col-span-2 lg:col-span-3 p-8 text-center bg-white rounded-2xl border border-dashed border-slate-300 text-slate-400 text-sm">No hay productos en esta categoría.</div>`;
-        return;
-      }
-
-      grid.innerHTML = '';
-      items.forEach(item => {
-        const card = document.createElement('div');
-        card.className = 'bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs flex flex-col';
-        const photoHTML = item.photo
-          ? `<img src="${item.photo}" alt="${escapeHTML(item.title)}" class="w-full h-full object-cover" />`
-          : `<div class="w-full h-full bg-[#132645] flex flex-col items-center justify-center p-6 text-center">
-               <div class="w-16 h-16 mb-2">${DEFAULT_LOGO_SVG}</div>
-               <span class="text-xs font-bold text-[#7BB5E6]">Sin foto aún — Edita para subir</span>
-             </div>`;
-
-        card.innerHTML = `
-          <div class="aspect-square bg-[#F4F7FA] relative overflow-hidden">
-            ${photoHTML}
-            <span class="absolute top-3 left-3 px-2.5 py-1 rounded-lg bg-[#132645]/90 text-[#7BB5E6] text-[11px] font-extrabold">${escapeHTML(item.category)}</span>
-          </div>
-          <div class="p-4 flex-1 flex flex-col justify-between space-y-3">
-            <div class="space-y-1">
-              <h3 class="text-base font-extrabold text-[#132645]">${escapeHTML(item.title)}</h3>
-              <p class="text-lg font-black text-[#E5322D]">${escapeHTML(item.priceText)}</p>
-              <p class="text-xs text-slate-600 leading-relaxed">${escapeHTML(item.description)}</p>
-              <p class="text-[11px] font-semibold text-[#1E3A63] pt-1">Elaboración: ${escapeHTML(item.deliveryDays || '')}</p>
-            </div>
-            <div class="space-y-2 pt-2 border-t border-slate-100">
-              <div class="grid grid-cols-2 gap-2">
-                <button type="button" data-act="png-916" class="py-2 px-2 rounded-xl bg-[#132645] text-white text-[11px] font-bold">PNG 9:16</button>
-                <button type="button" data-act="png-11" class="py-2 px-2 rounded-xl bg-[#7BB5E6]/25 text-[#132645] text-[11px] font-extrabold">PNG 1:1</button>
-              </div>
-              <div class="flex items-center justify-between pt-1">
-                <button type="button" data-act="edit" class="text-xs font-bold text-[#1E3A63]">Editar</button>
-                <button type="button" data-act="del" class="text-xs font-bold text-[#E5322D]">Eliminar</button>
-              </div>
-            </div>
-          </div>
-        `;
-        card.querySelector('[data-act="png-916"]').addEventListener('click', () => exportCatalogCardPNG(item, '9:16'));
-        card.querySelector('[data-act="png-11"]').addEventListener('click', () => exportCatalogCardPNG(item, '1:1'));
-        card.querySelector('[data-act="edit"]').addEventListener('click', () => openCatalogForm(item));
-        card.querySelector('[data-act="del"]').addEventListener('click', () => {
-          openConfirm('Eliminar producto', `¿Eliminar "${item.title}" del catálogo?`, () => {
-            appState.catalogo = appState.catalogo.filter(x => x.id !== item.id);
-            saveState();
-            renderCatalogView();
-            showToast('Producto eliminado');
-          });
-        });
-        grid.appendChild(card);
-      });
-    }
-
-    function drawRoundRect(ctx, x, y, w, h, r) {
-      ctx.beginPath();
-      ctx.moveTo(x + r, y);
-      ctx.arcTo(x + w, y, x + w, y + h, r);
-      ctx.arcTo(x + w, y + h, x, y + h, r);
-      ctx.arcTo(x, y + h, x, y, r);
-      ctx.arcTo(x, y, x + w, y, r);
-      ctx.closePath();
-    }
-
-    function wrapCanvasText(ctx, text, x, y, maxWidth, lineHeight, maxLines = 4) {
-      const words = String(text || '').split(' ');
-      let line = '', lines = [];
-      for (let i = 0; i < words.length; i++) {
-        const testLine = line + (line ? ' ' : '') + words[i];
-        if (ctx.measureText(testLine).width > maxWidth && line) { lines.push(line); line = words[i]; }
-        else line = testLine;
-      }
-      if (line) lines.push(line);
-      lines = lines.slice(0, maxLines);
-      lines.forEach((l, idx) => ctx.fillText(l, x, y + idx * lineHeight));
-      return y + lines.length * lineHeight;
-    }
-
-    function loadImageAsync(src) {
-      return new Promise(resolve => {
-        if (!src) return resolve(null);
-        const img = new Image();
-        img.onload = () => resolve(img);
-        img.onerror = () => resolve(null);
-        img.src = src;
-      });
-    }
-
-    async function exportCatalogCardPNG(item, ratio) {
-      showToast(`Generando tarjeta ${ratio}...`);
-      const isStory = ratio === '9:16';
-      const W = 1080, H = isStory ? 1920 : 1080;
-      const canvas = document.createElement('canvas');
-      canvas.width = W; canvas.height = H;
-      const ctx = canvas.getContext('2d');
-
-      ctx.fillStyle = '#132645'; ctx.fillRect(0, 0, W, H);
-      ctx.fillStyle = '#0D1B33'; ctx.fillRect(0, 0, W, isStory ? 230 : 145);
-      ctx.fillStyle = '#7BB5E6'; ctx.fillRect(0, isStory ? 230 : 145, W, 6);
-
-      const logoImg = appState.brandLogo
-        ? await loadImageAsync(appState.brandLogo)
-        : await loadImageAsync('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(DEFAULT_LOGO_SVG.trim()));
-
-      if (isStory) {
-        if (logoImg) ctx.drawImage(logoImg, 80, 45, 140, 140);
-        ctx.fillStyle = '#FFFFFF'; ctx.font = '900 44px Inter, sans-serif'; ctx.textAlign = 'left';
-        ctx.fillText("CRAFTSMAN'S ODYSSEY", 245, 110);
-        ctx.fillStyle = '#7BB5E6'; ctx.font = '600 28px Inter, sans-serif';
-        ctx.fillText('Playa del Carmen • Personalizados', 245, 155);
-      } else {
-        if (logoImg) ctx.drawImage(logoImg, 60, 22, 100, 100);
-        ctx.fillStyle = '#FFFFFF'; ctx.font = '900 36px Inter, sans-serif'; ctx.textAlign = 'left';
-        ctx.fillText("CRAFTSMAN'S ODYSSEY", 180, 72);
-        ctx.fillStyle = '#7BB5E6'; ctx.font = '600 22px Inter, sans-serif';
-        ctx.fillText('Playa del Carmen • Personalizados', 180, 106);
-      }
-
-      const photoSize = isStory ? 840 : 470;
-      const photoX = (W - photoSize) / 2, photoY = isStory ? 300 : 185;
-      drawRoundRect(ctx, photoX - 10, photoY - 10, photoSize + 20, photoSize + 20, 36);
-      ctx.fillStyle = '#FFFFFF'; ctx.fill();
-
-      const prodImg = await loadImageAsync(item.photo);
-      ctx.save();
-      drawRoundRect(ctx, photoX, photoY, photoSize, photoSize, 28);
-      ctx.clip();
-      if (prodImg) {
-        const scale = Math.max(photoSize / prodImg.width, photoSize / prodImg.height);
-        const dw = prodImg.width * scale, dh = prodImg.height * scale;
-        ctx.drawImage(prodImg, photoX + (photoSize - dw) / 2, photoY + (photoSize - dh) / 2, dw, dh);
-      } else {
-        ctx.fillStyle = '#1E3A63'; ctx.fillRect(photoX, photoY, photoSize, photoSize);
-        if (logoImg) {
-          const ls = photoSize * 0.45;
-          ctx.drawImage(logoImg, photoX + (photoSize - ls) / 2, photoY + (photoSize - ls) / 2, ls, ls);
-        }
-      }
-      ctx.restore();
-
-      const catText = (item.category || '').toUpperCase();
-      ctx.font = isStory ? '800 24px Inter, sans-serif' : '800 18px Inter, sans-serif';
-      const catW = ctx.measureText(catText).width + 44;
-      const catY = photoY + photoSize + (isStory ? 45 : 26);
-      drawRoundRect(ctx, (W - catW) / 2, catY, catW, isStory ? 46 : 36, 20);
-      ctx.fillStyle = '#1E3A63'; ctx.fill();
-      ctx.strokeStyle = '#7BB5E6'; ctx.lineWidth = 2; ctx.stroke();
-      ctx.fillStyle = '#7BB5E6'; ctx.textAlign = 'center';
-      ctx.fillText(catText, W / 2, catY + (isStory ? 31 : 24));
-
-      ctx.fillStyle = '#FFFFFF';
-      ctx.font = isStory ? '900 54px Inter, sans-serif' : '900 40px Inter, sans-serif';
-      const titleY = catY + (isStory ? 115 : 80);
-      ctx.fillText(item.title, W / 2, titleY, W - 120);
-
-      ctx.fillStyle = '#E2E8F0';
-      ctx.font = isStory ? '500 32px Inter, sans-serif' : '500 22px Inter, sans-serif';
-      const afterDescY = wrapCanvasText(ctx, item.description, W / 2, titleY + (isStory ? 58 : 40), W - 160, isStory ? 44 : 30, isStory ? 3 : 2);
-
-      const priceText = item.priceText || 'Cotiza por WhatsApp';
-      ctx.font = isStory ? '900 54px Inter, sans-serif' : '900 40px Inter, sans-serif';
-      const priceW = Math.min(W - 140, Math.max(420, ctx.measureText(priceText).width + 100));
-      const priceH = isStory ? 105 : 78;
-      const priceY = Math.min(H - (isStory ? 260 : 155), afterDescY + (isStory ? 40 : 20));
-      drawRoundRect(ctx, (W - priceW) / 2, priceY, priceW, priceH, 24);
-      ctx.fillStyle = '#E5322D'; ctx.fill();
-      ctx.fillStyle = '#FFFFFF'; ctx.fillText(priceText, W / 2, priceY + (isStory ? 70 : 53));
-
-      if (item.deliveryDays) {
-        ctx.fillStyle = '#7BB5E6';
-        ctx.font = isStory ? '700 28px Inter, sans-serif' : '700 20px Inter, sans-serif';
-        ctx.fillText(`Elaboración: ${item.deliveryDays}`, W / 2, priceY + priceH + (isStory ? 46 : 30));
-      }
-
-      ctx.fillStyle = '#0D1B33'; ctx.fillRect(0, H - (isStory ? 95 : 62), W, isStory ? 95 : 62);
-      ctx.fillStyle = '#FFFFFF';
-      ctx.font = isStory ? '700 26px Inter, sans-serif' : '700 19px Inter, sans-serif';
-      ctx.fillText("Craftsman's Odyssey • Anticipo 50%", W / 2, H - (isStory ? 38 : 23));
-
-      const link = document.createElement('a');
-      const slug = (item.title || 'producto').toLowerCase().replace(/[^a-z0-9]+/g, '-');
-      link.download = `craftsmans-odyssey-${slug}-${ratio.replace(':', 'x')}.png`;
-      link.href = canvas.toDataURL('image/png');
-      link.click();
-      showToast(`Imagen ${ratio} descargada`);
-    }
-
-    function exportCatalogPDF() {
-      const items = activeCatalogFilter === 'Todas'
-        ? appState.catalogo
-        : appState.catalogo.filter(it => it.category === activeCatalogFilter);
-      if (!items.length) { showToast('No hay productos para exportar', 'error'); return; }
-
-      const logoHtml = appState.brandLogo
-        ? `<img src="${appState.brandLogo}" style="width:70px;height:70px;object-fit:contain;border-radius:12px;" />`
-        : `<div style="width:70px;height:70px;">${DEFAULT_LOGO_SVG}</div>`;
-
-      document.getElementById('print-catalog-area').innerHTML = `
-        <div style="font-family: Inter, sans-serif; color: #132645;">
-          <div style="background:#132645; color:#FFFFFF; padding:22px 26px; border-radius:16px; display:flex; align-items:center; justify-content:space-between; margin-bottom:22px;">
-            <div style="display:flex; align-items:center; gap:14px;">
-              ${logoHtml}
-              <div>
-                <h1 style="margin:0; font-size:22px; font-weight:900;">CRAFTSMAN'S ODYSSEY</h1>
-                <p style="margin:4px 0 0; font-size:12px; color:#7BB5E6; font-weight:600;">Playa del Carmen • Sublimación, Ramos y Papelería</p>
-              </div>
-            </div>
-            <div style="text-align:right; font-size:11px; color:#7BB5E6; font-weight:700;">Anticipo 50% para agendar</div>
-          </div>
-          <div style="display:grid; grid-template-columns: repeat(2, 1fr); gap:16px;">
-            ${items.map(item => `
-              <div class="print-card" style="border:1.5px solid #CBD5E1; border-radius:16px; overflow:hidden; background:#FFFFFF;">
-                <div style="height:200px; background:#F4F7FA; display:flex; align-items:center; justify-content:center; overflow:hidden;">
-                  ${item.photo ? `<img src="${item.photo}" style="width:100%;height:100%;object-fit:cover;" />` : `<div style="width:76px;height:76px;">${DEFAULT_LOGO_SVG}</div>`}
-                </div>
-                <div style="padding:14px;">
-                  <div style="font-size:10px; font-weight:800; color:#1E3A63; text-transform:uppercase;">${escapeHTML(item.category)}</div>
-                  <h2 style="margin:4px 0 6px; font-size:15px; font-weight:800; color:#132645;">${escapeHTML(item.title)}</h2>
-                  <p style="margin:0 0 10px; font-size:11px; color:#475569; line-height:1.4;">${escapeHTML(item.description)}</p>
-                  <div style="display:flex; justify-content:space-between; border-top:1px solid #E2E8F0; padding-top:8px;">
-                    <span style="font-size:15px; font-weight:900; color:#E5322D;">${escapeHTML(item.priceText)}</span>
-                    <span style="font-size:10px; color:#64748B; font-weight:600;">${escapeHTML(item.deliveryDays || '')}</span>
-                  </div>
-                </div>
-              </div>
-            `).join('')}
-          </div>
-        </div>
-      `;
-      setTimeout(() => window.print(), 150);
-    }
-
-    // =========================================================================
-    // 12. PESTAÑA 6: MAQUINARIA Y AJUSTES
-    // =========================================================================
-    function renderMachineryAndSettings() {
-      renderBrandLogoElements();
-      const list = document.getElementById('machines-list');
-      list.innerHTML = '';
-
-      appState.maquinas.forEach((mach, idx) => {
-        const hrRate = getMachineHourlyRate(mach);
-        const row = document.createElement('div');
-        row.className = 'p-3.5 rounded-xl bg-[#F4F7FA] border border-slate-200 grid grid-cols-1 sm:grid-cols-12 gap-2 items-center';
-        row.innerHTML = `
-          <div class="sm:col-span-3">
-            <label class="block text-[10px] font-bold uppercase text-slate-400">Equipo</label>
-            <input type="text" data-mf="name" value="${escapeHTML(mach.name)}" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-bold text-[#132645]" />
-          </div>
-          <div class="sm:col-span-2">
-            <label class="block text-[10px] font-bold uppercase text-slate-400">Costo ($)</label>
-            <input type="number" min="0" step="any" data-mf="cost" value="${mach.cost}" class="w-full px-2 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-bold text-right" />
-          </div>
-          <div class="sm:col-span-2">
-            <label class="block text-[10px] font-bold uppercase text-slate-400">Vida útil (h)</label>
-            <input type="number" min="1" step="any" data-mf="lifeHours" value="${mach.lifeHours}" class="w-full px-2 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-bold text-right" />
-          </div>
-          <div class="sm:col-span-2">
-            <label class="block text-[10px] font-bold uppercase text-slate-400">Watts</label>
-            <input type="number" min="0" step="any" data-mf="watts" value="${mach.watts}" class="w-full px-2 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-bold text-right" />
-          </div>
-          <div class="sm:col-span-2 text-right">
-            <p class="mach-hr text-xs font-extrabold text-[#132645]">${formatMXN(hrRate)}/h</p>
-            <p class="mach-min text-[11px] font-bold text-[#E5322D]">${formatMXN(hrRate / 60)}/min</p>
-          </div>
-          <div class="sm:col-span-1 text-right">
-            <button type="button" class="text-xs font-bold text-[#E5322D]">Borrar</button>
-          </div>
-        `;
-        row.querySelectorAll('input').forEach(inp => {
-          inp.addEventListener('input', () => {
-            const f = inp.dataset.mf;
-            mach[f] = f === 'name' ? inp.value : (Number(inp.value) || 0);
-            const hr = getMachineHourlyRate(mach);
-            row.querySelector('.mach-hr').textContent = `${formatMXN(hr)}/h`;
-            row.querySelector('.mach-min').textContent = `${formatMXN(hr / 60)}/min`;
-            saveState();
-          });
-        });
-        row.querySelector('button').addEventListener('click', () => {
-          appState.maquinas.splice(idx, 1);
-          saveState();
-          renderMachineryAndSettings();
-        });
-        list.appendChild(row);
-      });
-
-      document.getElementById('set-hourly').value = appState.settings.hourlyRate;
-      document.getElementById('set-cfe').value = appState.settings.cfeRate;
-      document.getElementById('set-merma').value = appState.settings.mermaPercent;
-      document.getElementById('set-margin').value = appState.settings.defaultMargin;
-    }
-
-    // =========================================================================
-    // 13. EVENTOS E INICIO DE LA APLICACIÓN
-    // =========================================================================
-    document.addEventListener('DOMContentLoaded', () => {
-      // Navegación (móvil y escritorio)
-      document.querySelectorAll('[data-tab]').forEach(btn => {
-        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
-      });
-
-      // Modal de confirmación
-      document.getElementById('btn-confirm-cancel').addEventListener('click', () => {
-        document.getElementById('confirm-modal').classList.add('hidden');
-        confirmCallback = null;
-      });
-      document.getElementById('btn-confirm-ok').addEventListener('click', () => {
-        document.getElementById('confirm-modal').classList.add('hidden');
-        if (typeof confirmCallback === 'function') confirmCallback();
-        confirmCallback = null;
-      });
-
-      // Cotizador
-      document.getElementById('q-client').addEventListener('input', e => {
-        quoteState.clientName = e.target.value;
-        quoteState.waEditedManually = false;
-        updateQuoteUI();
-      });
-      document.getElementById('q-days').addEventListener('input', e => {
-        quoteState.deliveryDays = e.target.value;
-        quoteState.waEditedManually = false;
-        updateQuoteUI();
-      });
+// ... existing code ... -->
       document.getElementById('q-recipe').addEventListener('change', e => {
         quoteState.recipeId = e.target.value;
+        quoteState.customUnitPrice = null;
         if (!quoteState.cart.length) { quoteState.isPriceManual = false; quoteState.waEditedManually = false; }
         updateQuoteUI();
       });
-
-      const setQuantity = newQty => {
-        const q = Math.max(1, parseInt(newQty, 10) || 1);
-        quoteState.quantity = q;
-        document.getElementById('q-qty').value = q;
-        const autoDisc = getAutoVolumeDiscount(q);
-        quoteState.discountPercent = autoDisc;
-        document.getElementById('q-discount').value = autoDisc;
-        if (!quoteState.cart.length) { quoteState.isPriceManual = false; quoteState.waEditedManually = false; }
-        updateQuoteUI();
-      };
-
-      document.getElementById('btn-qty-dec').addEventListener('click', () => setQuantity(quoteState.quantity - 1));
-      document.getElementById('btn-qty-inc').addEventListener('click', () => setQuantity(quoteState.quantity + 1));
-      document.getElementById('q-qty').addEventListener('input', e => setQuantity(e.target.value));
-      document.querySelectorAll('.quick-qty-btn').forEach(btn => {
-        btn.addEventListener('click', () => setQuantity(btn.dataset.quickQty));
-      });
-
-      document.getElementById('q-design-fee').addEventListener('input', e => {
-        quoteState.customDesignFee = Number(e.target.value) || 0;
-        renderQuoteExtras();
-        updateQuoteUI();
-      });
-      document.getElementById('q-manual-extra-desc').addEventListener('input', e => {
-        quoteState.manualExtraDesc = e.target.value;
-        quoteState.waEditedManually = false;
-        updateQuoteUI();
-      });
-      document.getElementById('q-manual-extra-amt').addEventListener('input', e => {
-        quoteState.manualExtraAmt = Number(e.target.value) || 0;
-        if (!quoteState.cart.length) quoteState.isPriceManual = false;
-        updateQuoteUI();
-      });
+// ... existing code ... -->
       document.getElementById('q-discount').addEventListener('input', e => {
         quoteState.discountPercent = Math.min(50, Math.max(0, Number(e.target.value) || 0));
         if (!quoteState.cart.length) quoteState.isPriceManual = false;
+        updateQuoteUI();
+      });
+
+      document.getElementById('q-unit-sale-price').addEventListener('input', e => {
+        const val = e.target.value;
+        quoteState.customUnitPrice = val === '' ? null : Math.max(0, Number(val) || 0);
+        if (!quoteState.cart.length) {
+          quoteState.isPriceManual = false;
+          quoteState.waEditedManually = false;
+        }
+        updateQuoteUI();
+      });
+
+      document.getElementById('btn-use-sug-unit').addEventListener('click', () => {
+        quoteState.customUnitPrice = null;
+        if (!quoteState.cart.length) {
+          quoteState.isPriceManual = false;
+          quoteState.waEditedManually = false;
+        }
         updateQuoteUI();
       });
 
@@ -2499,87 +1220,20 @@ _Cotización válida por 7 días._ ¿Te gustaría que lo agendemos? 🙌`;
           manualExtraDesc: quoteState.manualExtraDesc,
           manualExtraAmt: quoteState.manualExtraAmt,
           discountPercent: quoteState.discountPercent,
+          customUnitPrice: quoteState.customUnitPrice,
         });
         quoteState.quantity = 1;
         quoteState.selectedExtras = [];
         quoteState.manualExtraDesc = '';
         quoteState.manualExtraAmt = 0;
         quoteState.discountPercent = 0;
+        quoteState.customUnitPrice = null;
         quoteState.isPriceManual = false;
         quoteState.waEditedManually = false;
         syncQuoteInputsFromState();
         showToast('Producto agregado al pedido');
       });
-
-      document.getElementById('btn-clear-cart').addEventListener('click', () => {
-        quoteState.cart = [];
-        quoteState.isPriceManual = false;
-        quoteState.waEditedManually = false;
-        renderCartList();
-        updateQuoteUI();
-        showToast('Lista vaciada');
-      });
-
-      document.getElementById('q-margin').addEventListener('input', e => {
-        quoteState.marginPercent = Number(e.target.value) || 0;
-        document.getElementById('q-margin-range').value = Math.min(150, Math.max(10, quoteState.marginPercent));
-        quoteState.isPriceManual = false;
-        quoteState.waEditedManually = false;
-        renderCartList();
-        updateQuoteUI();
-      });
-      document.getElementById('q-margin-range').addEventListener('input', e => {
-        quoteState.marginPercent = Number(e.target.value) || 0;
-        document.getElementById('q-margin').value = quoteState.marginPercent;
-        quoteState.isPriceManual = false;
-        quoteState.waEditedManually = false;
-        renderCartList();
-        updateQuoteUI();
-      });
-      document.getElementById('q-final-price').addEventListener('input', e => {
-        quoteState.isPriceManual = true;
-        quoteState.manualFinalPrice = Number(e.target.value) || 0;
-        quoteState.waEditedManually = false;
-        updateQuoteUI();
-      });
-      document.getElementById('btn-restore-sug').addEventListener('click', () => {
-        quoteState.isPriceManual = false;
-        quoteState.waEditedManually = false;
-        updateQuoteUI();
-      });
-      document.getElementById('q-wa-preview').addEventListener('input', () => {
-        quoteState.waEditedManually = true;
-      });
-
-      document.getElementById('btn-copy-wa').addEventListener('click', () => {
-        copyToClipboard(document.getElementById('q-wa-preview').value);
-      });
-      document.getElementById('btn-save-order').addEventListener('click', () => {
-        const summary = calculateOrderSummary();
-        const now = new Date();
-        appState.historial.unshift({
-          id: 'ord_' + Date.now(),
-          timestamp: now.getTime(),
-          dateStr: now.toLocaleDateString('es-MX', { day: '2-digit', month: 'short', year: 'numeric' }),
-          clientName: quoteState.clientName.trim() || 'Cliente sin nombre',
-          deliveryDays: quoteState.deliveryDays,
-          status: 'Cotizado',
-          marginPercent: quoteState.marginPercent,
-          isPriceManual: quoteState.isPriceManual,
-          finalPrice: summary.finalPrice,
-          totalCost: summary.totalCost,
-          materialsBase: summary.materialsBase,
-          mermaAmount: summary.mermaAmount,
-          machineryTotal: summary.machineryTotal,
-          laborCost: summary.laborCost,
-          totalMinutes: summary.totalMinutes,
-          workshopProfit: summary.workshopProfit,
-          items: summary.lines,
-          whatsappMessage: document.getElementById('q-wa-preview').value,
-        });
-        saveState();
-        showToast('Guardado en Historial');
-      });
+// ... existing code ... -->
       document.getElementById('btn-clear-quote').addEventListener('click', () => {
         quoteState.clientName = '';
         quoteState.quantity = 1;
@@ -2587,190 +1241,11 @@ _Cotización válida por 7 días._ ¿Te gustaría que lo agendemos? 🙌`;
         quoteState.manualExtraDesc = '';
         quoteState.manualExtraAmt = 0;
         quoteState.discountPercent = 0;
+        quoteState.customUnitPrice = null;
         quoteState.cart = [];
         quoteState.isPriceManual = false;
         quoteState.waEditedManually = false;
         syncQuoteInputsFromState();
         showToast('Listo para nuevo pedido');
       });
-
-      // Historial y Rendimientos
-      document.getElementById('h-search').addEventListener('input', renderHistoryView);
-      document.querySelectorAll('.period-btn').forEach(btn => {
-        btn.addEventListener('click', () => { activePeriod = btn.dataset.period; renderPerformanceView(); });
-      });
-
-      // Recetas e Insumos
-      document.querySelectorAll('.sub-tab-btn').forEach(btn => {
-        btn.addEventListener('click', () => switchSubTab(btn.dataset.subTab));
-      });
-      document.getElementById('btn-add-supply').addEventListener('click', () => {
-        const name = document.getElementById('add-sup-name').value.trim();
-        const price = Number(document.getElementById('add-sup-price').value) || 0;
-        const qty = Number(document.getElementById('add-sup-qty').value) || 1;
-        const unit = document.getElementById('add-sup-unit').value.trim() || 'pza';
-        if (!name) { showToast('Escribe el nombre del insumo', 'error'); return; }
-        appState.insumos.push({
-          id: 's_' + Date.now(),
-          name,
-          category: document.getElementById('add-sup-cat').value,
-          packagePrice: price,
-          packageQty: qty > 0 ? qty : 1,
-          unit,
-        });
-        document.getElementById('add-sup-name').value = '';
-        document.getElementById('add-sup-price').value = '';
-        document.getElementById('add-sup-qty').value = '';
-        saveState();
-        renderSuppliesList();
-        showToast('Insumo agregado');
-      });
-      document.getElementById('btn-add-recipe').addEventListener('click', () => {
-        appState.recetas.push({
-          id: 'r_' + Date.now(),
-          category: activeRecFilter === 'Todas' ? 'Sublimación' : activeRecFilter,
-          name: 'Nueva Receta',
-          setupMin: 10,
-          unitMin: 5,
-          baseDesc: 'Producto personalizado',
-          items: appState.insumos.length ? [{ supplyId: appState.insumos[0].id, qty: 1 }] : [],
-          machines: [],
-        });
-        saveState();
-        renderRecipesList();
-        showToast('Receta agregada');
-      });
-
-      // Catálogo
-      document.getElementById('btn-toggle-cat-form').addEventListener('click', () => openCatalogForm(null));
-      document.getElementById('btn-close-cat-form').addEventListener('click', () => document.getElementById('cat-form-card').classList.add('hidden'));
-      document.getElementById('btn-cancel-cat').addEventListener('click', () => document.getElementById('cat-form-card').classList.add('hidden'));
-      document.getElementById('btn-export-pdf').addEventListener('click', exportCatalogPDF);
-      document.getElementById('cat-photo-input').addEventListener('change', async e => {
-        const file = e.target.files[0];
-        if (!file) return;
-        try {
-          tempCatalogPhoto = await compressImageFile(file, 600, 0.78, false);
-          updateCatalogPhotoPreview();
-          showToast('Foto cargada');
-        } catch (err) {
-          showToast('Error al procesar la foto', 'error');
-        }
-        e.target.value = '';
-      });
-      document.getElementById('btn-save-cat').addEventListener('click', () => {
-        const title = document.getElementById('cat-title').value.trim();
-        if (!title) { showToast('Escribe un título', 'error'); return; }
-        const editId = document.getElementById('cat-edit-id').value;
-        const payload = {
-          id: editId || ('cat_' + Date.now()),
-          title,
-          category: document.getElementById('cat-category').value,
-          priceText: document.getElementById('cat-price-text').value.trim() || 'Cotizar',
-          description: document.getElementById('cat-desc').value.trim(),
-          deliveryDays: document.getElementById('cat-days').value.trim(),
-          photo: tempCatalogPhoto,
-        };
-        if (editId) {
-          const idx = appState.catalogo.findIndex(x => x.id === editId);
-          if (idx >= 0) appState.catalogo[idx] = payload;
-        } else {
-          appState.catalogo.unshift(payload);
-        }
-        saveState();
-        document.getElementById('cat-form-card').classList.add('hidden');
-        renderCatalogView();
-        showToast('Producto guardado en catálogo');
-      });
-
-      // Ajustes, Logo y Respaldo
-      document.getElementById('input-brand-logo').addEventListener('change', async e => {
-        const file = e.target.files[0];
-        if (!file) return;
-        try {
-          appState.brandLogo = await compressImageFile(file, 360, 0.9, true);
-          saveState();
-          renderBrandLogoElements();
-          showToast('Logo guardado');
-        } catch (err) {
-          showToast('Error al cargar logo', 'error');
-        }
-        e.target.value = '';
-      });
-      document.getElementById('btn-reset-logo').addEventListener('click', () => {
-        appState.brandLogo = null;
-        saveState();
-        renderBrandLogoElements();
-        showToast('Logo restaurado');
-      });
-      document.getElementById('btn-add-machine').addEventListener('click', () => {
-        appState.maquinas.push({ id: 'm_' + Date.now(), name: 'Nuevo Equipo', cost: 1000, lifeHours: 1000, watts: 100 });
-        saveState();
-        renderMachineryAndSettings();
-      });
-
-      const bindSetting = (id, key) => {
-        document.getElementById(id).addEventListener('input', e => {
-          appState.settings[key] = Number(e.target.value) || 0;
-          saveState();
-          if (key === 'cfeRate') renderMachineryAndSettings();
-        });
-      };
-      bindSetting('set-hourly', 'hourlyRate');
-      bindSetting('set-cfe', 'cfeRate');
-      bindSetting('set-merma', 'mermaPercent');
-      bindSetting('set-margin', 'defaultMargin');
-
-      document.getElementById('btn-export-json').addEventListener('click', () => {
-        const blob = new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `respaldo-craftsmans-odyssey-${new Date().toISOString().slice(0, 10)}.json`;
-        a.click();
-        URL.revokeObjectURL(url);
-        showToast('Respaldo JSON descargado');
-      });
-      document.getElementById('input-import-json').addEventListener('change', e => {
-        const file = e.target.files[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = ev => {
-          try {
-            const parsed = JSON.parse(ev.target.result);
-            if (!Array.isArray(parsed.insumos) || !Array.isArray(parsed.recetas)) throw new Error('inválido');
-            appState = parsed;
-            saveState();
-            renderBrandLogoElements();
-            syncQuoteInputsFromState();
-            renderMachineryAndSettings();
-            showToast('Respaldo importado');
-          } catch (err) {
-            showToast('Archivo JSON inválido', 'error');
-          }
-        };
-        reader.readAsText(file);
-        e.target.value = '';
-      });
-      document.getElementById('btn-reset-factory').addEventListener('click', () => {
-        openConfirm('Restaurar datos base', '¿Restaurar todos los insumos, recetas, maquinaria y catálogo a los datos iniciales?', () => {
-          appState = deepClone(DEFAULT_STATE);
-          saveState();
-          quoteState.categoryFilter = 'Todas';
-          quoteState.recipeId = appState.recetas[0].id;
-          quoteState.cart = [];
-          renderBrandLogoElements();
-          syncQuoteInputsFromState();
-          renderMachineryAndSettings();
-          showToast('Datos base restaurados');
-        });
-      });
-
-      // Arranque inicial
-      renderBrandLogoElements();
-      syncQuoteInputsFromState();
-      switchTab('cotizador');
-    });
-  </script>
-</body>
-</html>
+// ... existing code ... -->
