@@ -4294,5 +4294,201 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   }
 })();
 </script>
+  <!-- ============ FIX: Estabilizar catálogo y selector de estado ============ -->
+<script>
+(function () {
+  var oldGrid = document.getElementById('cat-grid');
+  if (oldGrid && oldGrid.parentNode) {
+    Array.prototype.forEach.call(oldGrid.children, function (card) {
+      card.querySelectorAll('.co-status-badge').forEach(function (b) { b.remove(); });
+      card.querySelectorAll('.co-status-select').forEach(function (s) {
+        var p = s.parentNode;
+        if (p && p !== card && p.querySelectorAll('select').length === 1) p.remove();
+        else s.remove();
+      });
+      card.removeAttribute('data-co-status');
+    });
+    var newGrid = oldGrid.cloneNode(true);
+    oldGrid.parentNode.replaceChild(newGrid, oldGrid);
+  }
+
+  var STATUS_KEY = 'craftsmans_cat_status_v1';
+
+  function loadMap() {
+    try { return JSON.parse(localStorage.getItem(STATUS_KEY) || '{}'); } catch (_) { return {}; }
+  }
+  function saveMap(map) {
+    try { localStorage.setItem(STATUS_KEY, JSON.stringify(map)); } catch (_) {}
+  }
+  function titleKey(str) {
+    return String(str || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
+  }
+  function getCardTitle(card) {
+    var els = card.querySelectorAll('h1, h2, h3, h4, h5, strong, b, .section-title, div');
+    for (var i = 0; i < els.length; i++) {
+      var el = els[i];
+      if (el.closest('label, .poster-check-row')) continue;
+      var t = (el.textContent || '').trim();
+      if (t && t.length > 2 && t.length < 90 && t.indexOf('$') === -1 &&
+          !/^(sublimación|ramos de limpiapipas|papelería creativa|incluir en póster|estado:|disponible|bajo pedido|agotado)$/i.test(t)) {
+        if (!el.querySelector('button, select, input')) return t;
+      }
+    }
+    return 'Producto';
+  }
+
+  function ensureFilterCheckbox() {
+    var searchInput = document.getElementById('cat-search-input');
+    if (!searchInput) return document.getElementById('co-only-available');
+    if (document.getElementById('co-only-available')) return document.getElementById('co-only-available');
+
+    var card = searchInput.closest('.card') || searchInput.parentNode.parentNode;
+    var wrap = document.createElement('div');
+    wrap.style.cssText = 'margin-top:10px;padding-top:10px;border-top:1px dashed #CBD5E1;';
+    wrap.innerHTML =
+      '<label class="extra-check-label" style="padding:4px 0;display:flex;align-items:center;gap:8px;">' +
+        '<input id="co-only-available" type="checkbox" style="width:18px;height:18px;accent-color:#E5322D;" />' +
+        '<span>Solo disponibles (ocultar agotados)</span>' +
+      '</label>';
+    card.appendChild(wrap);
+    var chk = document.getElementById('co-only-available');
+    chk.addEventListener('change', applyAllFilters);
+    return chk;
+  }
+
+  function applyAllFilters() {
+    var grid = document.getElementById('cat-grid');
+    if (!grid) return;
+    var searchInput = document.getElementById('cat-search-input');
+    var onlyAvail = document.getElementById('co-only-available');
+    var q = searchInput ? (searchInput.value || '').trim().toLowerCase() : '';
+    var hideAgotados = onlyAvail && onlyAvail.checked;
+    var map = loadMap();
+
+    Array.prototype.forEach.call(grid.children, function (card) {
+      var title = getCardTitle(card);
+      var key = titleKey(title);
+      var status = map[key] || 'disponible';
+      var txt = (card.textContent || '').toLowerCase();
+
+      var matchSearch = !q || txt.indexOf(q) !== -1;
+      var hide = hideAgotados && status === 'agotado';
+
+      card.style.display = (!matchSearch || hide) ? 'none' : '';
+    });
+  }
+
+  function buildStatusUI(card) {
+    if (card.getAttribute('data-co-status-fixed') === '1') return;
+    card.setAttribute('data-co-status-fixed', '1');
+
+    var title = getCardTitle(card);
+    var key = titleKey(title);
+    var map = loadMap();
+    var status = map[key] || 'disponible';
+
+    var badge = document.createElement('div');
+    badge.className = 'co-status-badge';
+    badge.style.cssText = 'margin:8px 0 2px 0;';
+
+    var box = document.createElement('div');
+    box.className = 'co-status-box';
+    box.style.cssText = 'margin:8px 0 10px 0;display:flex;align-items:center;gap:8px;position:relative;z-index:5;';
+    box.innerHTML = '<span style="font-size:11px;font-weight:800;color:#475569;text-transform:uppercase;">Estado:</span>';
+
+    var sel = document.createElement('select');
+    sel.className = 'co-status-select';
+    sel.style.cssText = 'flex:1;min-height:40px;padding:8px 10px;border-radius:10px;border:1.5px solid #CBD5E1;background:#fff;color:#132645;font-size:16px;font-weight:800;pointer-events:auto;';
+    [
+      { v: 'disponible', l: 'Disponible' },
+      { v: 'bajo_pedido', l: 'Bajo pedido' },
+      { v: 'agotado', l: 'Agotado' }
+    ].forEach(function (o) {
+      var opt = document.createElement('option');
+      opt.value = o.v;
+      opt.textContent = o.l;
+      sel.appendChild(opt);
+    });
+    sel.value = status;
+    box.appendChild(sel);
+
+    function paint(st) {
+      var img = card.querySelector('img');
+      if (st === 'agotado') {
+        badge.innerHTML = '<span class="badge badge-red-solid">AGOTADO</span>';
+        card.style.opacity = '0.58';
+        if (img) img.style.filter = 'grayscale(1)';
+      } else if (st === 'bajo_pedido') {
+        badge.innerHTML = '<span class="badge badge-sky">BAJO PEDIDO</span>';
+        card.style.opacity = '1';
+        if (img) img.style.filter = '';
+      } else {
+        badge.innerHTML = '<span class="badge badge-green">DISPONIBLE</span>';
+        card.style.opacity = '1';
+        if (img) img.style.filter = '';
+      }
+    }
+
+    paint(status);
+
+    sel.addEventListener('change', function () {
+      var m = loadMap();
+      m[key] = sel.value;
+      saveMap(m);
+      paint(sel.value);
+      applyAllFilters();
+    });
+
+    var imgBox = card.querySelector('.cat-img-box');
+    if (imgBox && imgBox.parentNode === card) {
+      card.insertBefore(badge, imgBox.nextSibling);
+      card.insertBefore(box, badge.nextSibling);
+    } else {
+      card.insertBefore(badge, card.firstChild);
+      card.insertBefore(box, badge.nextSibling);
+    }
+  }
+
+  function scanCards() {
+    var grid = document.getElementById('cat-grid');
+    if (!grid) return;
+    ensureFilterCheckbox();
+    Array.prototype.forEach.call(grid.children, buildStatusUI);
+    applyAllFilters();
+  }
+
+  function hookInputs() {
+    var s = document.getElementById('cat-search-input');
+    if (s && !s.getAttribute('data-fix-hook')) {
+      s.setAttribute('data-fix-hook', '1');
+      s.addEventListener('input', function () { setTimeout(applyAllFilters, 30); });
+    }
+  }
+
+  function init() {
+    scanCards();
+    hookInputs();
+    var grid = document.getElementById('cat-grid');
+    if (grid && !grid.getAttribute('data-fix-obs')) {
+      grid.setAttribute('data-fix-obs', '1');
+      var obs = new MutationObserver(function () {
+        setTimeout(function () { scanCards(); hookInputs(); }, 80);
+      });
+      obs.observe(grid, { childList: true });
+    }
+  }
+
+  setTimeout(init, 600);
+  setTimeout(init, 1400);
+
+  document.addEventListener('click', function (e) {
+    var btn = e.target.closest ? e.target.closest('[data-tab="catalogo"]') : null;
+    if (btn) {
+      setTimeout(init, 200);
+      setTimeout(init, 700);
+    }
+  });
+})();
+</script>
 </body>
 </html>
