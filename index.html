@@ -11231,5 +11231,274 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   }, 1800);
 })();
 </script>
+  <!-- ============ V15 HOTFIX: Eliminar pedidos y duplicados correctamente ============ -->
+<script>
+(function () {
+  if (window.__coV15DeleteFix) return;
+  window.__coV15DeleteFix = true;
+
+  var STATE_KEY = 'craftsmans_odyssey_v6';
+  var EXTRA_KEY = 'co_order_extras_v1';
+  var DELETED_KEY = 'co_deleted_orders_v1';
+  var FOLIO_MAP_KEY = 'craftsmans_folios_v1';
+  var LAST_DATA_KEY = 'co_sync_last_data_v1';
+  var RESTORE_TAB_KEY = 'co_restore_tab_v1';
+  var RESTORE_SCROLL_KEY = 'co_restore_scroll_v1';
+
+  function loadJson(key, fb) {
+    try {
+      var raw = localStorage.getItem(key);
+      if (!raw) return fb;
+      var v = JSON.parse(raw);
+      return v == null ? fb : v;
+    } catch (_) { return fb; }
+  }
+  function saveJson(key, val) {
+    try { localStorage.setItem(key, JSON.stringify(val)); return true; } catch (_) { return false; }
+  }
+  function round2(n) { var v = Number(n); return isFinite(v) ? Math.round(v * 100) / 100 : 0; }
+  function mxn(n) {
+    var v = Number(n); if (!isFinite(v)) v = 0;
+    return '$' + v.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+  function norm(s) {
+    return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
+  }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+  }
+  function toast(msg, isError) {
+    try {
+      var wrap = document.getElementById('toast-wrap');
+      if (wrap) {
+        var el = document.createElement('div');
+        el.className = 'toast' + (isError ? ' is-error' : '');
+        el.textContent = msg;
+        wrap.appendChild(el);
+        setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 2800);
+        return;
+      }
+      var el2 = document.createElement('div');
+      el2.textContent = msg;
+      el2.style.cssText = 'position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:10120;background:' + (isError ? '#B91C1C' : '#132645') + ';color:#FFFFFF;padding:10px 16px;border-radius:999px;font-size:13px;font-weight:800;box-shadow:0 6px 18px rgba(0,0,0,.28);max-width:88%;text-align:center;';
+      document.body.appendChild(el2);
+      setTimeout(function () { if (el2.parentNode) el2.remove(); }, 2700);
+    } catch (_) {}
+  }
+
+  function reloadToHistorial() {
+    try {
+      localStorage.setItem(RESTORE_TAB_KEY, 'historial');
+      localStorage.setItem(RESTORE_SCROLL_KEY, String(window.scrollY || 0));
+    } catch (_) {}
+    setTimeout(function () { location.reload(); }, 220);
+  }
+
+  function addTombstones(ids) {
+    if (!ids || !ids.length) return;
+    var arr = loadJson(DELETED_KEY, []);
+    if (!Array.isArray(arr)) arr = [];
+    ids.forEach(function (id) {
+      var s = String(id);
+      if (arr.indexOf(s) === -1) arr.push(s);
+    });
+    saveJson(DELETED_KEY, arr);
+  }
+
+  function deleteOrdersByIds(ids, silentReload) {
+    if (!ids || !ids.length) return 0;
+    var idSet = {};
+    ids.forEach(function (id) { idSet[String(id)] = true; });
+
+    var st = loadJson(STATE_KEY, null);
+    if (!st || !Array.isArray(st.orders)) return 0;
+
+    var before = st.orders.length;
+    st.orders = st.orders.filter(function (o) {
+      return o && !idSet[String(o.id)];
+    });
+    var removed = before - st.orders.length;
+    if (!removed) return 0;
+
+    saveJson(STATE_KEY, st);
+
+    var exMap = loadJson(EXTRA_KEY, {});
+    if (exMap && typeof exMap === 'object') {
+      ids.forEach(function (id) { delete exMap[String(id)]; });
+      saveJson(EXTRA_KEY, exMap);
+    }
+
+    var fMap = loadJson(FOLIO_MAP_KEY, {});
+    if (fMap && typeof fMap === 'object') {
+      ids.forEach(function (id) { delete fMap[String(id)]; });
+      saveJson(FOLIO_MAP_KEY, fMap);
+    }
+
+    var lastData = loadJson(LAST_DATA_KEY, {});
+    if (lastData && typeof lastData === 'object') {
+      ids.forEach(function (id) { delete lastData[String(id)]; });
+      saveJson(LAST_DATA_KEY, lastData);
+    }
+
+    addTombstones(ids);
+    if (!silentReload) reloadToHistorial();
+    return removed;
+  }
+
+  function openConfirmModal(title, bodyHtml, okText, onOk) {
+    var old = document.getElementById('co-v15-confirm');
+    if (old) old.remove();
+
+    var modal = document.createElement('div');
+    modal.id = 'co-v15-confirm';
+    modal.style.cssText = 'position:fixed;inset:0;z-index:10125;background:rgba(13,27,51,.85);display:flex;align-items:center;justify-content:center;padding:16px;';
+    modal.innerHTML =
+      '<div style="background:#FFFFFF;border-radius:16px;padding:16px;max-width:420px;width:100%;box-shadow:0 12px 32px rgba(13,27,51,.35);">' +
+        '<strong style="color:#132645;font-size:16px;display:block;margin-bottom:8px;">' + esc(title) + '</strong>' +
+        '<div style="font-size:13px;color:#475569;font-weight:600;line-height:1.5;margin-bottom:14px;">' + bodyHtml + '</div>' +
+        '<div style="display:flex;gap:8px;">' +
+          '<button id="co-v15-cancel" type="button" class="btn btn-outline" style="flex:1;">Cancelar</button>' +
+          '<button id="co-v15-ok" type="button" class="btn btn-red" style="flex:1;">' + esc(okText || 'Eliminar') + '</button>' +
+        '</div>' +
+      '</div>';
+
+    document.body.appendChild(modal);
+    modal.querySelector('#co-v15-cancel').addEventListener('click', function () { modal.remove(); });
+    modal.addEventListener('click', function (e) { if (e.target === modal) modal.remove(); });
+    modal.querySelector('#co-v15-ok').addEventListener('click', function () {
+      modal.remove();
+      onOk();
+    });
+  }
+
+  // Interceptar clic en Eliminar de cualquier pedido
+  document.addEventListener('click', function (e) {
+    if (!e.target || !e.target.closest) return;
+    var delBtn = e.target.closest('.hist-del');
+    if (!delBtn) return;
+
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    e.stopPropagation();
+
+    var id = delBtn.getAttribute('data-id');
+    if (!id) return;
+
+    var st = loadJson(STATE_KEY, null);
+    var ord = (st && Array.isArray(st.orders)) ? st.orders.find(function (o) { return String(o.id) === String(id); }) : null;
+    var folio = ord && ord.folio ? ord.folio : '';
+    var client = ord && ord.client ? ord.client : 'Cliente';
+    var total = ord && ord.totalSale != null ? mxn(ord.totalSale) : '';
+    var date = ord && ord.date ? ord.date : '';
+
+    var body = '<div><strong>Cliente:</strong> ' + esc(client) + '</div>' +
+      (folio ? '<div><strong>Folio:</strong> ' + esc(folio) + '</div>' : '') +
+      (date ? '<div><strong>Fecha:</strong> ' + esc(date) + '</div>' : '') +
+      (total ? '<div><strong>Total:</strong> ' + esc(total) + '</div>' : '') +
+      '<div style="margin-top:8px;">Se eliminará de este teléfono y de la nube al sincronizar. Esta acción no se puede deshacer.</div>';
+
+    openConfirmModal('Eliminar pedido', body, 'Sí, eliminar', function () {
+      var removed = deleteOrdersByIds([id], true);
+      if (removed > 0) {
+        toast('Pedido eliminado');
+        reloadToHistorial();
+      } else {
+        toast('No se encontró el pedido', true);
+      }
+    });
+  }, true);
+
+  function orderSignature(o) {
+    if (!o) return '';
+    var itemsSig = Array.isArray(o.items) ? o.items.map(function (it) {
+      return [norm(it.name), Number(it.qty) || 0, round2(it.unitPrice), (it.note || '').trim()].join('~');
+    }).join('||') : '';
+    return [
+      norm(o.client),
+      round2(o.totalSale),
+      o.date || '',
+      o.deliveryDate || '',
+      o.status || '',
+      norm(o.notes || ''),
+      itemsSig
+    ].join('#');
+  }
+
+  function findDuplicates() {
+    var st = loadJson(STATE_KEY, null);
+    if (!st || !Array.isArray(st.orders)) return [];
+    var seen = {};
+    var toDelete = [];
+    // Recorremos de más reciente a más antiguo para conservar el primero que se creó/guardó
+    for (var i = st.orders.length - 1; i >= 0; i--) {
+      var o = st.orders[i];
+      if (!o || !o.id) continue;
+      var sig = orderSignature(o);
+      if (!sig) continue;
+      if (seen[sig]) {
+        toDelete.push(o);
+      } else {
+        seen[sig] = true;
+      }
+    }
+    return toDelete;
+  }
+
+  function injectCleanDuplicatesButton() {
+    var list = document.getElementById('hist-list');
+    if (!list || !list.parentNode) return;
+    var tools = document.getElementById('co-hist-tools');
+    var anchor = tools || list;
+    if (document.getElementById('co-v15-clean-dup')) return;
+
+    var btn = document.createElement('button');
+    btn.id = 'co-v15-clean-dup';
+    btn.type = 'button';
+    btn.className = 'btn btn-danger-soft btn-sm';
+    btn.textContent = 'Eliminar duplicados';
+    btn.style.marginTop = '8px';
+
+    btn.addEventListener('click', function () {
+      var dups = findDuplicates();
+      if (!dups.length) {
+        toast('No se encontraron pedidos duplicados');
+        return;
+      }
+      var listHtml = dups.slice(0, 6).map(function (o) {
+        return '• ' + (o.folio || 'Sin folio') + ' · ' + (o.client || 'Cliente') + ' · ' + mxn(o.totalSale || 0);
+      }).join('<br>') + (dups.length > 6 ? '<br>... y ' + (dups.length - 6) + ' más' : '');
+
+      openConfirmModal(
+        'Eliminar ' + dups.length + ' pedido(s) duplicado(s)',
+        'Se conservará una copia de cada pedido y se eliminarán estos repetidos:<br><div style="margin-top:8px;background:#F1F5F9;border-radius:10px;padding:8px;font-size:12px;">' + listHtml + '</div>',
+        'Sí, eliminar duplicados',
+        function () {
+          var ids = dups.map(function (o) { return String(o.id); });
+          var removed = deleteOrdersByIds(ids, true);
+          toast('Se eliminaron ' + removed + ' duplicado(s)');
+          reloadToHistorial();
+        }
+      );
+    });
+
+    if (tools && tools.parentNode) {
+      tools.parentNode.insertBefore(btn, tools.nextSibling);
+    } else {
+      list.parentNode.insertBefore(btn, list);
+    }
+  }
+
+  function initV15() {
+    injectCleanDuplicatesButton();
+  }
+
+  setTimeout(initV15, 1200);
+  setTimeout(initV15, 2600);
+  setInterval(function () {
+    var tab = document.getElementById('tab-historial');
+    if (tab && tab.classList.contains('is-active')) initV15();
+  }, 1800);
+})();
+</script>
 </body>
 </html>
