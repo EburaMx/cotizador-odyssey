@@ -11500,5 +11500,323 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   }, 1800);
 })();
 </script>
+  <!-- ============ V17: Anti-resurrección de pedidos + limpieza de duplicados ============ -->
+<script>
+(function () {
+  if (window.__coV17Fix) return;
+  window.__coV17Fix = true;
+
+  var STATE_KEY = 'craftsmans_odyssey_v6';
+  var DELETED_KEY = 'co_deleted_orders_v1';
+  var EXTRA_KEY = 'co_order_extras_v1';
+  var FOLIO_MAP_KEY = 'craftsmans_folios_v1';
+  var LAST_DATA_KEY = 'co_sync_last_data_v1';
+  var LEGACY_KEYS = ['craftsmans_odyssey_v5','craftsmans_odyssey_v4','craftsmans_odyssey_v3','craftsmans_odyssey_v2','craftsmans_odyssey_v1','craftsmans_odyssey'];
+  var RELOAD_FLAG = 'co_v17_reloaded';
+
+  function load(k, fb) {
+    try {
+      var raw = localStorage.getItem(k);
+      if (!raw) return fb;
+      var v = JSON.parse(raw);
+      return v == null ? fb : v;
+    } catch (_) { return fb; }
+  }
+  function save(k, v) {
+    try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (_) { return false; }
+  }
+  function round2(n) { var v = Number(n); return isFinite(v) ? Math.round(v * 100) / 100 : 0; }
+  function norm(s) {
+    return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
+  }
+  function toast(msg, isError) {
+    try {
+      var wrap = document.getElementById('toast-wrap');
+      if (wrap) {
+        var el = document.createElement('div');
+        el.className = 'toast' + (isError ? ' is-error' : '');
+        el.textContent = msg;
+        wrap.appendChild(el);
+        setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 2600);
+        return;
+      }
+      var el2 = document.createElement('div');
+      el2.textContent = msg;
+      el2.style.cssText = 'position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:10140;background:' +
+        (isError ? '#B91C1C' : '#132645') +
+        ';color:#FFFFFF;padding:10px 16px;border-radius:999px;font-size:13px;font-weight:800;box-shadow:0 6px 18px rgba(0,0,0,.28);max-width:88%;text-align:center;';
+      document.body.appendChild(el2);
+      setTimeout(function () { if (el2.parentNode) el2.remove(); }, 2500);
+    } catch (_) {}
+  }
+
+  function getDeleted() {
+    var arr = load(DELETED_KEY, []);
+    return Array.isArray(arr) ? arr.map(String) : [];
+  }
+  function saveDeleted(arr) {
+    save(DELETED_KEY, Array.isArray(arr) ? arr.map(String) : []);
+  }
+
+  function cleanupMapsForIds(ids) {
+    if (!ids || !ids.length) return;
+    var set = {};
+    ids.forEach(function (id) { set[String(id)] = true; });
+    ['co_order_extras_v1', 'craftsmans_folios_v1', 'co_sync_last_data_v1'].forEach(function (key) {
+      var m = load(key, {});
+      if (m && typeof m === 'object') {
+        var changed = false;
+        ids.forEach(function (id) {
+          var s = String(id);
+          if (Object.prototype.hasOwnProperty.call(m, s)) {
+            delete m[s];
+            changed = true;
+          }
+        });
+        if (changed) save(key, m);
+      }
+    });
+  }
+
+  function cleanLegacyAndTombstones() {
+    var st = load(STATE_KEY, null);
+    if (!st || typeof st !== 'object') st = {};
+    var orders = Array.isArray(st.orders) ? st.orders.slice() : [];
+    var deleted = getDeleted();
+    var delSet = {};
+    deleted.forEach(function (id) { delSet[String(id)] = true; });
+
+    var changed = false;
+    var existing = {};
+    orders.forEach(function (o) {
+      if (o && o.id) existing[String(o.id)] = true;
+    });
+
+    // Revisar copias viejas (legacy), migrar solo pedidos válidos y luego borrar esas copias
+    var legacyExisted = false;
+    var addedLegacy = false;
+    LEGACY_KEYS.forEach(function (key) {
+      try {
+        var raw = localStorage.getItem(key);
+        if (!raw) return;
+        legacyExisted = true;
+        var data = JSON.parse(raw);
+        if (data && typeof data === 'object') {
+          var lists = []
+            .concat(Array.isArray(data.orders) ? data.orders : [])
+            .concat(Array.isArray(data.pedidos) ? data.pedidos : [])
+            .concat(Array.isArray(data.historial) ? data.historial : []);
+          lists.forEach(function (lo) {
+            if (!lo || !lo.id) return;
+            var id = String(lo.id);
+            if (delSet[id]) return;
+            if (existing[id]) return;
+            orders.push(lo);
+            existing[id] = true;
+            addedLegacy = true;
+          });
+        }
+        localStorage.removeItem(key);
+      } catch (_) {
+        try { localStorage.removeItem(key); } catch (_) {}
+      }
+    });
+    if (legacyExisted || addedLegacy) changed = true;
+
+    // Quitar pedidos que estén en la lista de borrados (tombstones)
+    var beforeLen = orders.length;
+    orders = orders.filter(function (o) {
+      return o && o.id && !delSet[String(o.id)];
+    });
+    if (orders.length !== beforeLen) changed = true;
+
+    if (changed) {
+      st.orders = orders;
+      save(STATE_KEY, st);
+      cleanupMapsForIds(deleted);
+    }
+
+    return { changed: changed, legacyExisted: legacyExisted, addedLegacy: addedLegacy };
+  }
+
+  function orderSignature(o) {
+    if (!o) return '';
+    var itemsSig = Array.isArray(o.items) ? o.items.map(function (it) {
+      return [norm(it.name), Number(it.qty) || 0, round2(it.unitPrice), (it.note || '').trim()].join('~');
+    }).join('||') : '';
+    return [
+      norm(o.client),
+      round2(o.totalSale),
+      o.date || '',
+      o.deliveryDate || '',
+      o.status || '',
+      norm(o.notes || ''),
+      itemsSig
+    ].join('#');
+  }
+
+  function findDuplicates() {
+    var st = load(STATE_KEY, null);
+    if (!st || !Array.isArray(st.orders)) return [];
+    var seen = {};
+    var dups = [];
+    // Recorremos del más reciente al más antiguo para conservar uno (el más reciente)
+    for (var i = st.orders.length - 1; i >= 0; i--) {
+      var o = st.orders[i];
+      if (!o || !o.id) continue;
+      var sig = orderSignature(o);
+      if (!sig) continue;
+      if (seen[sig]) dups.push(o);
+      else seen[sig] = true;
+    }
+    return dups;
+  }
+
+  function deleteOrdersByIds(ids, addTombstones) {
+    if (!ids || !ids.length) return 0;
+    var set = {};
+    ids.forEach(function (id) { set[String(id)] = true; });
+    var st = load(STATE_KEY, null);
+    if (!st || !Array.isArray(st.orders)) return 0;
+    var before = st.orders.length;
+    st.orders = st.orders.filter(function (o) {
+      return !(o && o.id && set[String(o.id)]);
+    });
+    var removed = before - st.orders.length;
+    if (!removed) return 0;
+    save(STATE_KEY, st);
+    cleanupMapsForIds(ids);
+    if (addTombstones) {
+      var arr = getDeleted();
+      ids.forEach(function (id) {
+        var s = String(id);
+        if (arr.indexOf(s) === -1) arr.push(s);
+      });
+      saveDeleted(arr);
+    }
+    LEGACY_KEYS.forEach(function (k) { try { localStorage.removeItem(k); } catch (_) {} });
+    return removed;
+  }
+
+  function reloadToHistorial() {
+    try {
+      localStorage.setItem('co_restore_tab_v1', 'historial');
+      localStorage.setItem('co_restore_scroll_v1', String(window.scrollY || 0));
+    } catch (_) {}
+    setTimeout(function () { location.reload(); }, 180);
+  }
+
+  function injectDupBanner() {
+    var list = document.getElementById('hist-list');
+    if (!list) return;
+    var dups = findDuplicates();
+    var old = document.getElementById('co-v17-dup-banner');
+    if (!dups.length) {
+      if (old) old.remove();
+      return;
+    }
+    if (old) {
+      var sp = old.querySelector('span');
+      if (sp) sp.textContent = '🧹 Limpiar ' + dups.length + ' pedido(s) duplicado(s)';
+      return;
+    }
+    var btn = document.createElement('button');
+    btn.id = 'co-v17-dup-banner';
+    btn.type = 'button';
+    btn.style.cssText = 'width:100%;margin:8px 0;padding:12px;border-radius:12px;background:#E5322D;color:#FFFFFF;font-weight:900;font-size:13px;border:none;cursor:pointer;text-align:center;';
+    btn.innerHTML = '<span>🧹 Limpiar ' + dups.length + ' pedido(s) duplicado(s)</span>';
+    btn.addEventListener('click', function () {
+      var dupsNow = findDuplicates();
+      if (!dupsNow.length) { btn.remove(); return; }
+      var ids = dupsNow.map(function (o) { return String(o.id); });
+      var removed = deleteOrdersByIds(ids, true);
+      toast('Se eliminaron ' + removed + ' duplicado(s)');
+      reloadToHistorial();
+    });
+    var tools = document.getElementById('co-hist-tools');
+    if (tools && tools.parentNode) tools.parentNode.insertBefore(btn, tools.nextSibling);
+    else list.parentNode.insertBefore(btn, list);
+  }
+
+  function enforceTombstones() {
+    var st = load(STATE_KEY, null);
+    if (!st || !Array.isArray(st.orders)) return;
+    var delSet = {};
+    getDeleted().forEach(function (id) { delSet[String(id)] = true; });
+    if (!Object.keys(delSet).length) return;
+    var changed = false;
+    var removedIds = [];
+    st.orders = st.orders.filter(function (o) {
+      if (o && o.id && delSet[String(o.id)]) {
+        changed = true;
+        removedIds.push(String(o.id));
+        return false;
+      }
+      return true;
+    });
+    if (changed) {
+      save(STATE_KEY, st);
+      cleanupMapsForIds(removedIds);
+    }
+  }
+
+  function runInitialClean() {
+    var res = cleanLegacyAndTombstones();
+    if (res.changed && !sessionStorage.getItem(RELOAD_FLAG)) {
+      try { sessionStorage.setItem(RELOAD_FLAG, '1'); } catch (_) {}
+      try {
+        localStorage.setItem('co_restore_tab_v1', 'historial');
+        localStorage.setItem('co_restore_scroll_v1', String(window.scrollY || 0));
+      } catch (_) {}
+      setTimeout(function () { location.reload(); }, 150);
+      return true;
+    }
+    if (!res.changed) {
+      try { sessionStorage.removeItem(RELOAD_FLAG); } catch (_) {}
+    }
+    return false;
+  }
+
+  // Ejecutar al cargar
+  if (!runInitialClean()) {
+    setTimeout(runInitialClean, 900);
+    setTimeout(function () {
+      enforceTombstones();
+      injectDupBanner();
+    }, 1400);
+  }
+
+  setInterval(function () {
+    enforceTombstones();
+    if (document.getElementById('tab-historial') && document.getElementById('tab-historial').classList.contains('is-active')) {
+      injectDupBanner();
+    }
+  }, 1800);
+
+  document.addEventListener('click', function (e) {
+    if (!e.target || !e.target.closest) return;
+    if (e.target.closest('[data-tab="historial"]')) {
+      setTimeout(function () {
+        enforceTombstones();
+        injectDupBanner();
+      }, 250);
+    }
+  });
+
+  // Limpiar tombstones que ya no correspondan a pedidos existentes
+  setInterval(function () {
+    var st = load(STATE_KEY, null);
+    if (!st || !Array.isArray(st.orders)) return;
+    var existing = {};
+    st.orders.forEach(function (o) { if (o && o.id) existing[String(o.id)] = true; });
+    var arr = getDeleted();
+    var filtered = arr.filter(function (id) {
+      // Conservar tombstones para que V11 los suba a Supabase; no borrar aquí
+      return true;
+    });
+    // No hacer nada más; V11 se encarga de subirlos y limpiarlos
+  }, 5000);
+})();
+</script>
 </body>
 </html>
