@@ -6039,5 +6039,593 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   });
 })();
 </script>
+  <!-- ============ V8: Historial Pro (buscar/mes, WhatsApp cliente, Ticket PDF, CSV) ============ -->
+<script>
+(function () {
+  if (window.__coHistProInit) return;
+  window.__coHistProInit = true;
+
+  var STORAGE_KEY = 'craftsmans_odyssey_v6';
+  var ABONO_MAP_KEY = 'craftsmans_abonos_v1';
+  var FOLIO_MAP_KEY = 'craftsmans_folios_v1';
+
+  function round2(n) { var v = Number(n); return isFinite(v) ? Math.round(v * 100) / 100 : 0; }
+  function mxn(n) {
+    var v = Number(n); if (!isFinite(v)) v = 0;
+    return '$' + v.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+  function escHtml(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  function getState() {
+    try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null'); } catch (_) { return null; }
+  }
+  function saveState(st) {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(st)); }
+    catch (_) { toast('No se pudo guardar', true); }
+  }
+  function getOrderById(id) {
+    var st = getState();
+    if (!st || !Array.isArray(st.orders)) return null;
+    return st.orders.find(function (o) { return String(o.id) === String(id); }) || null;
+  }
+  function getFolio(order) {
+    if (!order) return '';
+    if (order.folio) return order.folio;
+    try {
+      var m = JSON.parse(localStorage.getItem(FOLIO_MAP_KEY) || '{}');
+      return m[order.id] || '';
+    } catch (_) { return ''; }
+  }
+  function getAbonos(orderId) {
+    try {
+      var m = JSON.parse(localStorage.getItem(ABONO_MAP_KEY) || '{}');
+      return Array.isArray(m[orderId]) ? m[orderId] : [];
+    } catch (_) { return []; }
+  }
+  function formatDateES(isoDate) {
+    if (!isoDate) return '';
+    var p = String(isoDate).split('-');
+    if (p.length !== 3) return isoDate;
+    var d = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+    if (isNaN(d.getTime())) return isoDate;
+    return d.toLocaleDateString('es-MX', { day: '2-digit', month: 'short', year: 'numeric' });
+  }
+  function toast(msg, isError) {
+    try {
+      var el = document.createElement('div');
+      el.textContent = msg;
+      el.style.cssText = 'position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:10070;background:' +
+        (isError ? '#B91C1C' : '#132645') +
+        ';color:#FFFFFF;padding:10px 16px;border-radius:999px;font-size:13px;font-weight:800;box-shadow:0 6px 18px rgba(0,0,0,.28);max-width:88%;text-align:center;';
+      document.body.appendChild(el);
+      setTimeout(function () { if (el.parentNode) el.remove(); }, 2600);
+    } catch (_) {}
+  }
+  function fallbackCopy(txt) {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = txt; ta.style.position = 'fixed'; ta.style.top = '-9999px';
+      document.body.appendChild(ta); ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+    } catch (_) {}
+  }
+  function copyText(txt, okMsg) {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(function () {
+          if (okMsg) toast(okMsg);
+        }).catch(function () {
+          fallbackCopy(txt); if (okMsg) toast(okMsg);
+        });
+      } else { fallbackCopy(txt); if (okMsg) toast(okMsg); }
+    } catch (_) { fallbackCopy(txt); if (okMsg) toast(okMsg); }
+  }
+
+  function getMonthKey(order) {
+    if (!order) return '';
+    var d = String(order.date || '').trim();
+    var m = d.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+    if (m) return m[3] + '-' + ('0' + m[2]).slice(-2);
+    if (/^\d{4}-\d{2}/.test(d)) return d.slice(0, 7);
+    var del = String(order.deliveryDate || '');
+    if (/^\d{4}-\d{2}/.test(del)) return del.slice(0, 7);
+    if (order.id && /^ord_\d{13}/.test(String(order.id))) {
+      var ms = Number(String(order.id).slice(4, 17));
+      if (isFinite(ms)) {
+        var dt = new Date(ms);
+        return dt.getFullYear() + '-' + ('0' + (dt.getMonth() + 1)).slice(-2);
+      }
+    }
+    return '';
+  }
+  function monthLabel(key) {
+    if (!key) return '';
+    var parts = key.split('-');
+    var y = Number(parts[0]), mo = Number(parts[1]);
+    if (!isFinite(y) || !isFinite(mo)) return key;
+    var names = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+    return names[mo - 1] + ' ' + y;
+  }
+  function findOrderIdFromItem(item) {
+    if (!item) return '';
+    var el = item.querySelector('.hist-pay-50[data-id], .hist-pay-100[data-id], .hist-copy[data-id], .hist-status[data-id], .co-abono-btn[data-id]');
+    return el ? String(el.getAttribute('data-id')) : '';
+  }
+
+  // 1. Campo WhatsApp del cliente en Cotizador
+  function injectCotizadorPhone() {
+    var nameInput = document.getElementById('q-client-name');
+    if (!nameInput || document.getElementById('co-q-client-phone')) return;
+    var field = nameInput.closest('.field');
+    if (!field || !field.parentNode) return;
+    var div = document.createElement('div');
+    div.className = 'field';
+    div.innerHTML =
+      '<label class="label" for="co-q-client-phone">WhatsApp del cliente (opcional)</label>' +
+      '<input id="co-q-client-phone" type="tel" inputmode="tel" class="input" placeholder="Ej. 9841234567" />';
+    field.parentNode.insertBefore(div, field.nextSibling);
+  }
+
+  function captureCotizadorPhone() {
+    var inp = document.getElementById('co-q-client-phone');
+    if (!inp) return;
+    var raw = String(inp.value || '').replace(/\D/g, '');
+    if (!raw) return;
+    var st = getState();
+    if (!st || !Array.isArray(st.orders) || !st.orders.length) return;
+    var top = st.orders[0];
+    if (!top) return;
+    top.customerWhatsapp = raw;
+    saveState(st);
+    inp.value = '';
+  }
+
+  // 2. Herramientas de Historial (buscar / mes / CSV)
+  function injectHistTools() {
+    var list = document.getElementById('hist-list');
+    if (!list || !list.parentNode) return;
+    if (document.getElementById('co-hist-tools')) return;
+
+    var box = document.createElement('div');
+    box.id = 'co-hist-tools';
+    box.style.cssText = 'margin:10px 0 12px 0;padding-top:10px;border-top:1px dashed #CBD5E1;';
+    box.innerHTML =
+      '<div class="grid-cols-2" style="gap:8px;margin-bottom:8px;">' +
+        '<div>' +
+          '<label class="label" for="co-hist-search" style="margin-bottom:3px;">Buscar pedido</label>' +
+          '<input id="co-hist-search" type="search" class="input" placeholder="Cliente, folio, producto..." style="padding:8px 10px;font-size:13px;" />' +
+        '</div>' +
+        '<div>' +
+          '<label class="label" for="co-hist-month" style="margin-bottom:3px;">Mes</label>' +
+          '<select id="co-hist-month" class="select" style="padding:8px 10px;font-size:13px;">' +
+            '<option value="">Todos los meses</option>' +
+          '</select>' +
+        '</div>' +
+      '</div>' +
+      '<div style="display:flex;gap:6px;justify-content:flex-end;">' +
+        '<button id="co-hist-clear" type="button" class="btn btn-outline btn-sm">Limpiar filtros</button>' +
+        '<button id="co-hist-csv" type="button" class="btn btn-navy btn-sm">Exportar CSV</button>' +
+      '</div>';
+
+    list.parentNode.insertBefore(box, list);
+
+    document.getElementById('co-hist-search').addEventListener('input', applyHistFilters);
+    document.getElementById('co-hist-month').addEventListener('change', applyHistFilters);
+    document.getElementById('co-hist-clear').addEventListener('click', function () {
+      var s = document.getElementById('co-hist-search'); if (s) s.value = '';
+      var m = document.getElementById('co-hist-month'); if (m) m.value = '';
+      applyHistFilters();
+    });
+    document.getElementById('co-hist-csv').addEventListener('click', exportCSV);
+  }
+
+  function updateMonthOptions() {
+    var sel = document.getElementById('co-hist-month');
+    if (!sel) return;
+    var st = getState();
+    var orders = (st && Array.isArray(st.orders)) ? st.orders : [];
+    var set = {};
+    orders.forEach(function (o) { var k = getMonthKey(o); if (k) set[k] = true; });
+    var keys = Object.keys(set).sort().reverse();
+    var current = sel.value || '';
+    var html = '<option value="">Todos los meses</option>' + keys.map(function (k) {
+      return '<option value="' + k + '"' + (k === current ? ' selected' : '') + '>' + monthLabel(k) + '</option>';
+    }).join('');
+    if (sel.getAttribute('data-co-opts') !== html) {
+      sel.innerHTML = html;
+      sel.setAttribute('data-co-opts', html);
+    }
+  }
+
+  function applyHistFilters() {
+    var list = document.getElementById('hist-list');
+    if (!list) return;
+    var qEl = document.getElementById('co-hist-search');
+    var mEl = document.getElementById('co-hist-month');
+    var q = qEl ? String(qEl.value || '').trim().toLowerCase() : '';
+    var m = mEl ? String(mEl.value || '') : '';
+    var st = getState();
+    var orders = (st && Array.isArray(st.orders)) ? st.orders : [];
+    var byId = {};
+    orders.forEach(function (o) { byId[String(o.id)] = o; });
+
+    Array.prototype.forEach.call(list.children, function (item) {
+      if (!item || item.nodeType !== 1) return;
+      var id = findOrderIdFromItem(item);
+      var ord = byId[id] || {};
+      var folio = getFolio(ord);
+      var text = ((item.textContent || '') + ' ' + (ord.client || '') + ' ' + folio + ' ' +
+        (ord.customerWhatsapp || '') + ' ' + (ord.notes || '')).toLowerCase();
+      var matchQ = !q || text.indexOf(q) !== -1;
+      var matchM = !m || getMonthKey(ord) === m;
+      item.style.display = (matchQ && matchM) ? '' : 'none';
+    });
+  }
+
+  // 3. Botones por pedido: WhatsApp cliente + Ticket / PDF
+  function injectItemButtons(item, ord) {
+    if (!item || item.getAttribute('data-co-pro-item') === '1') return;
+    if (!ord) return;
+    item.setAttribute('data-co-pro-item', '1');
+
+    var row = document.createElement('div');
+    row.className = 'co-hist-extra-row';
+    row.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;';
+    row.innerHTML =
+      '<button type="button" class="btn btn-green btn-sm co-btn-order-wa" style="flex:1;min-width:120px;">WhatsApp cliente</button>' +
+      '<button type="button" class="btn btn-navy btn-sm co-btn-order-ticket" style="flex:1;min-width:120px;">Ticket / PDF</button>';
+
+    item.appendChild(row);
+
+    var id = ord.id;
+    row.querySelector('.co-btn-order-wa').addEventListener('click', function (e) {
+      e.preventDefault(); e.stopPropagation();
+      openOrderWaModal(id);
+    });
+    row.querySelector('.co-btn-order-ticket').addEventListener('click', function (e) {
+      e.preventDefault(); e.stopPropagation();
+      printOrderTicket(id);
+    });
+  }
+
+  function scanHistorialPro() {
+    var tab = document.getElementById('tab-historial');
+    if (!tab) return;
+    injectCotizadorPhone();
+    injectHistTools();
+    updateMonthOptions();
+    var list = document.getElementById('hist-list');
+    if (!list) return;
+    var st = getState();
+    var orders = (st && Array.isArray(st.orders)) ? st.orders : [];
+    var byId = {};
+    orders.forEach(function (o) { byId[String(o.id)] = o; });
+
+    Array.prototype.forEach.call(list.children, function (item) {
+      if (!item || item.nodeType !== 1) return;
+      var id = findOrderIdFromItem(item);
+      var ord = byId[id];
+      if (ord) injectItemButtons(item, ord);
+    });
+    applyHistFilters();
+  }
+
+  function normalizePhone(raw) {
+    var d = String(raw || '').replace(/\D/g, '');
+    if (!d) return '';
+    if (d.length === 10) return '52' + d;
+    if (d.length === 12 && d.indexOf('52') === 0) return d;
+    if (d.length === 13 && d.indexOf('521') === 0) return '52' + d.slice(3);
+    if (d.length > 10) return d;
+    return d;
+  }
+
+  function buildOrderMessage(order) {
+    var folio = getFolio(order);
+    var client = order.client || 'Cliente';
+    var lines = [];
+    lines.push("✨ *Craftsman's Odyssey* ✨");
+    lines.push('¡Hola, ' + client + '! Te comparto el resumen de tu pedido:');
+    lines.push('');
+    if (folio) lines.push('🧾 *Folio:* ' + folio);
+    lines.push('📌 *Detalle:*');
+    (order.items || []).forEach(function (it) {
+      lines.push('• ' + (it.qty || 1) + ' × ' + (it.name || 'Producto') + ' — ' + mxn(it.subtotal || 0));
+    });
+    if (order.extras && order.extras.length) {
+      lines.push('');
+      lines.push('➕ *Extras:*');
+      order.extras.forEach(function (ex) {
+        lines.push('• ' + (ex.name || 'Extra') + ' — ' + mxn(ex.price || 0));
+      });
+    }
+    var total = round2(order.totalSale || 0);
+    var paid = round2(order.paidAmount || 0);
+    var due = Math.max(0, round2(total - paid));
+    lines.push('');
+    lines.push('💰 *Total:* ' + mxn(total) + ' MXN');
+    lines.push('✅ *Pagado:* ' + mxn(paid) + ' MXN');
+    if (due > 0.009) lines.push('⏳ *Restante:* ' + mxn(due) + ' MXN');
+    else lines.push('🎉 *Pedido liquidado*');
+    if (order.deliveryDate) lines.push('📅 *Entrega estimada:* ' + formatDateES(order.deliveryDate));
+    if (order.status) lines.push('📌 *Estado:* ' + order.status);
+    if (order.notes) lines.push('📝 *Notas:* ' + order.notes);
+    lines.push('');
+    lines.push("Gracias por elegir Craftsman's Odyssey ✨");
+    return lines.join('\n');
+  }
+
+  function openOrderWaModal(orderId) {
+    var old = document.getElementById('co-wa-order-modal');
+    if (old) old.remove();
+    var order = getOrderById(orderId);
+    if (!order) { toast('No se encontró el pedido', true); return; }
+
+    var existing = String(order.customerWhatsapp || '').replace(/\D/g, '');
+    var msg = buildOrderMessage(order);
+
+    var modal = document.createElement('div');
+    modal.id = 'co-wa-order-modal';
+    modal.style.cssText = 'position:fixed;inset:0;z-index:10055;background:rgba(13,27,51,.85);display:flex;align-items:center;justify-content:center;padding:16px;';
+    modal.innerHTML =
+      '<div style="background:#FFFFFF;border-radius:16px;padding:16px;max-width:430px;width:100%;max-height:92vh;overflow:auto;box-shadow:0 12px 32px rgba(13,27,51,.35);">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">' +
+          '<strong style="color:#132645;font-size:16px;">Enviar pedido por WhatsApp</strong>' +
+          '<button id="co-wa-close" type="button" style="background:#F1F5F9;border:1px solid #CBD5E1;border-radius:9px;padding:6px 10px;font-weight:800;color:#132645;">Cerrar</button>' +
+        '</div>' +
+        '<label class="label" for="co-wa-phone">WhatsApp del cliente (10 dígitos)</label>' +
+        '<input id="co-wa-phone" type="tel" inputmode="tel" value="' + escHtml(existing) + '" placeholder="Ej. 9841234567" style="width:100%;box-sizing:border-box;padding:10px;border-radius:10px;border:2px solid #1D4ED8;background:#FFFFFF;color:#132645;font-size:16px;font-weight:800;margin-bottom:10px;outline:none;" />' +
+        '<label class="label" for="co-wa-order-msg">Mensaje (editable)</label>' +
+        '<textarea id="co-wa-order-msg" rows="10" style="width:100%;box-sizing:border-box;padding:10px;border-radius:10px;border:1.5px solid #CBD5E1;background:#F1F5F9;color:#132645;font-size:12px;font-weight:600;margin-bottom:12px;outline:none;">' + escHtml(msg) + '</textarea>' +
+        '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">' +
+          '<button id="co-wa-send" type="button" class="btn btn-green" style="flex:1;min-width:130px;">Abrir WhatsApp</button>' +
+          '<button id="co-wa-copy" type="button" class="btn btn-navy" style="flex:1;min-width:120px;">Copiar mensaje</button>' +
+        '</div>' +
+        '<button id="co-wa-cancel" type="button" class="btn btn-outline btn-block">Cancelar</button>' +
+      '</div>';
+
+    document.body.appendChild(modal);
+    var phoneInp = modal.querySelector('#co-wa-phone');
+    var msgTa = modal.querySelector('#co-wa-order-msg');
+
+    function close() { modal.remove(); }
+    function persistPhone() {
+      var digits = String(phoneInp.value || '').replace(/\D/g, '');
+      if (!digits) return '';
+      var st = getState();
+      if (st && Array.isArray(st.orders)) {
+        var o = st.orders.find(function (x) { return String(x.id) === String(orderId); });
+        if (o) { o.customerWhatsapp = digits; saveState(st); }
+      }
+      return digits;
+    }
+
+    modal.querySelector('#co-wa-close').addEventListener('click', close);
+    modal.querySelector('#co-wa-cancel').addEventListener('click', close);
+    modal.addEventListener('click', function (e) { if (e.target === modal) close(); });
+
+    modal.querySelector('#co-wa-send').addEventListener('click', function () {
+      var digits = persistPhone();
+      if (digits.length < 10) {
+        toast('Ingresa un WhatsApp válido (mínimo 10 dígitos)', true);
+        try { phoneInp.focus(); } catch (_) {}
+        return;
+      }
+      var norm = normalizePhone(digits);
+      var url = 'https://wa.me/' + norm + '?text=' + encodeURIComponent(msgTa.value || '');
+      window.open(url, '_blank');
+      close();
+    });
+
+    modal.querySelector('#co-wa-copy').addEventListener('click', function () {
+      persistPhone();
+      copyText(msgTa.value || '', 'Mensaje copiado');
+    });
+    setTimeout(function () { try { phoneInp.focus(); } catch (_) {} }, 160);
+  }
+
+  function ensurePrintStyles() {
+    if (document.getElementById('co-print-style')) return;
+    var st = document.createElement('style');
+    st.id = 'co-print-style';
+    st.textContent =
+      '#co-print-receipt{display:none;}' +
+      '@media print{' +
+        'body.co-printing-receipt > *:not(#co-print-receipt){display:none !important;}' +
+        'body.co-printing-receipt #co-print-receipt{display:block !important;padding:18px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#132645;}' +
+      '}';
+    document.head.appendChild(st);
+  }
+
+  function printOrderTicket(orderId) {
+    var order = getOrderById(orderId);
+    if (!order) { toast('No se encontró el pedido', true); return; }
+    ensurePrintStyles();
+
+    var folio = getFolio(order);
+    var total = round2(order.totalSale || 0);
+    var paid = round2(order.paidAmount || 0);
+    var due = Math.max(0, round2(total - paid));
+    var abonos = getAbonos(orderId);
+
+    var itemsHtml = (order.items || []).map(function (it) {
+      return '<tr style="border-bottom:1px solid #CBD5E1;">' +
+        '<td style="padding:6px 4px;">' + escHtml(it.qty || 1) + '</td>' +
+        '<td style="padding:6px 4px;">' + escHtml(it.name || 'Producto') + '</td>' +
+        '<td style="padding:6px 4px;text-align:right;">' + mxn(it.unitPrice || 0) + '</td>' +
+        '<td style="padding:6px 4px;text-align:right;"><strong>' + mxn(it.subtotal || 0) + '</strong></td>' +
+      '</tr>';
+    }).join('');
+
+    var extrasHtml = (order.extras && order.extras.length)
+      ? '<div style="margin-top:10px;font-size:12px;"><strong>Extras:</strong><br>' +
+        order.extras.map(function (ex) {
+          return '• ' + escHtml(ex.name || 'Extra') + ' — ' + mxn(ex.price || 0);
+        }).join('<br>') + '</div>'
+      : '';
+
+    var abonosHtml = abonos.length
+      ? '<div style="margin-top:10px;font-size:11px;color:#475569;"><strong>Abonos registrados:</strong><br>' +
+        abonos.map(function (a) {
+          return escHtml(a.date || '') + ' — ' + mxn(a.amount || 0) + (a.note ? ' (' + escHtml(a.note) + ')' : '');
+        }).join('<br>') + '</div>'
+      : '';
+
+    var receiptHtml =
+      '<div style="border:2px solid #132645;border-radius:14px;padding:18px;max-width:640px;margin:0 auto;">' +
+        '<div style="text-align:center;border-bottom:2px solid #132645;padding-bottom:10px;margin-bottom:12px;">' +
+          '<div style="font-size:21px;font-weight:900;letter-spacing:1px;">CRAFTSMAN\'S ODYSSEY</div>' +
+          '<div style="font-size:11px;color:#475569;font-weight:700;">Sublimación • Flores Eternas • Papelería Creativa</div>' +
+          '<div style="font-size:11px;color:#475569;">Playa del Carmen, Quintana Roo</div>' +
+        '</div>' +
+        '<div style="display:flex;justify-content:space-between;gap:10px;font-size:12px;margin-bottom:8px;">' +
+          '<div><strong>Folio:</strong> ' + escHtml(folio || '—') + '<br><strong>Fecha:</strong> ' + escHtml(order.date || '—') + '</div>' +
+          '<div style="text-align:right;"><strong>Cliente:</strong> ' + escHtml(order.client || '—') +
+            (order.customerWhatsapp ? '<br><strong>WhatsApp:</strong> ' + escHtml(order.customerWhatsapp) : '') + '</div>' +
+        '</div>' +
+        '<div style="font-size:12px;margin-bottom:10px;">' +
+          '<strong>Estado:</strong> ' + escHtml(order.status || '—') +
+          (order.deliveryDate ? ' &nbsp;|&nbsp; <strong>Entrega:</strong> ' + escHtml(formatDateES(order.deliveryDate)) : '') +
+        '</div>' +
+        '<table style="width:100%;border-collapse:collapse;font-size:12px;margin-bottom:10px;">' +
+          '<thead><tr style="border-bottom:1.5px solid #132645;">' +
+            '<th style="text-align:left;padding:4px;">Cant</th>' +
+            '<th style="text-align:left;padding:4px;">Producto</th>' +
+            '<th style="text-align:right;padding:4px;">P. Unit</th>' +
+            '<th style="text-align:right;padding:4px;">Subtotal</th>' +
+          '</tr></thead>' +
+          '<tbody>' + itemsHtml + '</tbody>' +
+        '</table>' +
+        extrasHtml +
+        '<div style="margin-top:12px;padding:10px;background:#EBF4FC;border:1.5px solid #7BB5E6;border-radius:10px;font-size:13px;">' +
+          '<div style="display:flex;justify-content:space-between;"><span>Total</span><strong>' + mxn(total) + '</strong></div>' +
+          '<div style="display:flex;justify-content:space-between;"><span>Pagado</span><strong>' + mxn(paid) + '</strong></div>' +
+          '<div style="display:flex;justify-content:space-between;border-top:1px solid #CBD5E1;margin-top:4px;padding-top:4px;"><span>Restante</span><strong style="color:#E5322D;">' + mxn(due) + '</strong></div>' +
+        '</div>' +
+        abonosHtml +
+        (order.notes ? '<div style="margin-top:10px;font-size:12px;"><strong>Notas:</strong> ' + escHtml(order.notes) + '</div>' : '') +
+        '<div style="margin-top:14px;text-align:center;font-size:11px;color:#475569;">Gracias por elegir Craftsman\'s Odyssey ✨</div>' +
+      '</div>';
+
+    var receipt = document.getElementById('co-print-receipt');
+    if (!receipt) {
+      receipt = document.createElement('div');
+      receipt.id = 'co-print-receipt';
+      document.body.appendChild(receipt);
+    }
+    receipt.innerHTML = receiptHtml;
+
+    document.body.classList.add('co-printing-receipt');
+    setTimeout(function () {
+      try { window.print(); } catch (_) { toast('No se pudo abrir la impresión', true); }
+      setTimeout(function () { document.body.classList.remove('co-printing-receipt'); }, 2500);
+    }, 120);
+    window.addEventListener('afterprint', function () {
+      document.body.classList.remove('co-printing-receipt');
+    }, { once: true });
+  }
+
+  function exportCSV() {
+    var list = document.getElementById('hist-list');
+    if (!list) { toast('No hay historial', true); return; }
+    var st = getState();
+    var orders = (st && Array.isArray(st.orders)) ? st.orders : [];
+    var visibleIds = {};
+    Array.prototype.forEach.call(list.children, function (item) {
+      if (!item || item.nodeType !== 1) return;
+      if (item.style.display === 'none') return;
+      var id = findOrderIdFromItem(item);
+      if (id) visibleIds[id] = true;
+    });
+    var rows = [];
+    orders.forEach(function (o) {
+      if (!visibleIds[String(o.id)]) return;
+      var total = round2(o.totalSale || 0);
+      var paid = round2(o.paidAmount || 0);
+      var cost = round2(o.totalCost || 0);
+      var itemsStr = (o.items || []).map(function (it) {
+        return (it.qty || 1) + 'x ' + (it.name || '');
+      }).join(' | ');
+      rows.push([
+        getFolio(o),
+        o.date || '',
+        o.client || '',
+        o.customerWhatsapp || '',
+        o.status || '',
+        o.deliveryDate || '',
+        itemsStr,
+        total.toFixed(2),
+        paid.toFixed(2),
+        Math.max(0, total - paid).toFixed(2),
+        cost.toFixed(2),
+        (total - cost).toFixed(2),
+        (o.notes || '').replace(/\n/g, ' ')
+      ]);
+    });
+    if (!rows.length) { toast('No hay pedidos visibles para exportar', true); return; }
+    var header = ['Folio','Fecha','Cliente','WhatsApp','Estado','Entrega','Productos','Total','Pagado','Restante','Costo','Utilidad','Notas'];
+    function escCSV(v) {
+      var s = String(v == null ? '' : v);
+      if (/[",\n]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
+      return s;
+    }
+    var csv = '\uFEFF' + [header].concat(rows).map(function (r) {
+      return r.map(escCSV).join(',');
+    }).join('\r\n');
+    var blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    var d = new Date();
+    var iso = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+    a.href = url;
+    a.download = 'pedidos-craftsmans-' + iso + '.csv';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+    toast('CSV exportado (' + rows.length + ' pedidos)');
+  }
+
+  // Hooks
+  document.addEventListener('click', function (e) {
+    if (!e.target || !e.target.closest) return;
+    if (e.target.closest('#btn-save-history')) {
+      setTimeout(captureCotizadorPhone, 180);
+      setTimeout(captureCotizadorPhone, 500);
+    }
+    if (e.target.closest('[data-tab="historial"]') ||
+        e.target.closest('.hist-status') ||
+        e.target.closest('.hist-date') ||
+        e.target.closest('.hist-pay-50') ||
+        e.target.closest('.hist-pay-100') ||
+        e.target.closest('.hist-del')) {
+      setTimeout(scanHistorialPro, 250);
+      setTimeout(scanHistorialPro, 700);
+    }
+  });
+
+  setTimeout(scanHistorialPro, 800);
+  setTimeout(scanHistorialPro, 1800);
+
+  setInterval(function () {
+    var tab = document.getElementById('tab-historial');
+    if (tab && tab.classList.contains('is-active')) scanHistorialPro();
+    injectCotizadorPhone();
+  }, 1200);
+
+  var histList = document.getElementById('hist-list');
+  if (histList && !histList.getAttribute('data-co-pro-obs')) {
+    histList.setAttribute('data-co-pro-obs', '1');
+    var obs = new MutationObserver(function () {
+      setTimeout(scanHistorialPro, 60);
+    });
+    obs.observe(histList, { childList: true });
+  }
+})();
+</script>
 </body>
 </html>
