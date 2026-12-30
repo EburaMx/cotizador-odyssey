@@ -3962,5 +3962,144 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   }
 })();
 </script>
+  <!-- ============ NUEVO: Auto-Respaldo y Aviso ============ -->
+<script>
+(function () {
+  var STORAGE_KEY = 'craftsmans_odyssey_v6';
+
+  function getState() {
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch (_) { return null; }
+  }
+
+  function saveState(st) {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(st)); } catch (_) {}
+  }
+
+  function todayISO() {
+    var d = new Date();
+    var m = ('0' + (d.getMonth() + 1)).slice(-2);
+    var day = ('0' + d.getDate()).slice(-2);
+    return d.getFullYear() + '-' + m + '-' + day;
+  }
+
+  function daysSince(iso) {
+    if (!iso) return null;
+    var p = String(iso).split('-');
+    if (p.length !== 3) return null;
+    var now = new Date();
+    var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    var past = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+    if (isNaN(past.getTime())) return null;
+    return Math.max(0, Math.round((today - past) / 86400000));
+  }
+
+  function downloadBackup() {
+    var st = getState();
+    if (!st) return;
+    st.settings = st.settings || {};
+    var iso = todayISO();
+    st.settings.lastBackupDate = iso;
+    saveState(st);
+
+    var filename = 'craftsmans-respaldo-' + iso + '.json';
+    var blob = new Blob([JSON.stringify(st, null, 2)], { type: 'application/json' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+
+    updateBanner();
+    var msg = document.getElementById('co-backup-status-text');
+    if (msg) msg.textContent = 'Último respaldo: hoy (' + iso + ')';
+  }
+
+  function updateBanner() {
+    var st = getState();
+    if (!st) return;
+    var last = st.settings && st.settings.lastBackupDate;
+    var days = daysSince(last);
+    var orders = Array.isArray(st.orders) ? st.orders.length : 0;
+
+    var banner = document.getElementById('co-backup-banner');
+    if (!banner) {
+      banner = document.createElement('div');
+      banner.id = 'co-backup-banner';
+      banner.style.cssText = 'position:sticky;top:0;z-index:9998;background:#E5322D;color:#fff;padding:9px 14px;text-align:center;font-size:13px;font-weight:800;cursor:pointer;';
+      banner.textContent = '📥 Respalda tu negocio — toca aquí';
+      banner.addEventListener('click', function () {
+        var navBtn = document.querySelector('[data-tab="ajustes"]');
+        if (navBtn) navBtn.click();
+        setTimeout(function () {
+          var card = document.getElementById('co-backup-card');
+          if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }, 200);
+      });
+      document.body.insertBefore(banner, document.body.firstChild);
+    }
+
+    var need = (!last && orders > 0) || (days !== null && days > 7);
+    banner.style.display = need ? 'block' : 'none';
+
+    var badge = document.getElementById('co-backup-badge');
+    var warn = document.getElementById('co-backup-warn');
+    var statusText = document.getElementById('co-backup-status-text');
+    if (statusText) {
+      statusText.textContent = last
+        ? ('Último respaldo: ' + (days === 0 ? 'hoy' : (days === 1 ? 'hace 1 día' : 'hace ' + days + ' días')) + ' (' + last + ')')
+        : 'Último respaldo: Nunca has respaldado';
+    }
+    if (badge) {
+      badge.textContent = need ? 'Requiere respaldo' : 'Al día';
+      badge.className = 'badge ' + (need ? 'badge-red-solid' : 'badge-green');
+    }
+    if (warn) {
+      warn.style.display = need ? 'block' : 'none';
+      warn.textContent = last
+        ? ('⚠️ Llevas ' + days + ' días sin respaldar')
+        : '⚠️ Aún no has descargado tu primer respaldo';
+    }
+  }
+
+  function injectBackupCard() {
+    var ajustes = document.getElementById('tab-ajustes');
+    if (!ajustes || document.getElementById('co-backup-card')) return;
+
+    var card = document.createElement('div');
+    card.id = 'co-backup-card';
+    card.className = 'card';
+    card.style.cssText = 'border:2px solid #132645;';
+    card.innerHTML =
+      '<div class="section-head">' +
+        '<h2 class="section-title">Respaldo automático</h2>' +
+        '<span id="co-backup-badge" class="badge badge-sky">Sin respaldo</span>' +
+      '</div>' +
+      '<div id="co-backup-status-text" style="font-size:14px;font-weight:800;color:#132645;margin-bottom:10px;">Último respaldo: Nunca has respaldado</div>' +
+      '<div id="co-backup-warn" style="display:none;background:#FEE2E2;border:1.5px solid #E5322D;color:#E5322D;border-radius:12px;padding:10px 12px;font-size:13px;font-weight:800;margin-bottom:12px;"></div>' +
+      '<button id="co-backup-now" type="button" class="btn btn-red btn-block">Descargar respaldo ahora</button>';
+
+    ajustes.insertBefore(card, ajustes.firstChild);
+    card.querySelector('#co-backup-now').addEventListener('click', downloadBackup);
+    updateBanner();
+  }
+
+  function init() {
+    injectBackupCard();
+    updateBanner();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () { setTimeout(init, 250); });
+  } else {
+    setTimeout(init, 250);
+  }
+})();
+</script>
 </body>
 </html>
