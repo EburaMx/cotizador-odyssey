@@ -10785,5 +10785,182 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   });
 })();
 </script>
+  <!-- ============ V14 HOTFIX: Historial muestra cotizaciones nuevas y conserva extras V13 ============ -->
+<script>
+(function () {
+  if (window.__coV14HistFix) return;
+  window.__coV14HistFix = true;
+
+  var STATE_KEY = 'craftsmans_odyssey_v6';
+  var EXTRA_KEY = 'co_order_extras_v1';
+  var LAST_DATA_KEY = 'co_sync_last_data_v1';
+  var PENDING_RELOAD_KEY = 'co_sync_pending_reload_v1';
+
+  function loadJson(key, fb) {
+    try {
+      var raw = localStorage.getItem(key);
+      if (!raw) return fb;
+      var v = JSON.parse(raw);
+      return v == null ? fb : v;
+    } catch (_) { return fb; }
+  }
+  function saveJson(key, val) {
+    try { localStorage.setItem(key, JSON.stringify(val)); return true; } catch (_) { return false; }
+  }
+
+  function hasExtras(o) {
+    if (!o) return false;
+    if (o.customerWhatsapp) return true;
+    if (o.designPhoto) return true;
+    if (o.discountAmount && Number(o.discountAmount) > 0) return true;
+    if (o.deliveryFee && Number(o.deliveryFee) > 0) return true;
+    if (o.validityText) return true;
+    if (o.depositExpected != null) return true;
+    if (Array.isArray(o.items) && o.items.some(function (it) { return it && it.note; })) return true;
+    return false;
+  }
+
+  function snapshotExtras(o) {
+    return {
+      customerWhatsapp: o.customerWhatsapp || '',
+      depositExpected: o.depositExpected != null ? o.depositExpected : null,
+      discountAmount: o.discountAmount != null ? o.discountAmount : 0,
+      discountLabel: o.discountLabel || '',
+      deliveryMethod: o.deliveryMethod || '',
+      deliveryFee: o.deliveryFee != null ? o.deliveryFee : 0,
+      validityText: o.validityText || '',
+      designPhoto: o.designPhoto || '',
+      items: Array.isArray(o.items) ? o.items.map(function (it) {
+        return {
+          name: it.name || '',
+          category: it.category || '',
+          qty: it.qty || 1,
+          unitPrice: it.unitPrice || 0,
+          subtotal: it.subtotal || 0,
+          note: it.note || ''
+        };
+      }) : []
+    };
+  }
+
+  function saveExtrasFromOrders() {
+    var st = loadJson(STATE_KEY, null);
+    if (!st || !Array.isArray(st.orders) || !st.orders.length) return;
+    var map = loadJson(EXTRA_KEY, {});
+    if (!map || typeof map !== 'object') map = {};
+    var changed = false;
+
+    st.orders.forEach(function (o) {
+      if (!o || !o.id) return;
+      if (hasExtras(o)) {
+        map[String(o.id)] = snapshotExtras(o);
+        changed = true;
+      }
+    });
+
+    if (changed) saveJson(EXTRA_KEY, map);
+  }
+
+  function restoreExtrasToOrders() {
+    var st = loadJson(STATE_KEY, null);
+    if (!st || !Array.isArray(st.orders) || !st.orders.length) return;
+    var map = loadJson(EXTRA_KEY, {});
+    if (!map || typeof map !== 'object') map = {};
+    var lastData = loadJson(LAST_DATA_KEY, {});
+    if (!lastData || typeof lastData !== 'object') lastData = {};
+
+    var changedOrders = false;
+    var changedMap = false;
+
+    st.orders.forEach(function (o) {
+      if (!o || !o.id) return;
+      var id = String(o.id);
+
+      if (hasExtras(o)) {
+        map[id] = snapshotExtras(o);
+        changedMap = true;
+        return;
+      }
+
+      var ex = map[id];
+      if (!ex && lastData[id]) {
+        try { ex = JSON.parse(lastData[id]); } catch (_) {}
+      }
+      if (!ex || typeof ex !== 'object') return;
+
+      if (ex.customerWhatsapp && !o.customerWhatsapp) { o.customerWhatsapp = ex.customerWhatsapp; changedOrders = true; }
+      if (ex.depositExpected != null && o.depositExpected == null) { o.depositExpected = ex.depositExpected; changedOrders = true; }
+      if (ex.discountAmount != null && o.discountAmount == null) { o.discountAmount = ex.discountAmount; changedOrders = true; }
+      if (ex.discountLabel && !o.discountLabel) { o.discountLabel = ex.discountLabel; changedOrders = true; }
+      if (ex.deliveryMethod && !o.deliveryMethod) { o.deliveryMethod = ex.deliveryMethod; changedOrders = true; }
+      if (ex.deliveryFee != null && o.deliveryFee == null) { o.deliveryFee = ex.deliveryFee; changedOrders = true; }
+      if (ex.validityText && !o.validityText) { o.validityText = ex.validityText; changedOrders = true; }
+      if (ex.designPhoto && !o.designPhoto) { o.designPhoto = ex.designPhoto; changedOrders = true; }
+
+      if (Array.isArray(ex.items) && Array.isArray(o.items)) {
+        o.items.forEach(function (it, idx) {
+          var match = null;
+          for (var i = 0; i < ex.items.length; i++) {
+            if (ex.items[i] && ex.items[i].name === it.name) { match = ex.items[i]; break; }
+          }
+          if (!match) match = ex.items[idx];
+          if (match && match.note && !it.note) {
+            it.note = match.note;
+            changedOrders = true;
+          }
+        });
+      }
+
+      map[id] = snapshotExtras(o);
+      changedMap = true;
+    });
+
+    if (changedOrders) saveJson(STATE_KEY, st);
+    if (changedMap) saveJson(EXTRA_KEY, map);
+  }
+
+  function markHistorialReload() {
+    try { localStorage.setItem(PENDING_RELOAD_KEY, '1'); } catch (_) {}
+  }
+
+  document.addEventListener('click', function (e) {
+    if (!e.target || !e.target.closest) return;
+    if (e.target.closest('#btn-save-history')) {
+      setTimeout(function () { saveExtrasFromOrders(); markHistorialReload(); }, 80);
+      setTimeout(function () { saveExtrasFromOrders(); }, 350);
+      setTimeout(function () { saveExtrasFromOrders(); markHistorialReload(); }, 700);
+      setTimeout(function () { saveExtrasFromOrders(); }, 1400);
+    }
+  }, true);
+
+  restoreExtrasToOrders();
+  setTimeout(function () { saveExtrasFromOrders(); restoreExtrasToOrders(); }, 250);
+  setTimeout(function () { saveExtrasFromOrders(); restoreExtrasToOrders(); }, 1000);
+  setTimeout(function () { saveExtrasFromOrders(); restoreExtrasToOrders(); }, 2500);
+
+  setInterval(function () {
+    restoreExtrasToOrders();
+    saveExtrasFromOrders();
+  }, 2500);
+
+  var lastOrdersCount = -1;
+  setInterval(function () {
+    var tab = document.getElementById('tab-historial');
+    if (!tab || !tab.classList.contains('is-active')) return;
+    var st = loadJson(STATE_KEY, null);
+    if (!st || !Array.isArray(st.orders)) return;
+    if (lastOrdersCount === -1) { lastOrdersCount = st.orders.length; return; }
+    if (st.orders.length !== lastOrdersCount) {
+      lastOrdersCount = st.orders.length;
+      restoreExtrasToOrders();
+      try {
+        localStorage.setItem('co_restore_tab_v1', 'historial');
+        localStorage.setItem('co_restore_scroll_v1', String(window.scrollY || 0));
+      } catch (_) {}
+      location.reload();
+    }
+  }, 1500);
+})();
+</script>
 </body>
 </html>
