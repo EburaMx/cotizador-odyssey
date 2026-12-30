@@ -9001,5 +9001,886 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   });
 })();
 </script>
+  <!-- ============ V13: COTIZADOR PRO COMPLETO (TODAS LAS MEJORAS) ============ -->
+<script>
+(function () {
+  if (window.__coCotizadorProV13) return;
+  window.__coCotizadorProV13 = true;
+
+  var STORAGE_KEY = 'craftsmans_odyssey_v6';
+  var STOCK_KEY = 'craftsmans_supply_stock_v1';
+  var FOLIO_MAP_KEY = 'craftsmans_folios_v1';
+  var DRAFT_KEY = 'co_quote_draft_v1';
+  var REORDER_KEY = 'co_reorder_payload_v1';
+  var CLIENTS_KEY = 'co_clients_book_v1';
+  var HIDE_COSTS_KEY = 'co_hide_costs_v1';
+  var CONFIRMED = ['Anticipo recibido', 'En producción', 'Listo para entrega', 'Entregado'];
+  var FONT = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+
+  var designPhotoDataUrl = '';
+  var currentDelivery = 'pickup';
+  var cartNotes = {};
+  var lastCartCount = 0;
+  var pendingAddNote = '';
+  var draftTimer = null;
+  var restoringDraft = false;
+  var clientsBook = {};
+
+  function round2(n) { var v = Number(n); return isFinite(v) ? Math.round(v * 100) / 100 : 0; }
+  function mxn(n) {
+    var v = Number(n); if (!isFinite(v)) v = 0;
+    return '$' + v.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+  }
+  function norm(s) {
+    return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
+  }
+  function formatDateES(isoDate) {
+    if (!isoDate) return '';
+    var p = String(isoDate).split('-');
+    if (p.length !== 3) return isoDate;
+    var d = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+    if (isNaN(d.getTime())) return isoDate;
+    return d.toLocaleDateString('es-MX', { day: '2-digit', month: 'short', year: 'numeric' });
+  }
+  function getState() {
+    try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null'); } catch (_) { return null; }
+  }
+  function saveStateLS(st) {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(st)); return true; }
+    catch (_) { toast('No hay espacio para guardar. Revisa tus fotos.', true); return false; }
+  }
+  function loadStockMap() {
+    try { var m = JSON.parse(localStorage.getItem(STOCK_KEY) || '{}'); return (m && typeof m === 'object') ? m : {}; } catch (_) { return {}; }
+  }
+  function loadClientsBook() {
+    try { var b = JSON.parse(localStorage.getItem(CLIENTS_KEY) || '{}'); clientsBook = (b && typeof b === 'object') ? b : {}; } catch (_) { clientsBook = {}; }
+    var st = getState();
+    if (st && Array.isArray(st.orders)) {
+      st.orders.forEach(function (o) {
+        if (o && o.client) {
+          var k = norm(o.client);
+          var ph = String(o.customerWhatsapp || o.whatsapp || '').replace(/\D/g, '');
+          if (k && ph) clientsBook[k] = { name: o.client, phone: ph };
+        }
+      });
+    }
+    return clientsBook;
+  }
+  function saveClientsBook() {
+    try { localStorage.setItem(CLIENTS_KEY, JSON.stringify(clientsBook || {})); } catch (_) {}
+  }
+  function toast(msg, isError) {
+    try {
+      var wrap = document.getElementById('toast-wrap');
+      if (wrap) {
+        var el = document.createElement('div');
+        el.className = 'toast' + (isError ? ' is-error' : '');
+        el.textContent = msg;
+        wrap.appendChild(el);
+        setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 2800);
+        return;
+      }
+      var el2 = document.createElement('div');
+      el2.textContent = msg;
+      el2.style.cssText = 'position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:10100;background:' +
+        (isError ? '#B91C1C' : '#132645') + ';color:#FFFFFF;padding:10px 16px;border-radius:999px;font-size:13px;font-weight:800;box-shadow:0 6px 18px rgba(0,0,0,.28);max-width:88%;text-align:center;';
+      document.body.appendChild(el2);
+      setTimeout(function () { if (el2.parentNode) el2.remove(); }, 2700);
+    } catch (_) {}
+  }
+  function fallbackCopy(txt) {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = txt; ta.style.position = 'fixed'; ta.style.top = '-9999px';
+      document.body.appendChild(ta); ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+    } catch (_) {}
+  }
+  function copyText(txt, okMsg) {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(function () {
+          if (okMsg) toast(okMsg);
+        }).catch(function () { fallbackCopy(txt); if (okMsg) toast(okMsg); });
+      } else { fallbackCopy(txt); if (okMsg) toast(okMsg); }
+    } catch (_) { fallbackCopy(txt); if (okMsg) toast(okMsg); }
+  }
+
+  // ============ ESTILOS ============
+  function injectStyles() {
+    if (document.getElementById('co-pro13-style')) return;
+    var st = document.createElement('style');
+    st.id = 'co-pro13-style';
+    st.textContent =
+      '.co-deliv-btn{padding:8px 10px;border-radius:10px;border:1.5px solid #CBD5E1;background:#FFFFFF;color:#132645;font-size:12px;font-weight:800;cursor:pointer;flex:1;min-width:105px;}' +
+      '.co-deliv-btn.is-active{background:#132645;color:#FFFFFF;border-color:#132645;}' +
+      '.co-pro-box{background:#F1F5F9;border:1.5px solid #CBD5E1;border-radius:12px;padding:10px;margin-bottom:12px;}' +
+      '.co-photo-thumb{width:54px;height:54px;border-radius:9px;object-fit:cover;border:2px solid #7BB5E6;cursor:pointer;display:block;}' +
+      '#tab-cotizador.co-hide-costs #q-unit-cost,#tab-cotizador.co-hide-costs #q-unit-sug,#tab-cotizador.co-hide-costs #q-cost-breakdown,#tab-cotizador.co-hide-costs #sum-cost,#tab-cotizador.co-hide-costs #sum-profit,#tab-cotizador.co-hide-costs #sum-margin-pct,#tab-cotizador.co-hide-costs .co-sensitive{filter:blur(7px);user-select:none;}' +
+      '.co-img-modal{position:fixed;inset:0;z-index:10110;background:rgba(13,27,51,.85);display:flex;align-items:center;justify-content:center;padding:16px;}' +
+      '.co-img-modal-card{background:#FFFFFF;border-radius:16px;padding:16px;max-width:430px;width:100%;max-height:93vh;overflow:auto;box-shadow:0 12px 32px rgba(13,27,51,.35);}';
+    document.head.appendChild(st);
+  }
+
+  // ============ MOTOR DE CÁLCULO ============
+  function getWholesaleDiscount(qty, settings) {
+    var q = Number(qty) || 1;
+    if (q >= 50) return Number(settings.disc50) || 20;
+    if (q >= 25) return Number(settings.disc25) || 15;
+    if (q >= 12) return Number(settings.disc12) || 10;
+    return 0;
+  }
+  function calcRecipeBreakdown(recipe, st) {
+    var settings = (st && st.settings) ? st.settings : {};
+    var insumos = (st && Array.isArray(st.insumos)) ? st.insumos : [];
+    var maquinas = (st && Array.isArray(st.maquinas)) ? st.maquinas : [];
+    var wastePct = settings.wastePct != null ? Number(settings.wastePct) : 5;
+    var hourlyRate = Number(settings.hourlyRate) || 70;
+    var matRaw = 0;
+    (recipe.materials || []).forEach(function (item) {
+      var sup = insumos.find(function (s) { return String(s.id) === String(item.supplyId); });
+      if (sup) matRaw += (Number(sup.unitCost) || 0) * (Number(item.qty) || 0);
+    });
+    var matCost = round2(matRaw);
+    var wasteCost = round2(matCost * (wastePct / 100));
+    var machRaw = 0;
+    (recipe.machines || []).forEach(function (mRef) {
+      var mId = typeof mRef === 'string' ? mRef : mRef.machineId;
+      var mach = maquinas.find(function (m) { return String(m.id) === String(mId); });
+      if (!mach) return;
+      var uses = (mRef && mRef.uses != null) ? Number(mRef.uses) : 1;
+      machRaw += (Number(mach.costPerUse) || 0) * uses;
+    });
+    var machCost = round2(machRaw);
+    var laborMin = Number(recipe.laborMin) || 0;
+    var laborCost = (recipe.laborOverride != null && hourlyRate === 70 && laborMin === 3.75)
+      ? Number(recipe.laborOverride)
+      : round2((laborMin / 60) * hourlyRate);
+    var fixedCost = round2(recipe.fixedCost != null ? Number(recipe.fixedCost) : (Number(settings.overheadPerUnit) || 6));
+    var totalUnitCost = round2(matCost + wasteCost + machCost + laborCost + fixedCost);
+    var sugBase = (recipe.standardPrice != null && Number(recipe.standardPrice) > 0)
+      ? round2(Number(recipe.standardPrice))
+      : (function () {
+          var m = Math.min(90, Math.max(0, Number(recipe.margin) || Number(settings.defaultMargin) || 55));
+          return round2(totalUnitCost / (1 - m / 100));
+        })();
+    return { wastePct: wastePct, matCost: matCost, wasteCost: wasteCost, machCost: machCost, laborCost: laborCost, fixedCost: fixedCost, totalUnitCost: totalUnitCost, sugBase: sugBase };
+  }
+  function findRecipeByName(st, name) {
+    var n = norm(name);
+    var list = (st && Array.isArray(st.recetas)) ? st.recetas : [];
+    var exact = list.find(function (r) { return norm(r.name) === n; });
+    if (exact) return exact;
+    return list.find(function (r) { return n.indexOf(norm(r.name)) !== -1 || norm(r.name).indexOf(n) !== -1; }) || null;
+  }
+  function findRecipeById(st, id) {
+    var list = (st && Array.isArray(st.recetas)) ? st.recetas : [];
+    return list.find(function (r) { return String(r.id) === String(id); }) || list[0] || null;
+  }
+  function findSupplyName(st, sid) {
+    var list = (st && Array.isArray(st.insumos)) ? st.insumos : [];
+    var s = list.find(function (x) { return String(x.id) === String(sid); });
+    return s || null;
+  }
+
+  // ============ LEER COTIZADOR ============
+  function ensurePhoneField() {
+    if (document.getElementById('co-q-client-phone')) return;
+    var nameInp = document.getElementById('q-client-name');
+    if (!nameInp) return;
+    var field = nameInp.closest('.field');
+    if (!field || !field.parentNode) return;
+    var div = document.createElement('div');
+    div.className = 'field';
+    div.innerHTML =
+      '<label class="label" for="co-q-client-phone">WhatsApp del cliente (opcional)</label>' +
+      '<input id="co-q-client-phone" type="tel" inputmode="tel" class="input" placeholder="Ej. 9841234567" />';
+    field.parentNode.insertBefore(div, field.nextSibling);
+    div.querySelector('input').addEventListener('input', function () { recalcPro(); saveDraft(); });
+    div.querySelector('input').addEventListener('change', function () { recalcPro(); saveDraft(); });
+  }
+
+  function getCartRows() {
+    var list = document.getElementById('q-order-list');
+    if (!list) return [];
+    var rows = [];
+    var items = list.querySelectorAll('.list-item');
+    Array.prototype.forEach.call(items, function (itemEl, domIdx) {
+      var qtyInp = itemEl.querySelector('.cart-qty');
+      var priceInp = itemEl.querySelector('.cart-price');
+      var delBtn = itemEl.querySelector('.cart-del');
+      var idx = delBtn ? delBtn.getAttribute('data-idx') : (qtyInp ? qtyInp.getAttribute('data-idx') : String(domIdx));
+      var nameEl = itemEl.querySelector('strong');
+      var name = nameEl ? nameEl.textContent.trim() : '';
+      var qty = Math.max(1, parseInt(qtyInp && qtyInp.value, 10) || 1);
+      var unitPrice = priceInp ? Number(priceInp.value) : 0;
+      if (!isFinite(unitPrice) || unitPrice < 0) unitPrice = 0;
+      var noteEl = itemEl.querySelector('.co-cart-note');
+      var note = noteEl ? noteEl.value.trim() : (cartNotes[idx] || '');
+      rows.push({ idx: idx, name: name, qty: qty, unitPrice: round2(unitPrice), note: note });
+    });
+    return rows;
+  }
+
+  function getExtrasFromDom() {
+    var list = [];
+    var box = document.getElementById('q-extras-list');
+    if (box) {
+      var rows = box.querySelectorAll('.extra-row');
+      Array.prototype.forEach.call(rows, function (row) {
+        var chk = row.querySelector('.extra-chk');
+        if (chk && chk.checked) {
+          var labelSpan = row.querySelector('.extra-check-label span');
+          var priceInp = row.querySelector('.extra-price-input');
+          var name = labelSpan ? labelSpan.textContent.trim() : 'Extra';
+          var price = priceInp ? Math.max(0, Number(priceInp.value) || 0) : 0;
+          list.push({ name: name, price: round2(price) });
+        }
+      });
+    }
+    var cNameEl = document.getElementById('q-custom-extra-name');
+    var cPriceEl = document.getElementById('q-custom-extra-price');
+    var cName = cNameEl ? String(cNameEl.value || '').trim() : '';
+    var cPrice = cPriceEl ? Number(cPriceEl.value || 0) : 0;
+    if (isFinite(cPrice) && cPrice > 0) list.push({ name: cName || 'Extra personalizado', price: round2(cPrice) });
+    var total = round2(list.reduce(function (a, x) { return a + x.price; }, 0));
+    return { list: list, total: total };
+  }
+
+  function deliveryLabel(method, fee) {
+    if (method === 'local') return 'Envío local Playa del Carmen (' + mxn(fee) + ')';
+    if (method === 'parcel') return 'Paquetería / envío foráneo (' + mxn(fee) + ')';
+    return 'Recoger en taller (sin costo)';
+  }
+
+  function collectData() {
+    var st = getState() || { settings: {}, recetas: [], insumos: [], maquinas: [] };
+    var cartRows = getCartRows();
+    var activeItems = [];
+    if (cartRows.length) {
+      cartRows.forEach(function (row) {
+        var recipe = findRecipeByName(st, row.name) || { id: '', name: row.name, category: '', materials: [], machines: [], laborMin: 0, fixedCost: 0 };
+        var b = calcRecipeBreakdown(recipe, st);
+        var subtotal = round2(row.qty * row.unitPrice);
+        activeItems.push({
+          recipeId: recipe.id || '',
+          name: recipe.name || row.name,
+          category: recipe.category || '',
+          qty: row.qty,
+          unitPrice: round2(row.unitPrice),
+          subtotal: subtotal,
+          totalCost: round2(b.totalUnitCost * row.qty),
+          breakdown: b,
+          note: row.note || ''
+        });
+      });
+    } else {
+      var sel = document.getElementById('q-recipe-select');
+      var recipe = findRecipeById(st, sel ? sel.value : '');
+      if (recipe) {
+        var qtyInp = document.getElementById('q-qty-input');
+        var qty = Math.max(1, parseInt(qtyInp && qtyInp.value, 10) || 1);
+        var priceInp = document.getElementById('q-sale-price');
+        var unitPrice = priceInp ? Number(priceInp.value) : 0;
+        var b = calcRecipeBreakdown(recipe, st);
+        if (!isFinite(unitPrice) || unitPrice <= 0) {
+          var disc = getWholesaleDiscount(qty, st.settings || {});
+          unitPrice = round2(b.sugBase * (1 - disc / 100));
+        }
+        var noteEl = document.getElementById('co-current-item-note');
+        var note = noteEl ? String(noteEl.value || '').trim() : '';
+        activeItems.push({
+          recipeId: recipe.id || '',
+          name: recipe.name,
+          category: recipe.category || '',
+          qty: qty,
+          unitPrice: round2(unitPrice),
+          subtotal: round2(qty * unitPrice),
+          totalCost: round2(b.totalUnitCost * qty),
+          breakdown: b,
+          note: note
+        });
+      }
+    }
+
+    var extrasInfo = getExtrasFromDom();
+    var itemsSubtotal = round2(activeItems.reduce(function (a, x) { return a + x.subtotal; }, 0));
+    var totalCost = round2(activeItems.reduce(function (a, x) { return a + x.totalCost; }, 0));
+
+    var discModeEl = document.getElementById('co-disc-mode');
+    var discValEl = document.getElementById('co-disc-value');
+    var discMode = discModeEl ? discModeEl.value : 'none';
+    var discVal = discValEl ? Number(discValEl.value || 0) : 0;
+    if (!isFinite(discVal) || discVal < 0) discVal = 0;
+    var baseSale = round2(itemsSubtotal + extrasInfo.total);
+    var discountAmount = 0;
+    if (discMode === 'pct') discountAmount = round2(baseSale * Math.min(100, discVal) / 100);
+    else if (discMode === 'amt') discountAmount = round2(Math.min(baseSale, discVal));
+    discountAmount = Math.max(0, Math.min(baseSale, discountAmount));
+
+    var localFee = (st.settings && st.settings.defaultLocalDelivery != null) ? Number(st.settings.defaultLocalDelivery) : 60;
+    var deliveryFee = 0;
+    if (currentDelivery === 'local') deliveryFee = round2(isFinite(localFee) ? localFee : 60);
+    else if (currentDelivery === 'parcel') {
+      var delCustomEl = document.getElementById('co-delivery-custom');
+      var dv = delCustomEl ? Number(delCustomEl.value || 0) : 0;
+      deliveryFee = round2(isFinite(dv) && dv > 0 ? dv : 0);
+    }
+
+    var totalSale = round2(Math.max(0, baseSale - discountAmount + deliveryFee));
+    var profit = round2(totalSale - totalCost);
+    var marginPct = totalSale > 0 ? round2((profit / totalSale) * 100) : 0;
+
+    var depModeEl = document.getElementById('co-dep-mode');
+    var depValEl = document.getElementById('co-dep-value');
+    var depMode = depModeEl ? depModeEl.value : 'pct';
+    var depVal = depValEl ? Number(depValEl.value) : 50;
+    if (!isFinite(depVal) || depValEl.value === '') depVal = 50;
+    var deposit = 0;
+    if (depMode === 'amt') deposit = round2(Math.max(0, depVal));
+    else deposit = round2(totalSale * Math.min(100, Math.max(0, depVal)) / 100);
+    deposit = Math.max(0, Math.min(totalSale, deposit));
+    var remaining = round2(totalSale - deposit);
+
+    var validDaysEl = document.getElementById('co-validity-days');
+    var validityDays = Math.max(1, parseInt(validDaysEl && validDaysEl.value, 10) || 7);
+    var validUntil = new Date();
+    validUntil.setDate(validUntil.getDate() + validityDays);
+    var validUntilStr = validUntil.toLocaleDateString('es-MX', { day: '2-digit', month: 'short', year: 'numeric' });
+    var validityText = 'Válida por ' + validityDays + (validityDays === 1 ? ' día' : ' días') + ' (hasta ' + validUntilStr + ')';
+
+    var clientNameEl = document.getElementById('q-client-name');
+    var phoneEl = document.getElementById('co-q-client-phone');
+    var delDateEl = document.getElementById('q-delivery-date');
+    var statusEl = document.getElementById('q-initial-status');
+    var prodTimeEl = document.getElementById('q-prod-time');
+    var notesEl = document.getElementById('q-order-notes');
+
+    var clientName = clientNameEl ? String(clientNameEl.value || '').trim() : '';
+    var clientPhone = phoneEl ? String(phoneEl.value || '').replace(/\D/g, '') : '';
+    var deliveryDate = delDateEl ? String(delDateEl.value || '') : '';
+    var status = statusEl ? statusEl.value : 'Cotización';
+    var prodTime = prodTimeEl ? String(prodTimeEl.value || '2 a 4 días hábiles').trim() : '2 a 4 días hábiles';
+    var notes = notesEl ? String(notesEl.value || '').trim() : '';
+
+    return {
+      st: st,
+      items: activeItems,
+      extras: extrasInfo.list,
+      extrasTotal: extrasInfo.total,
+      itemsSubtotal: itemsSubtotal,
+      baseSale: baseSale,
+      discountMode: discMode,
+      discountValue: discVal,
+      discountAmount: discountAmount,
+      deliveryMethod: currentDelivery,
+      deliveryFee: deliveryFee,
+      totalSale: totalSale,
+      totalCost: totalCost,
+      profit: profit,
+      marginPct: marginPct,
+      depMode: depMode,
+      depVal: depVal,
+      deposit: deposit,
+      remaining: remaining,
+      validityDays: validityDays,
+      validityText: validityText,
+      clientName: clientName,
+      clientPhone: clientPhone,
+      deliveryDate: deliveryDate,
+      status: status,
+      prodTime: prodTime,
+      notes: notes,
+      designPhoto: designPhotoDataUrl || '',
+      wastePct: (st.settings && st.settings.wastePct != null) ? Number(st.settings.wastePct) : 5
+    };
+  }
+
+  function buildWaText(d) {
+    var st = d.st || {};
+    var phone = ((st.settings && st.settings.phone) || '').trim();
+    var greeting = d.clientName
+      ? '¡Hola, ' + d.clientName + '! Aquí tienes tu cotización:\n\n'
+      : '¡Hola! Aquí tienes tu cotización:\n\n';
+
+    var itemsLines = d.items.map(function (it) {
+      var line = '• ' + it.qty + ' × ' + it.name + ' — ' + mxn(it.unitPrice) + ' c/u (' + mxn(it.subtotal) + ')';
+      if (it.note) line += '\n   ↳ Nota: ' + it.note;
+      return line;
+    }).join('\n');
+
+    var extrasStr = d.extras.length
+      ? '\n\n➕ *Extras incluidos:*\n' + d.extras.map(function (ex) { return '• ' + ex.name + ' — ' + mxn(ex.price); }).join('\n')
+      : '';
+    var discStr = d.discountAmount > 0 ? '\n🏷️ *Descuento:* -' + mxn(d.discountAmount) : '';
+    var delivStr = '\n🚚 *Entrega:* ' + deliveryLabel(d.deliveryMethod, d.deliveryFee);
+
+    var deliveryLine = d.deliveryDate ? '📅 *Fecha estimada de entrega:* ' + formatDateES(d.deliveryDate) + '\n' : '';
+    var prodLine = d.prodTime ? '🛠️ *Tiempo de elaboración:* ' + d.prodTime + '.\n' : '';
+    var validLine = d.validityText ? '⏳ *Vigencia:* ' + d.validityText + '\n' : '';
+    var notesLine = d.notes ? '📝 *Notas:* ' + d.notes + '\n' : '';
+    var phoneLine = phone ? '\n📲 *Pedidos y confirmación:* ' + phone : '';
+
+    return '✨ *Craftsman\'s Odyssey* ✨\n' +
+      greeting +
+      '📌 *Detalle del pedido:*\n' + itemsLines + extrasStr + discStr + delivStr + '\n\n' +
+      '💰 *Total:* ' + mxn(d.totalSale) + ' MXN\n' +
+      '💳 *Anticipo:* ' + mxn(d.deposit) + ' MXN' + (d.depMode === 'pct' ? ' (' + d.depVal + '%)' : '') + '\n' +
+      '📦 *Restante:* ' + mxn(d.remaining) + ' MXN\n\n' +
+      deliveryLine + prodLine + validLine + notesLine +
+      '📌 *Nota:* Se aparta con el anticipo indicado.' +
+      phoneLine;
+  }
+
+  // ============ UI COTIZADOR PRO ============
+  function injectStockWarning() {
+    if (document.getElementById('co-stock-warning')) return;
+    var anchor = document.querySelector('#tab-cotizador .card-highlight');
+    if (!anchor || !anchor.parentNode) return;
+    var box = document.createElement('div');
+    box.id = 'co-stock-warning';
+    box.className = 'hidden';
+    box.style.cssText = 'background:#FEE2E2;border:1.5px solid #E5322D;color:#132645;border-radius:12px;padding:10px 12px;font-size:12px;font-weight:700;margin-bottom:10px;';
+    anchor.parentNode.insertBefore(box, anchor);
+  }
+
+  function injectCurrentNoteAndHideToggle() {
+    var sel = document.getElementById('q-recipe-select');
+    if (!sel) return;
+    var qtyField = document.getElementById('q-qty-input');
+    if (!qtyField) return;
+    var field = qtyField.closest('.field');
+    if (!field || !field.parentNode) return;
+
+    if (!document.getElementById('co-current-item-note')) {
+      var noteWrap = document.createElement('div');
+      noteWrap.className = 'field';
+      noteWrap.style.cssText = 'margin-bottom:8px;';
+      noteWrap.innerHTML =
+        '<label class="label" for="co-current-item-note">Nota de esta pieza (opcional)</label>' +
+        '<input id="co-current-item-note" type="text" class="input" placeholder="Ej. Nombre Sofía, color rosa, diseño..." style="padding:8px 10px;font-size:13px;" />';
+      field.parentNode.insertBefore(noteWrap, field.nextSibling);
+      noteWrap.querySelector('input').addEventListener('input', function () { recalcPro(); saveDraft(); });
+    }
+
+    if (!document.getElementById('co-toggle-costs')) {
+      var row = document.createElement('div');
+      row.style.cssText = 'display:flex;justify-content:flex-end;margin:6px 0 8px 0;';
+      row.innerHTML = '<button id="co-toggle-costs" type="button" class="btn btn-outline btn-sm" style="padding:6px 9px;font-size:11px;">Ocultar costos</button>';
+      var noteField = document.getElementById('co-current-item-note').closest('.field');
+      if (noteField && noteField.parentNode) noteField.parentNode.insertBefore(row, noteField.nextSibling);
+      document.getElementById('co-toggle-costs').addEventListener('click', function () {
+        var tab = document.getElementById('tab-cotizador');
+        if (!tab) return;
+        var hide = !tab.classList.contains('co-hide-costs');
+        tab.classList.toggle('co-hide-costs', hide);
+        this.textContent = hide ? 'Mostrar costos' : 'Ocultar costos';
+        try { localStorage.setItem(HIDE_COSTS_KEY, hide ? '1' : '0'); } catch (_) {}
+      });
+    }
+    try {
+      if (localStorage.getItem(HIDE_COSTS_KEY) === '1') {
+        var tab = document.getElementById('tab-cotizador');
+        if (tab) tab.classList.add('co-hide-costs');
+        var b = document.getElementById('co-toggle-costs');
+        if (b) b.textContent = 'Mostrar costos';
+      }
+    } catch (_) {}
+  }
+
+  function injectRightColumnPro() {
+    var rightCard = document.getElementById('q-copy-wa');
+    if (!rightCard) return;
+    rightCard = rightCard.closest('.card');
+    if (!rightCard) return;
+    var summaryBox = rightCard.querySelector('.summary-box');
+    if (!summaryBox) return;
+
+    ensurePhoneField();
+
+    if (!document.getElementById('co-pro-settings-box')) {
+      var box = document.createElement('div');
+      box.id = 'co-pro-settings-box';
+      box.className = 'co-pro-box';
+      box.innerHTML =
+        '<div class="section-head" style="margin-bottom:8px;padding-bottom:6px;">' +
+          '<h3 class="section-title" style="font-size:14px;">Ajustes de cotización</h3>' +
+        '</div>' +
+        '<div class="grid-cols-2" style="gap:8px;margin-bottom:8px;">' +
+          '<div>' +
+            '<label class="label" for="co-disc-mode">Descuento</label>' +
+            '<select id="co-disc-mode" class="select" style="padding:7px 8px;font-size:12px;">' +
+              '<option value="none">Sin descuento</option>' +
+              '<option value="pct">Porcentaje (%)</option>' +
+              '<option value="amt">Monto fijo ($)</option>' +
+            '</select>' +
+          '</div>' +
+          '<div>' +
+            '<label class="label" for="co-disc-value">Valor</label>' +
+            '<input id="co-disc-value" type="number" min="0" step="any" value="0" class="input" style="padding:7px 8px;font-size:13px;font-weight:800;" />' +
+          '</div>' +
+        '</div>' +
+        '<div class="label" style="margin-bottom:4px;">Tipo de entrega</div>' +
+        '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;">' +
+          '<button type="button" class="co-deliv-btn is-active" data-co-delivery="pickup">Recoger taller</button>' +
+          '<button type="button" class="co-deliv-btn" data-co-delivery="local">Envío local</button>' +
+          '<button type="button" class="co-deliv-btn" data-co-delivery="parcel">Paquetería</button>' +
+        '</div>' +
+        '<div id="co-delivery-custom-wrap" class="hidden" style="margin-bottom:8px;">' +
+          '<label class="label" for="co-delivery-custom">Costo de paquetería ($)</label>' +
+          '<input id="co-delivery-custom" type="number" min="0" step="any" value="0" class="input" style="padding:7px 8px;font-size:13px;" />' +
+        '</div>' +
+        '<div class="grid-cols-2" style="gap:8px;margin-bottom:8px;">' +
+          '<div>' +
+            '<label class="label" for="co-dep-mode">Anticipo</label>' +
+            '<select id="co-dep-mode" class="select" style="padding:7px 8px;font-size:12px;">' +
+              '<option value="pct">Porcentaje (%)</option>' +
+              '<option value="amt">Monto fijo ($)</option>' +
+            '</select>' +
+          '</div>' +
+          '<div>' +
+            '<label class="label" for="co-dep-value">Valor</label>' +
+            '<input id="co-dep-value" type="number" min="0" step="any" value="50" class="input" style="padding:7px 8px;font-size:13px;font-weight:800;" />' +
+          '</div>' +
+        '</div>' +
+        '<div class="grid-cols-2" style="gap:8px;margin-bottom:8px;">' +
+          '<div>' +
+            '<label class="label" for="co-validity-days">Vigencia (días)</label>' +
+            '<input id="co-validity-days" type="number" min="1" step="1" value="7" class="input" style="padding:7px 8px;font-size:13px;font-weight:800;" />' +
+          '</div>' +
+          '<div style="display:flex;align-items:flex-end;">' +
+            '<div id="co-validity-label" class="text-muted" style="font-size:11px;font-weight:700;"></div>' +
+          '</div>' +
+        '</div>' +
+        '<div style="padding-top:8px;border-top:1px dashed #CBD5E1;">' +
+          '<div class="label" style="margin-bottom:4px;">Foto de referencia del diseño (opcional)</div>' +
+          '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
+            '<label class="btn btn-sky btn-sm" style="cursor:pointer;">Adjuntar foto<input id="co-design-photo-input" type="file" accept="image/*" style="display:none;" /></label>' +
+            '<img id="co-design-photo-preview" class="co-photo-thumb hidden" alt="Diseño" />' +
+            '<button id="co-design-photo-remove" type="button" class="btn btn-danger-soft btn-sm hidden">Quitar foto</button>' +
+          '</div>' +
+        '</div>';
+
+      summaryBox.parentNode.insertBefore(box, summaryBox);
+
+      ['co-disc-mode','co-disc-value','co-delivery-custom','co-dep-mode','co-dep-value','co-validity-days'].forEach(function (id) {
+        var el = document.getElementById(id);
+        if (!el) return;
+        el.addEventListener('input', function () { recalcPro(); saveDraft(); });
+        el.addEventListener('change', function () { recalcPro(); saveDraft(); });
+      });
+
+      var delBtns = box.querySelectorAll('[data-co-delivery]');
+      Array.prototype.forEach.call(delBtns, function (btn) {
+        btn.addEventListener('click', function () {
+          currentDelivery = btn.getAttribute('data-co-delivery') || 'pickup';
+          Array.prototype.forEach.call(delBtns, function (b) { b.classList.toggle('is-active', b === btn); });
+          var customWrap = document.getElementById('co-delivery-custom-wrap');
+          if (customWrap) customWrap.classList.toggle('hidden', currentDelivery !== 'parcel');
+          recalcPro();
+          saveDraft();
+        });
+      });
+
+      var photoInput = document.getElementById('co-design-photo-input');
+      if (photoInput) {
+        photoInput.addEventListener('change', function () {
+          var f = photoInput.files && photoInput.files[0];
+          if (!f) return;
+          compressPhoto(f).then(function (dataUrl) {
+            designPhotoDataUrl = dataUrl;
+            var prev = document.getElementById('co-design-photo-preview');
+            var rm = document.getElementById('co-design-photo-remove');
+            if (prev) { prev.src = dataUrl; prev.classList.remove('hidden'); }
+            if (rm) rm.classList.remove('hidden');
+            recalcPro();
+            saveDraft();
+            toast('Foto de diseño adjuntada');
+          }).catch(function () { toast('No se pudo leer la imagen', true); });
+        });
+      }
+      var rmBtn = document.getElementById('co-design-photo-remove');
+      if (rmBtn) {
+        rmBtn.addEventListener('click', function () {
+          designPhotoDataUrl = '';
+          var prev = document.getElementById('co-design-photo-preview');
+          if (prev) { prev.src = ''; prev.classList.add('hidden'); }
+          rmBtn.classList.add('hidden');
+          var inp = document.getElementById('co-design-photo-input');
+          if (inp) inp.value = '';
+          recalcPro();
+          saveDraft();
+        });
+      }
+    }
+
+    // Botones extra en columna derecha
+    var copyBtn = document.getElementById('btn-copy-wa');
+    var saveBtn = document.getElementById('btn-save-history');
+    if (copyBtn && !document.getElementById('co-wa-client-direct')) {
+      var direct = document.createElement('button');
+      direct.id = 'co-wa-client-direct';
+      direct.type = 'button';
+      direct.className = 'btn btn-green btn-block mb-2';
+      direct.textContent = 'Enviar directo al WhatsApp del cliente';
+      copyBtn.parentNode.insertBefore(direct, copyBtn.nextSibling);
+      direct.addEventListener('click', function () {
+        recalcPro();
+        var d = collectData();
+        var digits = String(d.clientPhone || '').replace(/\D/g, '');
+        if (digits.length < 10) {
+          toast('Escribe el WhatsApp del cliente (mínimo 10 dígitos)', true);
+          var ph = document.getElementById('co-q-client-phone');
+          if (ph) ph.focus();
+          return;
+        }
+        var normPhone = digits.length === 10 ? ('52' + digits) : (digits.length === 12 && digits.indexOf('52') === 0 ? digits : digits);
+        var waText = (document.getElementById('q-wa-text') && document.getElementById('q-wa-text').value) || buildWaText(d);
+        window.open('https://wa.me/' + normPhone + '?text=' + encodeURIComponent(waText), '_blank');
+      });
+    }
+    if (saveBtn && !document.getElementById('co-quote-png-btn')) {
+      var pngBtn = document.createElement('button');
+      pngBtn.id = 'co-quote-png-btn';
+      pngBtn.type = 'button';
+      pngBtn.className = 'btn btn-royal btn-block mb-2';
+      pngBtn.textContent = 'Generar cotización PNG';
+      saveBtn.parentNode.insertBefore(pngBtn, saveBtn);
+      pngBtn.addEventListener('click', function () {
+        recalcPro();
+        toast('Generando cotización PNG...');
+        generateQuotePng(collectData()).then(function (url) {
+          showImageModal('Cotización lista para enviar', url, 'cotizacion-craftsmans.png');
+        }).catch(function () { toast('No se pudo generar la imagen', true); });
+      });
+
+      var newBtn = document.createElement('button');
+      newBtn.id = 'co-new-quote-btn';
+      newBtn.type = 'button';
+      newBtn.className = 'btn btn-outline btn-block mt-2';
+      newBtn.textContent = 'Nuevo pedido / Limpiar cotizador';
+      saveBtn.parentNode.insertBefore(newBtn, saveBtn.nextSibling);
+      newBtn.addEventListener('click', function () { resetQuote(); });
+    }
+  }
+
+  function compressPhoto(file) {
+    return new Promise(function (resolve, reject) {
+      var reader = new FileReader();
+      reader.onload = function (ev) {
+        var img = new Image();
+        img.onload = function () {
+          var maxDim = 480;
+          var scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+          var cw = Math.max(1, Math.round(img.width * scale));
+          var ch = Math.max(1, Math.round(img.height * scale));
+          var canvas = document.createElement('canvas');
+          canvas.width = cw;
+          canvas.height = ch;
+          var ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(0, 0, cw, ch);
+          ctx.drawImage(img, 0, 0, cw, ch);
+          try { resolve(canvas.toDataURL('image/jpeg', 0.55)); } catch (_) { reject(_); }
+        };
+        img.onerror = reject;
+        img.src = ev.target.result;
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  }
+
+  // ============ NOTAS EN CARRITO ============
+  function enhanceCartNotes() {
+    var list = document.getElementById('q-order-list');
+    if (!list) return;
+    var items = list.querySelectorAll('.list-item');
+    Array.prototype.forEach.call(items, function (itemEl, domIdx) {
+      if (itemEl.querySelector('.co-cart-note')) return;
+      var qtyInp = itemEl.querySelector('.cart-qty');
+      var idx = qtyInp ? qtyInp.getAttribute('data-idx') : String(domIdx);
+      var wrap = document.createElement('div');
+      wrap.style.cssText = 'margin-top:6px;';
+      wrap.innerHTML = '<input type="text" class="input co-cart-note" data-idx="' + esc(idx) + '" placeholder="Nota / personalización de esta pieza" style="padding:7px 9px;font-size:12px;" />';
+      var inp = wrap.querySelector('input');
+      inp.value = cartNotes[idx] || '';
+      inp.addEventListener('input', function () {
+        cartNotes[idx] = inp.value;
+        recalcPro();
+        saveDraft();
+      });
+      var target = itemEl.querySelector('.flex-between.mt-2') || itemEl.lastElementChild;
+      if (target && target.parentNode === itemEl) itemEl.insertBefore(wrap, target);
+      else itemEl.appendChild(wrap);
+    });
+
+    // Si acabaron de agregar un producto con nota pendiente
+    if (items.length > lastCartCount && pendingAddNote) {
+      var lastItem = items[items.length - 1];
+      var qtyInp = lastItem.querySelector('.cart-qty');
+      var idx = qtyInp ? qtyInp.getAttribute('data-idx') : String(items.length - 1);
+      var noteInp = lastItem.querySelector('.co-cart-note');
+      if (noteInp) {
+        noteInp.value = pendingAddNote;
+        cartNotes[idx] = pendingAddNote;
+        pendingAddNote = '';
+        var curNote = document.getElementById('co-current-item-note');
+        if (curNote) curNote.value = '';
+      }
+    }
+    lastCartCount = items.length;
+  }
+
+  // ============ STOCK INSUFICIENTE ============
+  function updateStockWarning(d) {
+    var box = document.getElementById('co-stock-warning');
+    if (!box) return;
+    var st = d.st;
+    var stockMap = loadStockMap();
+    var wasteFactor = 1 + (Number(d.wastePct) || 0) / 100;
+    var req = {};
+
+    d.items.forEach(function (it) {
+      var recipe = null;
+      if (it.recipeId) recipe = findRecipeById(st, it.recipeId);
+      if (!recipe || !recipe.id) recipe = findRecipeByName(st, it.name);
+      if (!recipe) return;
+      (recipe.materials || []).forEach(function (m) {
+        var sid = String(m.supplyId);
+        var q = (Number(m.qty) || 0) * (Number(it.qty) || 0) * wasteFactor;
+        req[sid] = (req[sid] || 0) + q;
+      });
+    });
+
+    var faltantes = [];
+    Object.keys(req).forEach(function (sid) {
+      if (!Object.prototype.hasOwnProperty.call(stockMap, sid)) return;
+      var info = stockMap[sid];
+      if (!info || info.stock == null) return;
+      var stock = Number(info.stock) || 0;
+      var need = round2(req[sid]);
+      var missing = round2(Math.max(0, need - stock));
+      if (missing > 0) {
+        var sup = findSupplyName(st, sid);
+        faltantes.push({
+          name: sup ? sup.name : 'Insumo',
+          unit: sup ? (sup.unit || 'pza') : 'pza',
+          need: need,
+          stock: stock,
+          missing: missing
+        });
+      }
+    });
+
+    if (!faltantes.length) {
+      box.classList.add('hidden');
+      box.innerHTML = '';
+      return;
+    }
+
+    box.classList.remove('hidden');
+    box.innerHTML =
+      '<div style="font-weight:900;color:#B91C1C;margin-bottom:4px;">⚠️ Stock insuficiente para esta cotización</div>' +
+      faltantes.slice(0, 4).map(function (f) {
+        return '<div>• ' + esc(f.name) + ': necesitas ' + f.need + ' ' + esc(f.unit) + ', tienes ' + f.stock + ' → <strong>faltan ' + f.missing + ' ' + esc(f.unit) + '</strong></div>';
+      }).join('') +
+      (faltantes.length > 4 ? '<div>• ... y ' + (faltantes.length - 4) + ' más</div>' : '') +
+      '<div style="margin-top:8px;"><button type="button" id="co-go-resurtir" class="btn btn-red btn-sm">Ir a Insumos a resurtir</button></div>';
+
+    var btn = box.querySelector('#co-go-resurtir');
+    if (btn) {
+      btn.addEventListener('click', function () {
+        var recBtn = document.querySelector('.bottom-nav [data-tab="recetas"], [data-tab="recetas"]');
+        if (recBtn) recBtn.click();
+        setTimeout(function () {
+          var sub = document.querySelector('[data-subtab="insumos"]');
+          if (sub) sub.click();
+        }, 250);
+      });
+    }
+  }
+
+  // ============ RECALCULAR Y REFLEJAR ============
+  function recalcPro() {
+    if (!document.getElementById('tab-cotizador')) return;
+    injectRightColumnPro();
+    injectCurrentNoteAndHideToggle();
+    injectStockWarning();
+    ensureClientsDatalist();
+
+    var d = collectData();
+    var el = function (id) { return document.getElementById(id); };
+
+    if (el('sum-cost')) el('sum-cost').textContent = mxn(d.totalCost);
+    if (el('sum-extras')) el('sum-extras').textContent = mxn(d.extrasTotal);
+    if (el('sum-sale')) el('sum-sale').textContent = mxn(d.totalSale);
+    if (el('sum-margin-pct')) el('sum-margin-pct').textContent = d.marginPct.toFixed(1) + '%';
+    if (el('sum-profit')) {
+      el('sum-profit').textContent = mxn(d.profit);
+      el('sum-profit').className = d.profit >= 0 ? 'text-green' : 'text-red';
+    }
+    if (el('sum-deposit')) el('sum-deposit').textContent = mxn(d.deposit);
+    if (el('sum-remaining')) el('sum-remaining').textContent = mxn(d.remaining);
+    if (el('co-validity-label')) el('co-validity-label').textContent = d.validityText;
+
+    var waTa = el('q-wa-text');
+    if (waTa && document.activeElement !== waTa) {
+      waTa.value = buildWaText(d);
+    }
+    updateStockWarning(d);
+  }
+
+  // ============ CLIENTES FRECUENTES ============
+  function ensureClientsDatalist() {
+    var nameInp = document.getElementById('q-client-name');
+    if (!nameInp) return;
+    var dl = document.getElementById('co-clients-datalist');
+    if (!dl) {
+      dl = document.createElement('datalist');
+      dl.id = 'co-clients-datalist';
+      document.body.appendChild(dl);
+    }
+    nameInp.setAttribute('list', 'co-clients-datalist');
+    var book = loadClientsBook();
+    var html = Object.keys(book).map(function (k) {
+      var c = book[k];
+      return '<option value="' + esc(c.name) + '">' + esc(c.phone || '') + '</option>';
+    }).join('');
+    if (dl.getAttribute('data-co-opts') !== html) {
+      dl.innerHTML = html;
+      dl.setAttribute('data-co-opts', html);
+    }
+
+    if (!nameInp.getAttribute('data-co-client-hook')) {
+      nameInp.setAttribute('data-co-client-hook', '1');
+      nameInp.addEventListener('change', function () {
+        var k = norm(nameInp.value);
+        var c = loadClientsBook()[k];
+        var ph = document.getElementById('co-q-client-phone');
+        if (c && ph && !ph.value.trim()) {
+          ph.value = c.phone || '';
+          recalcPro();
+        }
+      });
+    }
+  }
+
+  // ============ FOLIOS ============
+  function generateNextFolio(orders) {
+    var year = new Date().getFullYear();
+    var prefix = 'CO-' + year + '-';
+    var maxSeq = 0;
+    var fmap = {};
+    try { fmap = JSON.parse(localStorage.getItem(FOLIO_MAP_KEY) || '{}'); } catch (_) { fmap = {}; }
+    (orders || []).forEach(function (o) {
+      var f = (o && o.folio) || (o && fmap[o.id]) || '';
+      if (String(f).indexOf(prefix) === 0) {
+        var n = parseInt(String(f).slice(prefix.length), 10);
+        if (isFinite(n) && n > maxSeq) max
 </body>
 </html>
