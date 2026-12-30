@@ -5059,5 +5059,201 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   }, 1500);
 })();
 </script>
+  <!-- ============ V6: Restaurar WhatsApp, Instagram, Post PNG y Combo en cada producto ============ -->
+<script>
+(function () {
+  var STORAGE_KEY = 'craftsmans_odyssey_v6';
+
+  function norm(s) {
+    return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
+  }
+
+  function getPhone() {
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return '';
+      var st = JSON.parse(raw);
+      return (st && st.settings && st.settings.phone) ? String(st.settings.phone).trim() : '';
+    } catch (_) { return ''; }
+  }
+
+  function getCardData(card) {
+    var title = card.getAttribute('data-co-title') || '';
+    var fullText = (card.innerText || card.textContent || '').trim();
+    var lines = fullText.split('\n').map(function (l) { return l.trim(); }).filter(Boolean);
+
+    if (!title) {
+      var tEl = card.querySelector('h3, h4, strong, .section-title');
+      if (tEl) title = (tEl.textContent || '').trim();
+    }
+    if (!title) {
+      for (var i = 0; i < lines.length; i++) {
+        if (lines[i].indexOf('$') === -1 &&
+            !/incluir en póster|incluir en combo|sin foto|estado|disponible|bajo pedido|agotado|editar|eliminar|tarjeta|whatsapp|instagram|post png/i.test(lines[i]) &&
+            lines[i].length > 2) {
+          title = lines[i];
+          break;
+        }
+      }
+    }
+    title = title || 'Producto';
+
+    var priceMatch = fullText.match(/\$\s*[\d.,]+(?:\s*MXN)?/i);
+    var price = priceMatch ? priceMatch[0].trim() : 'Consultar precio';
+
+    var category = '';
+    if (/sublimación/i.test(fullText)) category = 'Sublimación';
+    else if (/ramos de limpiapipas/i.test(fullText)) category = 'Ramos de Limpiapipas';
+    else if (/papelería creativa/i.test(fullText)) category = 'Papelería Creativa';
+
+    var descLines = lines.filter(function (l) {
+      if (l === title || /^\$/.test(l)) return false;
+      if (/^(sublimación|ramos de limpiapipas|papelería creativa)$/i.test(l)) return false;
+      if (/^(incluir en póster|incluir en combo|disponible|bajo pedido|agotado|editar|eliminar|whatsapp|instagram|post png|tarjeta 9:16|tarjeta 1:1|estado del producto)$/i.test(l)) return false;
+      if (/^sin foto/i.test(l)) return false;
+      return true;
+    });
+    var desc = descLines.slice(0, 2).join(' ').slice(0, 190);
+
+    return { title: title, price: price, desc: desc, category: category };
+  }
+
+  function openWhatsApp(card) {
+    var d = getCardData(card);
+    var phone = getPhone();
+    var msg = '✨ ' + d.title + ' ✨\n' +
+      (d.desc ? d.desc + '\n' : '') +
+      '💰 Precio: ' + d.price + '\n' +
+      (phone ? '📲 Pídelo aquí: ' + phone : '📲 Pide por WhatsApp');
+    window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank');
+  }
+
+  function copyInstagram(card) {
+    var d = getCardData(card);
+    var phone = getPhone();
+    var catTag = d.category ? ' #' + norm(d.category).replace(/\s+/g, '') : '';
+    var txt = '✨ ' + d.title + ' ✨\n' +
+      (d.desc ? d.desc + '\n' : '') +
+      '💰 ' + d.price + '\n' +
+      '📲 ' + (phone ? 'Pide por WhatsApp al ' + phone : 'Pide por DM o WhatsApp') + '\n' +
+      '#craftsmansodyssey #playadelcarmen #regalospersonalizados' + catTag;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt);
+      } else {
+        var ta = document.createElement('textarea');
+        ta.value = txt;
+        ta.style.position = 'fixed';
+        ta.style.top = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      }
+    } catch (_) {}
+  }
+
+  function updateComboCount() {
+    var count = document.querySelectorAll('#cat-grid .co-combo-check:checked').length;
+    var badge = document.getElementById('co-multi-count');
+    if (badge) {
+      badge.textContent = count + (count === 1 ? ' seleccionado' : ' seleccionados');
+      badge.className = 'badge ' + (count > 0 ? 'badge-red-solid' : 'badge-sky');
+    }
+  }
+
+  function injectV6Actions(card) {
+    if (!card || card.nodeType !== 1) return;
+    if (card.querySelector('.co-v6-actions')) return;
+
+    // Limpiar cualquier barra vieja que haya quedado oculta o sin listeners
+    card.querySelectorAll('.co-actions-v4').forEach(function (old) { old.remove(); });
+
+    var bar = document.createElement('div');
+    bar.className = 'co-v6-actions';
+    bar.style.cssText = 'margin-top:10px;padding-top:10px;border-top:1px solid #CBD5E1;';
+
+    bar.innerHTML =
+      '<label style="display:flex;align-items:center;gap:8px;font-size:12px;font-weight:800;color:#132645;margin-bottom:8px;cursor:pointer;">' +
+        '<input type="checkbox" class="co-combo-check" style="width:18px;height:18px;accent-color:#E5322D;margin:0;" />' +
+        '<span>Incluir en combo (multi-post / WhatsApp)</span>' +
+      '</label>' +
+      '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+        '<button type="button" class="co-btn-wa" style="flex:1;min-width:100px;background:#16A34A;color:#FFFFFF;border:none;border-radius:10px;padding:10px 8px;font-size:12px;font-weight:800;cursor:pointer;">WhatsApp</button>' +
+        '<button type="button" class="co-btn-ig" style="flex:1;min-width:100px;background:#1D4ED8;color:#FFFFFF;border:none;border-radius:10px;padding:10px 8px;font-size:12px;font-weight:800;cursor:pointer;">Instagram</button>' +
+        '<button type="button" class="co-btn-png" style="flex:1;min-width:100px;background:#132645;color:#FFFFFF;border:none;border-radius:10px;padding:10px 8px;font-size:12px;font-weight:800;cursor:pointer;">Post PNG</button>' +
+      '</div>';
+
+    card.appendChild(bar);
+
+    var chk = bar.querySelector('.co-combo-check');
+    var btnWa = bar.querySelector('.co-btn-wa');
+    var btnIg = bar.querySelector('.co-btn-ig');
+    var btnPng = bar.querySelector('.co-btn-png');
+
+    chk.addEventListener('change', function () {
+      card.style.outline = chk.checked ? '3px solid #E5322D' : '';
+      card.style.outlineOffset = chk.checked ? '-3px' : '';
+      updateComboCount();
+    });
+
+    btnWa.addEventListener('click', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      openWhatsApp(card);
+    });
+
+    btnIg.addEventListener('click', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      copyInstagram(card);
+      btnIg.textContent = '¡Copiado!';
+      setTimeout(function () { btnIg.textContent = 'Instagram'; }, 1600);
+    });
+
+    btnPng.addEventListener('click', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      // Dispara el botón existente Tarjeta 1:1 para reutilizar el generador actual
+      var buttons = card.querySelectorAll('button');
+      for (var i = 0; i < buttons.length; i++) {
+        if (/tarjeta\s*1\s*:\s*1/i.test((buttons[i].textContent || '').trim())) {
+          buttons[i].click();
+          return;
+        }
+      }
+    });
+  }
+
+  function scanV6() {
+    var grid = document.getElementById('cat-grid');
+    if (!grid) return;
+    Array.prototype.forEach.call(grid.children, injectV6Actions);
+    updateComboCount();
+  }
+
+  setTimeout(scanV6, 900);
+  setTimeout(scanV6, 1800);
+  setTimeout(scanV6, 2800);
+
+  document.addEventListener('click', function (e) {
+    if (!e.target || !e.target.closest) return;
+    if (e.target.closest('[data-tab="catalogo"]') ||
+        e.target.closest('#btn-save-cat-item') ||
+        e.target.closest('#btn-close-cat-form') ||
+        e.target.closest('#co-multi-clear')) {
+      setTimeout(scanV6, 250);
+      setTimeout(scanV6, 700);
+    }
+  });
+
+  setInterval(function () {
+    var tab = document.getElementById('tab-catalogo');
+    if (tab && tab.classList.contains('is-active')) {
+      scanV6();
+    }
+  }, 1200);
+})();
+</script>
 </body>
 </html>
