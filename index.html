@@ -5309,6 +5309,735 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     return photoMap;
   }
   function savePhotoMap() {
-    try { localStorage.set
+    try { localStorage.setItem(PHOTO_MAP_KEY, JSON.stringify(photoMap || {})); return true; }
+    catch (_) { toast('No hay espacio para más fotos. Quita alguna foto.', true); return false; }
+  }
+
+  function getCardTitle(card) {
+    var cached = card.getAttribute('data-co-title');
+    if (cached && cached.trim()) return cached.trim();
+    var els = card.querySelectorAll('h1, h2, h3, h4, h5, strong, b, .section-title');
+    for (var i = 0; i < els.length; i++) {
+      var el = els[i];
+      if (el.closest && el.closest('label, .poster-check-row')) continue;
+      var t = (el.textContent || '').trim();
+      if (t && t.length > 2 && t.indexOf('$') === -1 &&
+          !/^(sublimación|ramos de limpiapipas|papelería creativa|disponible|bajo pedido|agotado|estado del producto)$/i.test(t)) {
+        card.setAttribute('data-co-title', t);
+        return t;
+      }
+    }
+    var lines = (card.innerText || '').split('\n').map(function (l) { return l.trim(); }).filter(Boolean);
+    for (var j = 0; j < lines.length; j++) {
+      var l = lines[j];
+      if (l.indexOf('$') === -1 &&
+          !/incluir en|sin foto|estado|disponible|bajo pedido|agotado|editar|eliminar|tarjeta|whatsapp|instagram|post png/i.test(l) &&
+          l.length > 2) {
+        card.setAttribute('data-co-title', l);
+        return l;
+      }
+    }
+    return 'Producto';
+  }
+
+  function findCatalogItemForCard(card, st) {
+    var idAttr = card.getAttribute('data-co-id');
+    var list = (st && Array.isArray(st.catalogo)) ? st.catalogo : [];
+    if (idAttr) {
+      var byId = list.find(function (c) { return String(c.id) === String(idAttr); });
+      if (byId) return byId;
+    }
+    var title = getCardTitle(card);
+    var nt = norm(title);
+    var item = list.find(function (c) { return norm(c.title) === nt; });
+    if (!item) {
+      item = list.find(function (c) { return norm(c.title).indexOf(nt) !== -1 || nt.indexOf(norm(c.title)) !== -1; });
+    }
+    if (item) card.setAttribute('data-co-id', item.id);
+    return item || null;
+  }
+
+  function requestReload(tab) {
+    try {
+      localStorage.setItem(RESTORE_TAB_KEY, tab || 'catalogo');
+      localStorage.setItem(RESTORE_SCROLL_KEY, String(window.scrollY || 0));
+    } catch (_) {}
+    setTimeout(function () { location.reload(); }, 380);
+  }
+
+  function setPrincipalPhoto(id, idx) {
+    var map = loadPhotoMap();
+    var list = map[id] || [];
+    if (idx <= 0 || idx >= list.length) return;
+    var chosen = list[idx];
+    var rest = list.filter(function (_, i) { return i !== idx; });
+    var newList = [chosen].concat(rest).slice(0, MAX_PHOTOS);
+    map[id] = newList;
+    if (!savePhotoMap()) return;
+    var st = getState();
+    if (st && Array.isArray(st.catalogo)) {
+      var item = st.catalogo.find(function (c) { return String(c.id) === String(id); });
+      if (item) {
+        item.photo = chosen;
+        saveStateLS(st);
+      }
+    }
+    toast('Foto principal actualizada');
+    requestReload('catalogo');
+  }
+
+  function syncCardPhotos(card, item) {
+    var map = loadPhotoMap();
+    var list = map[item.id];
+    if (!Array.isArray(list) || !list.length) {
+      if (item.photo && typeof item.photo === 'string' && item.photo.indexOf('data:') === 0) {
+        list = [item.photo];
+        map[item.id] = list;
+        savePhotoMap();
+      } else {
+        list = [];
+      }
+    }
+
+    var imgBox = card.querySelector('.cat-img-box');
+    if (!imgBox) return;
+
+    if (list.length > 0) {
+      var currentImg = imgBox.querySelector('img');
+      if (!currentImg) {
+        imgBox.innerHTML = '';
+        var img = document.createElement('img');
+        img.src = list[0];
+        img.alt = item.title || 'Producto';
+        imgBox.appendChild(img);
+      } else if (currentImg.src !== list[0]) {
+        currentImg.src = list[0];
+      }
+    }
+
+    var existingStrip = card.querySelector('.co-photo-strip');
+    if (list.length > 1) {
+      if (!existingStrip) {
+        existingStrip = document.createElement('div');
+        existingStrip.className = 'co-photo-strip';
+        existingStrip.style.cssText = 'display:flex;gap:6px;margin:6px 0 2px 0;overflow-x:auto;align-items:center;';
+        imgBox.parentNode.insertBefore(existingStrip, imgBox.nextSibling);
+      }
+      existingStrip.innerHTML = '';
+      var lbl = document.createElement('span');
+      lbl.style.cssText = 'font-size:10px;font-weight:800;color:#475569;text-transform:uppercase;flex-shrink:0;';
+      lbl.textContent = '📷 ' + list.length;
+      existingStrip.appendChild(lbl);
+
+      list.slice(0, MAX_PHOTOS).forEach(function (src, idx) {
+        var thumb = document.createElement('img');
+        thumb.src = src;
+        thumb.style.cssText = 'width:46px;height:46px;border-radius:8px;object-fit:cover;cursor:pointer;flex-shrink:0;border:2.5px solid ' + (idx === 0 ? '#E5322D' : '#CBD5E1') + ';';
+        thumb.title = idx === 0 ? 'Foto principal' : 'Tocar para hacer principal';
+        thumb.addEventListener('click', function (e) {
+          e.preventDefault();
+          e.stopPropagation();
+          if (idx === 0) return;
+          setPrincipalPhoto(item.id, idx);
+        });
+        existingStrip.appendChild(thumb);
+      });
+    } else if (existingStrip) {
+      existingStrip.remove();
+    }
+  }
+
+  function scanCatalogPhotos() {
+    var grid = document.getElementById('cat-grid');
+    if (!grid) return;
+    var st = getState();
+    if (!st || !Array.isArray(st.catalogo)) return;
+
+    var map = loadPhotoMap();
+    var validIds = {};
+    st.catalogo.forEach(function (c) { if (c && c.id) validIds[c.id] = true; });
+    var pruned = false;
+    Object.keys(map).forEach(function (k) {
+      if (!validIds[k]) { delete map[k]; pruned = true; }
+    });
+    if (pruned) savePhotoMap();
+
+    Array.prototype.forEach.call(grid.children, function (card) {
+      if (!card || card.nodeType !== 1) return;
+      var item = findCatalogItemForCard(card, st);
+      if (item) syncCardPhotos(card, item);
+    });
+  }
+
+  // ------- Gestor de fotos dentro del formulario de edición -------
+  var formOpen = false;
+  var formId = '';
+  var formPhotoList = [];
+  var formInitialIds = [];
+  var forceReinit = false;
+  var pendingSave = null;
+
+  function compressImageFile(file) {
+    return new Promise(function (resolve, reject) {
+      var reader = new FileReader();
+      reader.onload = function (ev) {
+        var img = new Image();
+        img.onload = function () {
+          var w = img.width, h = img.height;
+          var scale = Math.min(1, MAX_DIM / Math.max(w, h));
+          var cw = Math.max(1, Math.round(w * scale));
+          var ch = Math.max(1, Math.round(h * scale));
+          var canvas = document.createElement('canvas');
+          canvas.width = cw;
+          canvas.height = ch;
+          var ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(0, 0, cw, ch);
+          ctx.drawImage(img, 0, 0, cw, ch);
+          try { resolve(canvas.toDataURL('image/jpeg', JPEG_QUALITY)); }
+          catch (_) { reject(_); }
+        };
+        img.onerror = reject;
+        img.src = ev.target.result;
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function buildPhotoManagerUI() {
+    var previewBox = document.getElementById('cat-preview-box');
+    if (!previewBox) return;
+    var old = document.getElementById('co-photo-manager');
+    if (old) old.remove();
+
+    var mgr = document.createElement('div');
+    mgr.id = 'co-photo-manager';
+    mgr.style.cssText = 'margin-top:10px;padding:10px;border:1.5px solid #CBD5E1;border-radius:12px;background:#F1F5F9;';
+
+    var html =
+      '<div class="label" style="margin-bottom:4px;color:#132645;">Galería del producto (' + formPhotoList.length + '/' + MAX_PHOTOS + ')</div>' +
+      '<div style="font-size:11px;color:#475569;font-weight:600;margin-bottom:8px;">La foto con ★ es la principal (se usa en catálogo, tarjetas y póster). Toca otra para cambiarla.</div>' +
+      '<div class="co-slots" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;"></div>';
+
+    mgr.innerHTML = html;
+    var slots = mgr.querySelector('.co-slots');
+
+    if (!formPhotoList.length) {
+      var empty = document.createElement('div');
+      empty.style.cssText = 'font-size:12px;color:#475569;font-weight:600;';
+      empty.textContent = 'Sin fotos en galería.';
+      slots.appendChild(empty);
+    }
+
+    formPhotoList.slice(0, MAX_PHOTOS).forEach(function (src, idx) {
+      var slot = document.createElement('div');
+      slot.style.cssText = 'position:relative;width:84px;height:84px;border-radius:10px;overflow:hidden;border:2.5px solid ' + (idx === 0 ? '#E5322D' : '#CBD5E1') + ';background:#FFFFFF;flex-shrink:0;cursor:pointer;';
+
+      var img = document.createElement('img');
+      img.src = src;
+      img.style.cssText = 'width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;';
+      slot.appendChild(img);
+
+      if (idx === 0) {
+        var star = document.createElement('div');
+        star.textContent = '★';
+        star.style.cssText = 'position:absolute;top:2px;left:2px;background:#E5322D;color:#FFFFFF;border-radius:6px;padding:1px 5px;font-size:11px;font-weight:900;line-height:1.2;';
+        slot.appendChild(star);
+      }
+
+      var rm = document.createElement('button');
+      rm.type = 'button';
+      rm.textContent = '×';
+      rm.style.cssText = 'position:absolute;top:2px;right:2px;width:20px;height:20px;border-radius:50%;background:#E5322D;color:#FFFFFF;border:none;font-size:13px;font-weight:900;line-height:1;cursor:pointer;padding:0;';
+      rm.addEventListener('click', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        formPhotoList.splice(idx, 1);
+        buildPhotoManagerUI();
+      });
+      slot.appendChild(rm);
+
+      slot.addEventListener('click', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (idx === 0) return;
+        var chosen = formPhotoList[idx];
+        var rest = formPhotoList.filter(function (_, i) { return i !== idx; });
+        formPhotoList = [chosen].concat(rest);
+        buildPhotoManagerUI();
+      });
+
+      slots.appendChild(slot);
+    });
+
+    if (formPhotoList.length < MAX_PHOTOS) {
+      var addLabel = document.createElement('label');
+      addLabel.style.cssText = 'display:inline-flex;align-items:center;justify-content:center;gap:6px;background:#EBF4FC;border:1.5px solid #7BB5E6;color:#132645;border-radius:10px;padding:9px 12px;font-size:12px;font-weight:800;cursor:pointer;';
+      addLabel.innerHTML = '+ Añadir foto<input type="file" id="co-photo-extra-input" accept="image/*" style="display:none;" />';
+      var inp = addLabel.querySelector('input');
+      inp.addEventListener('change', function () {
+        var f = inp.files && inp.files[0];
+        if (!f) return;
+        if (formPhotoList.length >= MAX_PHOTOS) {
+          toast('Máximo ' + MAX_PHOTOS + ' fotos por producto', true);
+          return;
+        }
+        compressImageFile(f).then(function (dataUrl) {
+          formPhotoList.push(dataUrl);
+          buildPhotoManagerUI();
+          toast('Foto agregada a la galería');
+        }).catch(function () {
+          toast('No se pudo leer la imagen', true);
+        });
+      });
+      mgr.appendChild(addLabel);
+    }
+
+    var labelFile = previewBox.parentNode ? previewBox.parentNode.querySelector('label') : null;
+    if (labelFile && labelFile.parentNode) {
+      labelFile.parentNode.insertBefore(mgr, labelFile.nextSibling);
+    } else if (previewBox.parentNode) {
+      previewBox.parentNode.insertBefore(mgr, previewBox.nextSibling);
+    }
+
+    // Sincronizar vista previa principal del formulario
+    if (formPhotoList.length > 0) {
+      previewBox.innerHTML = '<img src="' + formPhotoList[0] + '" alt="Vista previa" />';
+    } else {
+      previewBox.textContent = 'Sin foto';
+    }
+  }
+
+  function syncFromMainPreview() {
+    var previewBox = document.getElementById('cat-preview-box');
+    if (!previewBox) return;
+    var img = previewBox.querySelector('img');
+    if (!img || !img.src || img.src.indexOf('data:') !== 0) return;
+    if (formPhotoList[0] === img.src) return;
+    if (formPhotoList.length === 0) formPhotoList = [img.src];
+    else formPhotoList[0] = img.src;
+    buildPhotoManagerUI();
+  }
+
+  function initFormIfNeeded() {
+    var formCard = document.getElementById('cat-form-card');
+    if (!formCard) return;
+    var isOpen = !formCard.classList.contains('hidden');
+    if (!isOpen) {
+      if (formOpen) {
+        formOpen = false;
+        formId = '';
+        forceReinit = false;
+        var old = document.getElementById('co-photo-manager');
+        if (old) old.remove();
+      }
+      return;
+    }
+
+    var editIdInput = document.getElementById('cat-edit-id');
+    var editId = editIdInput ? String(editIdInput.value || '') : '';
+
+    if (!formOpen || forceReinit || editId !== formId) {
+      forceReinit = false;
+      formOpen = true;
+      formId = editId;
+      var st = getState();
+      formInitialIds = (st && Array.isArray(st.catalogo)) ? st.catalogo.map(function (c) { return String(c.id); }) : [];
+      var map = loadPhotoMap();
+      if (editId) {
+        var existing = map[editId];
+        if (Array.isArray(existing) && existing.length) {
+          formPhotoList = existing.slice(0, MAX_PHOTOS);
+        } else {
+          var item = (st && Array.isArray(st.catalogo)) ? st.catalogo.find(function (c) { return String(c.id) === editId; }) : null;
+          formPhotoList = (item && item.photo) ? [item.photo] : [];
+        }
+      } else {
+        formPhotoList = [];
+      }
+      buildPhotoManagerUI();
+    } else if (!document.getElementById('co-photo-manager')) {
+      buildPhotoManagerUI();
+    }
+  }
+
+  function applyPendingSave() {
+    if (!pendingSave) return;
+    pendingSave.tries = (pendingSave.tries || 0) + 1;
+    var formCard = document.getElementById('cat-form-card');
+    var isOpen = formCard && !formCard.classList.contains('hidden');
+    if (isOpen && !pendingSave.forced) {
+      if (pendingSave.tries >= 3) pendingSave = null;
+      return;
+    }
+    var ps = pendingSave;
+    pendingSave = null;
+    var st = getState();
+    if (!st || !Array.isArray(st.catalogo)) return;
+
+    var item = null;
+    if (ps.editId) {
+      item = st.catalogo.find(function (c) { return String(c.id) === String(ps.editId); });
+    } else {
+      var newItems = st.catalogo.filter(function (c) { return ps.initialIds.indexOf(String(c.id)) === -1; });
+      if (newItems.length) {
+        var nt = norm(ps.title);
+        item = newItems.find(function (c) { return norm(c.title) === nt; }) || newItems[0];
+      }
+    }
+    if (!item) return;
+
+    var map = loadPhotoMap();
+    if (ps.photos && ps.photos.length) {
+      map[item.id] = ps.photos.slice(0, MAX_PHOTOS);
+      item.photo = ps.photos[0];
+    } else {
+      delete map[item.id];
+      item.photo = '';
+    }
+    savePhotoMap();
+    saveStateLS(st);
+    toast('Fotos guardadas');
+    requestReload('catalogo');
+  }
+
+  function hookFormEvents() {
+    var mainInput = document.getElementById('cat-photo-file');
+    if (mainInput && !mainInput.getAttribute('data-co-v7-hook')) {
+      mainInput.setAttribute('data-co-v7-hook', '1');
+      mainInput.addEventListener('change', function () {
+        setTimeout(syncFromMainPreview, 450);
+        setTimeout(syncFromMainPreview, 1100);
+      });
+    }
+
+    if (!document.body.getAttribute('data-co-v7-clicks')) {
+      document.body.setAttribute('data-co-v7-clicks', '1');
+      document.addEventListener('click', function (e) {
+        if (!e.target || !e.target.closest) return;
+        if (e.target.closest('#btn-save-cat-item')) {
+          pendingSave = {
+            editId: formId,
+            photos: formPhotoList.slice(0, MAX_PHOTOS),
+            initialIds: formInitialIds.slice(),
+            title: (document.getElementById('cat-title') && document.getElementById('cat-title').value) || '',
+            tries: 0,
+            forced: false
+          };
+          setTimeout(applyPendingSave, 280);
+          setTimeout(applyPendingSave, 800);
+          setTimeout(applyPendingSave, 1600);
+        }
+        if (e.target.closest('#btn-new-cat-item')) {
+          forceReinit = true;
+          pendingSave = null;
+          setTimeout(initFormIfNeeded, 180);
+          setTimeout(initFormIfNeeded, 600);
+        }
+        if (e.target.closest('#btn-close-cat-form')) {
+          pendingSave = null;
+          forceReinit = false;
+        }
+        var btn = e.target.closest('button');
+        if (btn && /^editar$/i.test((btn.textContent || '').trim())) {
+          forceReinit = true;
+          setTimeout(initFormIfNeeded, 220);
+          setTimeout(initFormIfNeeded, 650);
+        }
+      }, true);
+    }
+
+    // Detectar toast de guardado del catálogo para forzar aplicación
+    var toastWrap = document.getElementById('toast-wrap');
+    if (toastWrap && !toastWrap.getAttribute('data-co-v7-toast-obs')) {
+      toastWrap.setAttribute('data-co-v7-toast-obs', '1');
+      var obs = new MutationObserver(function (mutations) {
+        mutations.forEach(function (m) {
+          Array.prototype.forEach.call(m.addedNodes || [], function (n) {
+            if (n && n.nodeType === 1) {
+              var t = (n.textContent || '').trim();
+              if (pendingSave && /guard|cat[aá]logo|actualiz/i.test(t) && !/fotos guardadas/i.test(t)) {
+                pendingSave.forced = true;
+                setTimeout(applyPendingSave, 120);
+              }
+            }
+          });
+        });
+      });
+      obs.observe(toastWrap, { childList: true });
+    }
+  }
+
+  // =========================================================
+  // PARTE B: ABONOS PARCIALES EN PEDIDOS
+  // =========================================================
+  function loadAbonoMap() {
+    try { return JSON.parse(localStorage.getItem(ABONO_MAP_KEY) || '{}'); } catch (_) { return {}; }
+  }
+  function saveAbonoMap(m) {
+    try { localStorage.setItem(ABONO_MAP_KEY, JSON.stringify(m || {})); } catch (_) {}
+  }
+  function findOrderById(st, id) {
+    if (!st || !Array.isArray(st.orders)) return null;
+    return st.orders.find(function (o) { return String(o.id) === String(id); }) || null;
+  }
+  function getOrderFolioFromMap(orderId) {
+    try {
+      var fm = JSON.parse(localStorage.getItem('craftsmans_folios_v1') || '{}');
+      return fm[orderId] || '';
+    } catch (_) { return ''; }
+  }
+
+  function openAbonoModal(orderId) {
+    var old = document.getElementById('co-abono-modal');
+    if (old) old.remove();
+    var st = getState();
+    var order = findOrderById(st, orderId);
+    if (!order) { toast('No se encontró el pedido', true); return; }
+
+    var total = round2(order.totalSale || 0);
+    var paid = round2(order.paidAmount || 0);
+    var due = Math.max(0, round2(total - paid));
+    if (due <= 0) { toast('Este pedido ya está liquidado'); return; }
+
+    var folio = getOrderFolioFromMap(orderId) || order.folio || '';
+    var abonosArr = loadAbonoMap()[orderId] || [];
+
+    var modal = document.createElement('div');
+    modal.id = 'co-abono-modal';
+    modal.style.cssText = 'position:fixed;inset:0;z-index:10050;background:rgba(13,27,51,.85);display:flex;align-items:center;justify-content:center;padding:16px;';
+
+    var quickStyle = 'background:#F1F5F9;border:1.5px solid #CBD5E1;border-radius:999px;padding:7px 12px;font-size:12px;font-weight:800;color:#132645;cursor:pointer;';
+
+    modal.innerHTML =
+      '<div style="background:#FFFFFF;border-radius:16px;padding:16px;max-width:420px;width:100%;max-height:92vh;overflow:auto;box-shadow:0 12px 32px rgba(13,27,51,.35);">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">' +
+          '<strong style="color:#132645;font-size:16px;">Registrar abono</strong>' +
+          '<button id="co-abono-close" type="button" style="background:#F1F5F9;border:1px solid #CBD5E1;border-radius:9px;padding:6px 10px;font-weight:800;color:#132645;">Cerrar</button>' +
+        '</div>' +
+        '<div style="font-size:13px;font-weight:800;color:#132645;margin-bottom:8px;">' + (folio ? '🧾 ' + folio + ' · ' : '') + (order.client || 'Cliente') + '</div>' +
+        '<div style="background:#EBF4FC;border:1.5px solid #7BB5E6;border-radius:12px;padding:10px;margin-bottom:10px;font-size:13px;font-weight:700;color:#132645;line-height:1.6;">' +
+          'Total: <strong>' + mxn(total) + '</strong><br>' +
+          'Pagado: <strong>' + mxn(paid) + '</strong><br>' +
+          'Restante: <strong style="color:#E5322D;">' + mxn(due) + '</strong>' +
+        '</div>' +
+        (abonosArr.length ? '<div style="font-size:11px;color:#475569;margin-bottom:8px;">Abonos previos: ' + abonosArr.map(function (a) { return a.date + ' ' + mxn(a.amount); }).join(', ') + '</div>' : '') +
+        '<label class="label" for="co-abono-input">Monto del abono (MXN)</label>' +
+        '<input id="co-abono-input" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0.00" style="width:100%;box-sizing:border-box;padding:12px;border-radius:12px;border:2px solid #1D4ED8;background:#FFFFFF;color:#132645;font-size:20px;font-weight:900;margin-bottom:10px;outline:none;" />' +
+        '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">' +
+          '<button type="button" class="co-abono-quick" data-amt="100" style="' + quickStyle + '">$100</button>' +
+          '<button type="button" class="co-abono-quick" data-amt="200" style="' + quickStyle + '">$200</button>' +
+          '<button type="button" class="co-abono-quick" data-amt="500" style="' + quickStyle + '">$500</button>' +
+          '<button type="button" class="co-abono-quick" data-amt="' + due + '" style="' + quickStyle + '">Todo el restante (' + mxn(due) + ')</button>' +
+        '</div>' +
+        '<label class="label" for="co-abono-note">Nota / referencia (opcional)</label>' +
+        '<input id="co-abono-note" type="text" placeholder="Ej. Transferencia, efectivo..." style="width:100%;box-sizing:border-box;padding:10px;border-radius:10px;border:1.5px solid #CBD5E1;background:#F1F5F9;color:#132645;font-size:13px;margin-bottom:12px;outline:none;" />' +
+        '<div style="display:flex;gap:8px;">' +
+          '<button id="co-abono-cancel" type="button" class="btn btn-outline" style="flex:1;">Cancelar</button>' +
+          '<button id="co-abono-save" type="button" class="btn btn-red" style="flex:1;">Registrar abono</button>' +
+        '</div>' +
+      '</div>';
+
+    document.body.appendChild(modal);
+    var input = modal.querySelector('#co-abono-input');
+    var note = modal.querySelector('#co-abono-note');
+
+    function close() { modal.remove(); }
+    modal.querySelector('#co-abono-close').addEventListener('click', close);
+    modal.querySelector('#co-abono-cancel').addEventListener('click', close);
+    modal.addEventListener('click', function (e) { if (e.target === modal) close(); });
+
+    modal.querySelectorAll('.co-abono-quick').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var amt = Number(btn.getAttribute('data-amt'));
+        if (!isFinite(amt)) return;
+        amt = Math.min(amt, due);
+        input.value = amt.toFixed(2);
+        try { input.focus(); } catch (_) {}
+      });
+    });
+
+    modal.querySelector('#co-abono-save').addEventListener('click', function () {
+      var raw = parseFloat(String(input.value || '').replace(',', '.'));
+      if (!isFinite(raw) || raw <= 0) { toast('Ingresa un monto válido', true); input.focus(); return; }
+      var amt = round2(raw);
+      if (amt > due + 0.009) {
+        toast('El abono no puede superar el restante (' + mxn(due) + ')', true);
+        input.focus();
+        return;
+      }
+      var stNow = getState();
+      var ordNow = findOrderById(stNow, orderId);
+      if (!ordNow) { toast('Pedido no encontrado', true); return; }
+      var paidNow = round2(ordNow.paidAmount || 0);
+      var totalNow = round2(ordNow.totalSale || 0);
+      var newPaid = Math.min(totalNow, round2(paidNow + amt));
+      ordNow.paidAmount = newPaid;
+      if (ordNow.status === 'Cotización' && newPaid > 0) {
+        ordNow.status = 'Anticipo recibido';
+      }
+      saveStateLS(stNow);
+
+      var map = loadAbonoMap();
+      if (!Array.isArray(map[orderId])) map[orderId] = [];
+      map[orderId].push({
+        date: new Date().toLocaleDateString('es-MX'),
+        amount: amt,
+        note: (note.value || '').trim(),
+        remainingAfter: round2(totalNow - newPaid)
+      });
+      saveAbonoMap(map);
+      close();
+      toast('Abono de ' + mxn(amt) + ' registrado. Restante: ' + mxn(Math.max(0, totalNow - newPaid)));
+      try {
+        localStorage.setItem(RESTORE_TAB_KEY, 'historial');
+        localStorage.setItem(RESTORE_SCROLL_KEY, String(window.scrollY || 0));
+        localStorage.setItem(HIGHLIGHT_ORDER_KEY, orderId);
+      } catch (_) {}
+      setTimeout(function () { location.reload(); }, 450);
+    });
+    setTimeout(function () { try { input.focus(); } catch (_) {} }, 160);
+  }
+
+  function scanHistorialAbonos() {
+    var list = document.getElementById('hist-list');
+    if (!list) return;
+    var logMap = loadAbonoMap();
+    Array.prototype.forEach.call(list.children, function (item) {
+      if (!item || item.nodeType !== 1) return;
+      var pay50 = item.querySelector('.hist-pay-50');
+      if (!pay50) return;
+      var id = pay50.getAttribute('data-id');
+      if (!id) return;
+
+      if (!item.querySelector('.co-abono-btn')) {
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn btn-royal btn-sm co-abono-btn';
+        btn.setAttribute('data-id', id);
+        btn.textContent = 'Abonar $';
+        btn.style.cssText = 'background:#1D4ED8;color:#FFFFFF;';
+        var pay100 = item.querySelector('.hist-pay-100');
+        var anchor = pay100 || pay50;
+        if (anchor.parentNode) anchor.parentNode.insertBefore(btn, anchor.nextSibling);
+        btn.addEventListener('click', function (e) {
+          e.preventDefault();
+          e.stopPropagation();
+          openAbonoModal(id);
+        });
+      }
+
+      var arr = logMap[id];
+      var existingLog = item.querySelector('.co-abono-log');
+      if (Array.isArray(arr) && arr.length) {
+        var txt = arr.map(function (a) {
+          return (a.date || '') + ' ' + mxn(a.amount) + (a.note ? ' (' + a.note + ')' : '');
+        }).join(' · ');
+        if (!existingLog) {
+          existingLog = document.createElement('div');
+          existingLog.className = 'co-abono-log';
+          existingLog.style.cssText = 'font-size:11px;color:#475569;font-weight:600;margin:4px 0 2px 0;';
+          var badges = item.querySelector('.flex-gap.mb-2');
+          if (badges && badges.parentNode) badges.parentNode.insertBefore(existingLog, badges.nextSibling);
+          else item.appendChild(existingLog);
+        }
+        existingLog.textContent = 'Abonos: ' + txt;
+      } else if (existingLog) {
+        existingLog.remove();
+      }
+    });
+  }
+
+  // =========================================================
+  // RESTAURAR PESTAÑA / SCROLL TRAS RECARGAR
+  // =========================================================
+  function restoreAfterReload() {
+    var tab = '';
+    try { tab = localStorage.getItem(RESTORE_TAB_KEY) || ''; } catch (_) {}
+    if (!tab) return;
+    try { localStorage.removeItem(RESTORE_TAB_KEY); } catch (_) {}
+
+    setTimeout(function () {
+      var btn = document.querySelector('.bottom-nav [data-tab="' + tab + '"]') || document.querySelector('[data-tab="' + tab + '"]');
+      if (btn) btn.click();
+
+      setTimeout(function () {
+        var scrollY = 0;
+        try {
+          scrollY = Number(localStorage.getItem(RESTORE_SCROLL_KEY) || '0');
+          localStorage.removeItem(RESTORE_SCROLL_KEY);
+        } catch (_) {}
+        if (scrollY > 0) window.scrollTo(0, scrollY);
+
+        var hid = '';
+        try {
+          hid = localStorage.getItem(HIGHLIGHT_ORDER_KEY) || '';
+          localStorage.removeItem(HIGHLIGHT_ORDER_KEY);
+        } catch (_) {}
+        if (hid) {
+          var target = document.querySelector('.co-abono-btn[data-id="' + hid + '"]');
+          if (target) {
+            var card = target.closest('.list-item');
+            if (card) {
+              card.style.outline = '3px solid #E5322D';
+              card.style.outlineOffset = '2px';
+              card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              setTimeout(function () {
+                card.style.outline = '';
+                card.style.outlineOffset = '';
+              }, 2600);
+            }
+          }
+        }
+      }, 550);
+    }, 650);
+  }
+
+  // =========================================================
+  // ARRANQUE Y ESCANEO PERIÓDICO
+  // =========================================================
+  function scanAllV7() {
+    scanCatalogPhotos();
+    scanHistorialAbonos();
+    initFormIfNeeded();
+    hookFormEvents();
+  }
+
+  restoreAfterReload();
+  setTimeout(scanAllV7, 700);
+  setTimeout(scanAllV7, 1600);
+  setTimeout(scanAllV7, 2800);
+
+  setInterval(function () {
+    var catTab = document.getElementById('tab-catalogo');
+    if (catTab && catTab.classList.contains('is-active')) {
+      scanCatalogPhotos();
+      initFormIfNeeded();
+    }
+    var histTab = document.getElementById('tab-historial');
+    if (histTab && histTab.classList.contains('is-active')) {
+      scanHistorialAbonos();
+    }
+  }, 1200);
+
+  document.addEventListener('click', function (e) {
+    if (!e.target || !e.target.closest) return;
+    if (e.target.closest('[data-tab="catalogo"]')) {
+      setTimeout(scanAllV7, 250);
+      setTimeout(scanAllV7, 800);
+    }
+    if (e.target.closest('[data-tab="historial"]') ||
+        e.target.closest('.hist-status') ||
+        e.target.closest('.hist-date') ||
+        e.target.closest('.hist-pay-50') ||
+        e.target.closest('.hist-pay-100') ||
+        e.target.closest('.hist-del')) {
+      setTimeout(scanHistorialAbonos, 260);
+      setTimeout(scanHistorialAbonos, 700);
+    }
+  });
+})();
+</script>
 </body>
 </html>
