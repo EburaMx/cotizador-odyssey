@@ -9881,6 +9881,888 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
       var f = (o && o.folio) || (o && fmap[o.id]) || '';
       if (String(f).indexOf(prefix) === 0) {
         var n = parseInt(String(f).slice(prefix.length), 10);
-        if (isFinite(n) && n > maxSeq) max
+        if (isFinite(n) && n > maxSeq) maxSeq = n;
+      }
+    });
+    Object.keys(fmap).forEach(function (k) {
+      var f = fmap[k];
+      if (String(f).indexOf(prefix) === 0) {
+        var n = parseInt(String(f).slice(prefix.length), 10);
+        if (isFinite(n) && n > maxSeq) maxSeq = n;
+      }
+    });
+    return prefix + ('0000' + (maxSeq + 1)).slice(-4);
+  }
+
+  // ============ GUARDAR PEDIDO ============
+  function saveOrderPro() {
+    recalcPro();
+    var d = collectData();
+    if (!d.items.length) {
+      toast('Selecciona o agrega al menos un producto', true);
+      return;
+    }
+    var st = d.st;
+    if (!st) { toast('No se encontraron datos locales', true); return; }
+
+    var orders = Array.isArray(st.orders) ? st.orders : [];
+    var folio = generateNextFolio(orders);
+    var paidAmount = 0;
+    if (d.status === 'Entregado') paidAmount = d.totalSale;
+    else if (CONFIRMED.indexOf(d.status) !== -1) paidAmount = d.deposit;
+
+    var waText = (document.getElementById('q-wa-text') && document.getElementById('q-wa-text').value) || buildWaText(d);
+
+    var order = {
+      id: 'ord_' + Date.now(),
+      folio: folio,
+      date: new Date().toLocaleDateString('es-MX'),
+      client: d.clientName || 'Cliente sin nombre',
+      customerWhatsapp: d.clientPhone || '',
+      status: d.status,
+      deliveryDate: d.deliveryDate || '',
+      paidAmount: paidAmount,
+      depositExpected: d.deposit,
+      prodTime: d.prodTime,
+      notes: d.notes,
+      items: d.items.map(function (it) {
+        return {
+          name: it.name,
+          category: it.category,
+          qty: it.qty,
+          unitPrice: it.unitPrice,
+          subtotal: it.subtotal,
+          note: it.note || ''
+        };
+      }),
+      extras: d.extras,
+      extrasTotal: d.extrasTotal,
+      discountAmount: d.discountAmount,
+      discountLabel: d.discountAmount > 0 ? (d.discountMode === 'pct' ? ('-' + d.discountValue + '%') : ('-' + mxn(d.discountAmount))) : '',
+      deliveryMethod: d.deliveryMethod,
+      deliveryFee: d.deliveryFee,
+      totalSale: d.totalSale,
+      totalCost: d.totalCost,
+      profit: d.profit,
+      validityText: d.validityText,
+      designPhoto: d.designPhoto || '',
+      waText: waText
+    };
+
+    orders.unshift(order);
+    st.orders = orders;
+    if (!saveStateLS(st)) return;
+
+    var fmap = {};
+    try { fmap = JSON.parse(localStorage.getItem(FOLIO_MAP_KEY) || '{}'); } catch (_) { fmap = {}; }
+    fmap[order.id] = folio;
+    try { localStorage.setItem(FOLIO_MAP_KEY, JSON.stringify(fmap)); } catch (_) {}
+
+    if (d.clientName) {
+      var book = loadClientsBook();
+      var k = norm(d.clientName);
+      if (d.clientPhone) book[k] = { name: d.clientName, phone: d.clientPhone };
+      else if (!book[k]) book[k] = { name: d.clientName, phone: '' };
+      clientsBook = book;
+      saveClientsBook();
+    }
+
+    toast('Pedido ' + folio + ' guardado en Historial');
+    saveDraft();
+  }
+
+  // ============ NUEVO PEDIDO / LIMPIAR ============
+  function clearCartSilently() {
+    var dels = document.querySelectorAll('#q-order-list .cart-del');
+    Array.prototype.forEach.call(dels, function (b) { try { b.click(); } catch (_) {} });
+  }
+
+  function resetQuote() {
+    var setVal = function (id, val) {
+      var el = document.getElementById(id);
+      if (el) { el.value = val; try { el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); } catch (_) {} }
+    };
+    clearCartSilently();
+    setTimeout(clearCartSilently, 150);
+    setVal('q-client-name', '');
+    setVal('co-q-client-phone', '');
+    setVal('q-delivery-date', '');
+    setVal('q-initial-status', 'Cotización');
+    setVal('q-prod-time', '2 a 4 días hábiles');
+    setVal('q-order-notes', '');
+    setVal('co-current-item-note', '');
+    setVal('co-disc-mode', 'none');
+    setVal('co-disc-value', '0');
+    setVal('co-dep-mode', 'pct');
+    setVal('co-dep-value', '50');
+    setVal('co-validity-days', '7');
+    setVal('co-delivery-custom', '0');
+    currentDelivery = 'pickup';
+    var dbtns = document.querySelectorAll('[data-co-delivery]');
+    Array.prototype.forEach.call(dbtns, function (b) { b.classList.toggle('is-active', b.getAttribute('data-co-delivery') === 'pickup'); });
+    var cw = document.getElementById('co-delivery-custom-wrap');
+    if (cw) cw.classList.add('hidden');
+    designPhotoDataUrl = '';
+    var prev = document.getElementById('co-design-photo-preview');
+    if (prev) { prev.src = ''; prev.classList.add('hidden'); }
+    var rm = document.getElementById('co-design-photo-remove');
+    if (rm) rm.classList.add('hidden');
+    var pin = document.getElementById('co-design-photo-input');
+    if (pin) pin.value = '';
+    cartNotes = {};
+    lastCartCount = 0;
+    pendingAddNote = '';
+    try { localStorage.removeItem(DRAFT_KEY); } catch (_) {}
+    recalcPro();
+    toast('Cotizador listo para nuevo pedido');
+  }
+
+  // ============ BORRADOR AUTOMÁTICO ============
+  function saveDraft() {
+    if (restoringDraft) return;
+    if (draftTimer) clearTimeout(draftTimer);
+    draftTimer = setTimeout(function () {
+      try {
+        var tab = document.getElementById('tab-cotizador');
+        if (!tab || !tab.classList.contains('is-active')) return;
+        var d = collectData();
+        var cartRows = getCartRows();
+        var extrasArr = [];
+        var box = document.getElementById('q-extras-list');
+        if (box) {
+          Array.prototype.forEach.call(box.querySelectorAll('.extra-row'), function (row) {
+            var chk = row.querySelector('.extra-chk');
+            var labelSpan = row.querySelector('.extra-check-label span');
+            var priceInp = row.querySelector('.extra-price-input');
+            extrasArr.push({
+              name: labelSpan ? labelSpan.textContent.trim() : 'Extra',
+              checked: !!(chk && chk.checked),
+              price: priceInp ? Number(priceInp.value) || 0 : 0
+            });
+          });
+        }
+        var payload = {
+          savedAt: Date.now(),
+          clientName: d.clientName,
+          clientPhone: d.clientPhone,
+          deliveryDate: d.deliveryDate,
+          status: d.status,
+          prodTime: d.prodTime,
+          notes: d.notes,
+          recipeId: (document.getElementById('q-recipe-select') || {}).value || '',
+          qty: (document.getElementById('q-qty-input') || {}).value || 1,
+          unitPrice: (document.getElementById('q-sale-price') || {}).value || '',
+          currentNote: (document.getElementById('co-current-item-note') || {}).value || '',
+          cartItems: cartRows,
+          extras: extrasArr,
+          customExtraName: (document.getElementById('q-custom-extra-name') || {}).value || '',
+          customExtraPrice: (document.getElementById('q-custom-extra-price') || {}).value || '',
+          discountMode: d.discountMode,
+          discountValue: d.discountValue,
+          deliveryMethod: d.deliveryMethod,
+          deliveryCustom: (document.getElementById('co-delivery-custom') || {}).value || 0,
+          depMode: d.depMode,
+          depValue: d.depVal,
+          validityDays: d.validityDays,
+          designPhoto: d.designPhoto
+        };
+        localStorage.setItem(DRAFT_KEY, JSON.stringify(payload));
+      } catch (_) {}
+    }, 900);
+  }
+
+  function loadDraftIfExists(silent) {
+    var raw = null;
+    try { raw = localStorage.getItem(DRAFT_KEY); } catch (_) {}
+    if (!raw) return;
+    var p = null;
+    try { p = JSON.parse(raw); } catch (_) { p = null; }
+    if (!p) return;
+    if (!p.savedAt || (Date.now() - p.savedAt > 24 * 3600 * 1000)) {
+      try { localStorage.removeItem(DRAFT_KEY); } catch (_) {}
+      return;
+    }
+    restorePayload(p, false);
+    if (!silent) setTimeout(function () { toast('Borrador de cotización restaurado'); }, 900);
+  }
+
+  function restorePayload(p, fromReorder) {
+    if (!p) return;
+    restoringDraft = true;
+    var setVal = function (id, val) {
+      var el = document.getElementById(id);
+      if (el) { el.value = val == null ? '' : val; }
+    };
+    setVal('q-client-name', p.clientName || '');
+    setVal('co-q-client-phone', p.clientPhone || '');
+    setVal('q-delivery-date', p.deliveryDate || '');
+    setVal('q-initial-status', p.status || 'Cotización');
+    setVal('q-prod-time', p.prodTime || '2 a 4 días hábiles');
+    setVal('q-order-notes', p.notes || '');
+    setVal('co-current-item-note', p.currentNote || '');
+    setVal('co-disc-mode', p.discountMode || 'none');
+    setVal('co-disc-value', p.discountValue != null ? p.discountValue : 0);
+    setVal('co-dep-mode', p.depMode || 'pct');
+    setVal('co-dep-value', p.depValue != null ? p.depValue : 50);
+    setVal('co-validity-days', p.validityDays || 7);
+    setVal('co-delivery-custom', p.deliveryCustom || 0);
+
+    currentDelivery = p.deliveryMethod || 'pickup';
+    var dbtns = document.querySelectorAll('[data-co-delivery]');
+    Array.prototype.forEach.call(dbtns, function (b) {
+      b.classList.toggle('is-active', b.getAttribute('data-co-delivery') === currentDelivery);
+    });
+    var cw = document.getElementById('co-delivery-custom-wrap');
+    if (cw) cw.classList.toggle('hidden', currentDelivery !== 'parcel');
+
+    if (p.designPhoto) {
+      designPhotoDataUrl = p.designPhoto;
+      var prev = document.getElementById('co-design-photo-preview');
+      if (prev) { prev.src = designPhotoDataUrl; prev.classList.remove('hidden'); }
+      var rm = document.getElementById('co-design-photo-remove');
+      if (rm) rm.classList.remove('hidden');
+    }
+
+    // Extras
+    var extrasBox = document.getElementById('q-extras-list');
+    if (extrasBox && Array.isArray(p.extras)) {
+      Array.prototype.forEach.call(extrasBox.querySelectorAll('.extra-row'), function (row) {
+        var labelSpan = row.querySelector('.extra-check-label span');
+        var chk = row.querySelector('.extra-chk');
+        var priceInp = row.querySelector('.extra-price-input');
+        var name = labelSpan ? labelSpan.textContent.trim() : '';
+        var match = p.extras.find(function (x) { return norm(x.name) === norm(name); });
+        if (match) {
+          if (chk) chk.checked = !!match.checked;
+          if (priceInp && match.price != null) priceInp.value = match.price;
+        }
+      });
+    }
+    setVal('q-custom-extra-name', p.customExtraName || '');
+    setVal('q-custom-extra-price', p.customExtraPrice || '');
+
+    // Carrito
+    var cartItems = Array.isArray(p.cartItems) ? p.cartItems : [];
+    if (cartItems.length) {
+      // limpiar carrito actual sin confirm
+      clearCartSilently();
+      setTimeout(function () { rebuildCartFromPayload(cartItems); }, 220);
+    } else {
+      // línea actual
+      setVal('q-recipe-select', p.recipeId || '');
+      setVal('q-qty-input', p.qty || 1);
+      setVal('q-sale-price', p.unitPrice || '');
+      try {
+        var sel = document.getElementById('q-recipe-select');
+        if (sel) sel.dispatchEvent(new Event('change', { bubbles: true }));
+        var qi = document.getElementById('q-qty-input');
+        if (qi) qi.dispatchEvent(new Event('input', { bubbles: true }));
+        var sp = document.getElementById('q-sale-price');
+        if (sp) sp.dispatchEvent(new Event('input', { bubbles: true }));
+      } catch (_) {}
+      setTimeout(function () {
+        restoringDraft = false;
+        recalcPro();
+        if (fromReorder) toast('Pedido cargado en Cotizador');
+      }, 350);
+    }
+  }
+
+  function rebuildCartFromPayload(items) {
+    var st = getState();
+    var i = 0;
+    function addNext() {
+      if (i >= items.length) {
+        setTimeout(function () {
+          restoringDraft = false;
+          recalcPro();
+          toast('Pedido cargado en Cotizador');
+        }, 350);
+        return;
+      }
+      var it = items[i++];
+      var recipe = it.recipeId ? findRecipeById(st, it.recipeId) : findRecipeByName(st, it.name);
+      var sel = document.getElementById('q-recipe-select');
+      var qtyInp = document.getElementById('q-qty-input');
+      var priceInp = document.getElementById('q-sale-price');
+      if (recipe && sel) sel.value = recipe.id;
+      if (qtyInp) qtyInp.value = it.qty || 1;
+      if (priceInp) priceInp.value = it.unitPrice != null ? it.unitPrice : '';
+      try {
+        if (sel) sel.dispatchEvent(new Event('change', { bubbles: true }));
+        if (qtyInp) qtyInp.dispatchEvent(new Event('input', { bubbles: true }));
+        if (priceInp) priceInp.dispatchEvent(new Event('input', { bubbles: true }));
+      } catch (_) {}
+      setTimeout(function () {
+        var addBtn = document.getElementById('btn-add-to-order');
+        if (addBtn) addBtn.click();
+        setTimeout(function () {
+          var list = document.getElementById('q-order-list');
+          var lastItem = list && list.querySelector('.list-item:last-child');
+          if (lastItem) {
+            var q = lastItem.querySelector('.cart-qty');
+            var p = lastItem.querySelector('.cart-price');
+            if (q) q.value = it.qty || 1;
+            if (p) p.value = it.unitPrice != null ? it.unitPrice : 0;
+            try {
+              if (q) q.dispatchEvent(new Event('input', { bubbles: true }));
+              if (p) p.dispatchEvent(new Event('input', { bubbles: true }));
+            } catch (_) {}
+            var noteInp = lastItem.querySelector('.co-cart-note');
+            if (noteInp) {
+              noteInp.value = it.note || '';
+              cartNotes[noteInp.getAttribute('data-idx')] = it.note || '';
+            }
+          }
+          setTimeout(addNext, 120);
+        }, 100);
+      }, 90);
+    }
+    addNext();
+  }
+
+  // ============ COTIZACIÓN PNG ============
+  function loadImage(src) {
+    return new Promise(function (resolve) {
+      if (!src || src.indexOf('data:') !== 0) { resolve(null); return; }
+      var img = new Image();
+      img.onload = function () { resolve(img); };
+      img.onerror = function () { resolve(null); };
+      img.src = src;
+    });
+  }
+  function rr(ctx, x, y, w, h, r) {
+    r = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+  function wrapLines(ctx, text, maxWidth, maxLines) {
+    var words = String(text || '').split(/\s+/).filter(Boolean);
+    var all = [];
+    var cur = '';
+    for (var i = 0; i < words.length; i++) {
+      var test = cur ? cur + ' ' + words[i] : words[i];
+      if (ctx.measureText(test).width <= maxWidth || !cur) cur = test;
+      else { if (cur) all.push(cur); cur = words[i]; }
+    }
+    if (cur) all.push(cur);
+    if (all.length > maxLines) {
+      var out = all.slice(0, maxLines);
+      var last = out[maxLines - 1];
+      while (last.length > 1 && ctx.measureText(last + '…').width > maxWidth) last = last.slice(0, -1);
+      out[maxLines - 1] = last + '…';
+      return out;
+    }
+    return all;
+  }
+  function fitFont(ctx, text, maxWidth, base, min, weight, family) {
+    var size = base, w = weight || '900', f = family || FONT;
+    ctx.font = w + ' ' + size + 'px ' + f;
+    while (ctx.measureText(text).width > maxWidth && size > min) {
+      size -= 2;
+      ctx.font = w + ' ' + size + 'px ' + f;
+    }
+    return size;
+  }
+
+  function generateQuotePng(d) {
+    return new Promise(function (resolve, reject) {
+      try {
+        var itemsHeight = d.items.reduce(function (h, it) { return h + (it.note ? 82 : 56); }, 0);
+        var extrasHeight = d.extras.length ? (d.extras.length * 32 + 20) : 0;
+        var W = 1080;
+        var H = Math.min(1920, Math.max(1350, 720 + itemsHeight + extrasHeight + 210));
+        var canvas = document.createElement('canvas');
+        canvas.width = W; canvas.height = H;
+        var ctx = canvas.getContext('2d');
+
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, W, H);
+        ctx.strokeStyle = '#132645';
+        ctx.lineWidth = 24;
+        ctx.strokeRect(12, 12, W - 24, H - 24);
+
+        var y = 54;
+        var logoUrl = (d.st && d.st.settings && d.st.settings.logoDataUrl) || '';
+        loadImage(logoUrl).then(function (logoImg) {
+          try {
+            if (logoImg) {
+              ctx.drawImage(logoImg, 56, y, 78, 78);
+            } else {
+              ctx.fillStyle = '#132645';
+              rr(ctx, 56, y, 78, 78, 16); ctx.fill();
+              ctx.fillStyle = '#E5322D';
+              ctx.beginPath();
+              ctx.moveTo(72, y + 58);
+              ctx.bezierCurveTo(72, y + 32, 82, y + 18, 95, y + 18);
+              ctx.bezierCurveTo(108, y + 18, 118, y + 32, 118, y + 58);
+              ctx.closePath(); ctx.fill();
+            }
+
+            ctx.fillStyle = '#132645';
+            ctx.textAlign = 'left';
+            ctx.font = '900 42px ' + FONT;
+            ctx.fillText("CRAFTSMAN'S ODYSSEY", 156, y + 40);
+            ctx.fillStyle = '#475569';
+            ctx.font = '700 22px ' + FONT;
+            ctx.fillText('Sublimación • Flores Eternas • Papelería Creativa', 156, y + 72);
+
+            ctx.textAlign = 'right';
+            ctx.fillStyle = '#1D4ED8';
+            ctx.font = '900 34px ' + FONT;
+            ctx.fillText('COTIZACIÓN', W - 56, y + 44);
+            ctx.fillStyle = '#475569';
+            ctx.font = '700 20px ' + FONT;
+            ctx.fillText(new Date().toLocaleDateString('es-MX'), W - 56, y + 72);
+
+            y += 120;
+            ctx.strokeStyle = '#7BB5E6';
+            ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.moveTo(56, y); ctx.lineTo(W - 56, y); ctx.stroke();
+            y += 44;
+
+            // Cliente / entrega
+            ctx.textAlign = 'left';
+            ctx.fillStyle = '#132645';
+            ctx.font = '800 28px ' + FONT;
+            if (d.clientName) ctx.fillText('Cliente: ' + d.clientName, 56, y);
+            if (d.deliveryDate) {
+              ctx.textAlign = 'right';
+              ctx.font = '700 24px ' + FONT;
+              ctx.fillStyle = '#475569';
+              ctx.fillText('Entrega estimada: ' + formatDateES(d.deliveryDate), W - 56, y);
+            }
+            y += 46;
+
+            // Items
+            ctx.textAlign = 'left';
+            d.items.forEach(function (it) {
+              ctx.fillStyle = '#132645';
+              ctx.font = '800 28px ' + FONT;
+              var lineName = it.qty + ' × ' + it.name;
+              fitFont(ctx, lineName, 700, 28, 18, '800', FONT);
+              ctx.fillText(lineName, 56, y);
+              ctx.textAlign = 'right';
+              ctx.fillStyle = '#132645';
+              ctx.font = '800 28px ' + FONT;
+              ctx.fillText(mxn(it.subtotal), W - 56, y);
+              ctx.textAlign = 'left';
+              y += 32;
+              if (it.note) {
+                ctx.fillStyle = '#475569';
+                ctx.font = '600 21px ' + FONT;
+                var notesLines = wrapLines(ctx, 'Nota: ' + it.note, W - 140, 1);
+                ctx.fillText(notesLines[0] || '', 78, y);
+                y += 28;
+              }
+              ctx.fillStyle = '#CBD5E1';
+              ctx.fillRect(56, y - 8, W - 112, 1);
+              y += 18;
+            });
+
+            if (d.extras.length) {
+              ctx.fillStyle = '#1D4ED8';
+              ctx.font = '800 22px ' + FONT;
+              ctx.fillText('Extras:', 56, y);
+              y += 28;
+              d.extras.forEach(function (ex) {
+                ctx.fillStyle = '#132645';
+                ctx.font = '600 22px ' + FONT;
+                ctx.textAlign = 'left';
+                ctx.fillText('• ' + ex.name, 70, y);
+                ctx.textAlign = 'right';
+                ctx.fillText(mxn(ex.price), W - 56, y);
+                y += 30;
+              });
+              ctx.textAlign = 'left';
+              y += 10;
+            }
+
+            // Totales
+            var boxH = 210 + (d.discountAmount > 0 ? 38 : 0) + (d.deliveryFee > 0 ? 38 : 0);
+            boxH = Math.min(boxH, H - y - 130);
+            ctx.fillStyle = '#EBF4FC';
+            rr(ctx, 56, y, W - 112, boxH, 18);
+            ctx.fill();
+            ctx.strokeStyle = '#7BB5E6';
+            ctx.lineWidth = 3;
+            rr(ctx, 56, y, W - 112, boxH, 18);
+            ctx.stroke();
+
+            var ty = y + 42;
+            ctx.fillStyle = '#132645';
+            ctx.font = '700 24px ' + FONT;
+            ctx.textAlign = 'left';
+            ctx.fillText('Subtotal productos + extras', 86, ty);
+            ctx.textAlign = 'right';
+            ctx.font = '800 24px ' + FONT;
+            ctx.fillText(mxn(d.baseSale), W - 86, ty);
+            ty += 38;
+
+            if (d.discountAmount > 0) {
+              ctx.textAlign = 'left';
+              ctx.fillStyle = '#15803D';
+              ctx.font = '700 24px ' + FONT;
+              ctx.fillText('Descuento', 86, ty);
+              ctx.textAlign = 'right';
+              ctx.fillText('-' + mxn(d.discountAmount), W - 86, ty);
+              ty += 38;
+            }
+            if (d.deliveryFee > 0) {
+              ctx.textAlign = 'left';
+              ctx.fillStyle = '#475569';
+              ctx.font = '700 24px ' + FONT;
+              ctx.fillText('Envío / entrega', 86, ty);
+              ctx.textAlign = 'right';
+              ctx.fillText(mxn(d.deliveryFee), W - 86, ty);
+              ty += 38;
+            }
+
+            ctx.textAlign = 'left';
+            ctx.fillStyle = '#132645';
+            ctx.font = '900 34px ' + FONT;
+            ctx.fillText('TOTAL', 86, ty + 8);
+            ctx.textAlign = 'right';
+            ctx.fillStyle = '#E5322D';
+            ctx.font = '900 40px ' + FONT;
+            ctx.fillText(mxn(d.totalSale) + ' MXN', W - 86, ty + 8);
+            ty += 48;
+
+            ctx.textAlign = 'left';
+            ctx.fillStyle = '#132645';
+            ctx.font = '800 25px ' + FONT;
+            ctx.fillText('Anticipo: ' + mxn(d.deposit) + (d.depMode === 'pct' ? ' (' + d.depVal + '%)' : ''), 86, ty + 8);
+            ctx.textAlign = 'right';
+            ctx.fillStyle = '#1D4ED8';
+            ctx.fillText('Restante: ' + mxn(d.remaining), W - 86, ty + 8);
+            ty += 42;
+
+            y += boxH + 36;
+
+            // Vigencia, tiempo y notas
+            ctx.textAlign = 'left';
+            ctx.fillStyle = '#132645';
+            ctx.font = '700 22px ' + FONT;
+            if (d.validityText) { ctx.fillText('⏳ ' + d.validityText, 56, y); y += 30; }
+            if (d.prodTime) { ctx.fillText('🛠️ Tiempo de elaboración: ' + d.prodTime, 56, y); y += 30; }
+            if (d.notes) {
+              var nl = wrapLines(ctx, '📝 Notas: ' + d.notes, W - 112, 2);
+              nl.forEach(function (l) { ctx.fillText(l, 56, y); y += 28; });
+            }
+
+            // Pie
+            var phone = ((d.st && d.st.settings && d.st.settings.phone) || '').trim();
+            var foot = phone ? 'Pedidos y confirmación por WhatsApp: ' + phone : 'Pide por WhatsApp';
+            ctx.fillStyle = '#132645';
+            ctx.textAlign = 'center';
+            fitFont(ctx, foot, W - 140, 26, 18, '800', FONT);
+            ctx.fillText(foot, W / 2, H - 44);
+
+            resolve(canvas.toDataURL('image/png'));
+          } catch (err) { reject(err); }
+        }).catch(reject);
+      } catch (err) { reject(err); }
+    });
+  }
+
+  function showImageModal(title, dataUrl, filename) {
+    var old = document.getElementById('co-pro13-img-modal');
+    if (old) old.remove();
+    if (!dataUrl) { toast('No se pudo generar la imagen', true); return; }
+
+    var canShare = false, shareFile = null;
+    try {
+      var parts = dataUrl.split(',');
+      var byteString = atob(parts[1]);
+      var ab = new ArrayBuffer(byteString.length);
+      var ia = new Uint8Array(ab);
+      for (var i = 0; i < byteString.length; i++) ia[i] = byteString.charCodeAt(i);
+      var blob = new Blob([ab], { type: 'image/png' });
+      shareFile = new File([blob], filename, { type: 'image/png' });
+      if (navigator.canShare && navigator.canShare({ files: [shareFile] })) canShare = true;
+    } catch (_) {}
+
+    var modal = document.createElement('div');
+    modal.id = 'co-pro13-img-modal';
+    modal.className = 'co-img-modal';
+    modal.innerHTML =
+      '<div class="co-img-modal-card">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">' +
+          '<strong style="color:#132645;font-size:15px;">' + esc(title) + '</strong>' +
+          '<button id="co-img-close" type="button" style="background:#F1F5F9;border:1px solid #CBD5E1;border-radius:9px;padding:6px 10px;font-weight:800;color:#132645;">Cerrar</button>' +
+        '</div>' +
+        '<img src="' + dataUrl + '" style="width:100%;border-radius:12px;border:1.5px solid #CBD5E1;display:block;margin-bottom:12px;background:#132645;" />' +
+        (canShare ? '<button id="co-img-share" type="button" style="display:block;width:100%;background:#16A34A;color:#FFFFFF;border:none;border-radius:12px;padding:12px;font-weight:800;margin-bottom:8px;font-size:14px;">Compartir / Guardar en Fotos</button>' : '') +
+        '<a href="' + dataUrl + '" download="' + filename + '" style="display:block;text-align:center;background:#E5322D;color:#FFFFFF;text-decoration:none;padding:12px;border-radius:12px;font-weight:800;margin-bottom:8px;">Descargar PNG</a>' +
+        '<p style="margin:0;font-size:12px;color:#475569;text-align:center;font-weight:600;">En iPhone mantén presionada la imagen para guardarla en Fotos.</p>' +
+      '</div>';
+    document.body.appendChild(modal);
+    modal.querySelector('#co-img-close').addEventListener('click', function () { modal.remove(); });
+    modal.addEventListener('click', function (e) { if (e.target === modal) modal.remove(); });
+    var sb = modal.querySelector('#co-img-share');
+    if (sb && canShare && shareFile) {
+      sb.addEventListener('click', function () {
+        navigator.share({ files: [shareFile], title: title }).catch(function () {});
+      });
+    }
+  }
+
+  // ============ HISTORIAL: COTIZAR DE NUEVO Y META ============
+  function injectHistorialPro() {
+    var list = document.getElementById('hist-list');
+    if (!list) return;
+    var st = getState();
+    var orders = (st && Array.isArray(st.orders)) ? st.orders : [];
+    var byId = {};
+    orders.forEach(function (o) { byId[String(o.id)] = o; });
+
+    Array.prototype.forEach.call(list.children, function (item) {
+      if (!item || item.nodeType !== 1) return;
+      var btnRef = item.querySelector('.hist-copy[data-id], .hist-pay-50[data-id], .co-abono-btn[data-id]');
+      if (!btnRef) return;
+      var id = btnRef.getAttribute('data-id');
+      var ord = byId[String(id)];
+      if (!ord) return;
+
+      // Meta adicional (notas por pieza, descuento, envío, vigencia, foto)
+      if (item.getAttribute('data-co-meta-done') !== '1') {
+        item.setAttribute('data-co-meta-done', '1');
+        var metaLines = [];
+        (ord.items || []).forEach(function (it) {
+          if (it.note) metaLines.push('• ' + (it.name || 'Producto') + ': ' + it.note);
+        });
+        if (ord.discountAmount > 0) metaLines.push('Descuento: -' + mxn(ord.discountAmount) + (ord.discountLabel ? ' (' + ord.discountLabel + ')' : ''));
+        if (ord.deliveryFee > 0) metaLines.push('Envío: ' + mxn(ord.deliveryFee) + ' (' + deliveryLabel(ord.deliveryMethod, ord.deliveryFee) + ')');
+        if (ord.validityText) metaLines.push('Vigencia: ' + ord.validityText);
+
+        if (metaLines.length || ord.designPhoto) {
+          var meta = document.createElement('div');
+          meta.className = 'co-order-meta';
+          meta.style.cssText = 'margin:6px 0;font-size:11px;color:#475569;font-weight:600;line-height:1.5;';
+          if (metaLines.length) {
+            var txt = document.createElement('div');
+            txt.innerHTML = metaLines.map(function (l) { return esc(l); }).join('<br>');
+            meta.appendChild(txt);
+          }
+          if (ord.designPhoto) {
+            var img = document.createElement('img');
+            img.src = ord.designPhoto;
+            img.className = 'co-photo-thumb';
+            img.style.cssText = 'margin-top:6px;';
+            img.title = 'Ver foto de referencia del diseño';
+            img.addEventListener('click', function (e) {
+              e.preventDefault(); e.stopPropagation();
+              showImageModal('Foto de referencia del pedido ' + (ord.folio || ''), ord.designPhoto, 'diseno-pedido.png');
+            });
+            meta.appendChild(img);
+          }
+          var itemsHtml = item.querySelector('.text-muted');
+          var insertTarget = item.querySelector('.co-hist-extra-row') || item.querySelector('.co-abono-log');
+          if (insertTarget && insertTarget.parentNode) insertTarget.parentNode.insertBefore(meta, insertTarget);
+          else item.appendChild(meta);
+        }
+      }
+
+      // Botón Cotizar de nuevo
+      if (!item.querySelector('.co-reorder-btn')) {
+        var row = item.querySelector('.co-hist-extra-row');
+        if (!row) {
+          row = document.createElement('div');
+          row.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;';
+          item.appendChild(row);
+        }
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn btn-navy btn-sm co-reorder-btn';
+        btn.textContent = 'Cotizar de nuevo';
+        btn.style.flex = '1';
+        btn.style.minWidth = '120px';
+        row.appendChild(btn);
+        btn.addEventListener('click', function (e) {
+          e.preventDefault(); e.stopPropagation();
+          var payload = {
+            clientName: ord.client || '',
+            clientPhone: ord.customerWhatsapp || '',
+            deliveryDate: '',
+            status: 'Cotización',
+            prodTime: ord.prodTime || '2 a 4 días hábiles',
+            notes: ord.notes || '',
+            cartItems: (ord.items || []).map(function (it) {
+              var recipe = findRecipeByName(st, it.name);
+              return { recipeId: recipe ? recipe.id : '', name: it.name, qty: it.qty || 1, unitPrice: it.unitPrice || 0, note: it.note || '' };
+            }),
+            extras: (ord.extras || []).map(function (ex) { return { name: ex.name, checked: true, price: ex.price || 0 }; }),
+            customExtraName: '',
+            customExtraPrice: '',
+            discountMode: ord.discountAmount > 0 ? 'amt' : 'none',
+            discountValue: ord.discountAmount || 0,
+            deliveryMethod: ord.deliveryMethod || 'pickup',
+            deliveryCustom: ord.deliveryMethod === 'parcel' ? (ord.deliveryFee || 0) : 0,
+            depMode: 'amt',
+            depValue: ord.depositExpected != null ? ord.depositExpected : Math.round((ord.totalSale || 0) * 0.5),
+            validityDays: 7,
+            designPhoto: ord.designPhoto || ''
+          };
+          try { localStorage.setItem(REORDER_KEY, JSON.stringify(payload)); } catch (_) {}
+          var cotBtn = document.querySelector('.bottom-nav [data-tab="cotizador"], [data-tab="cotizador"]');
+          if (cotBtn) cotBtn.click();
+          setTimeout(function () { restorePayload(payload, true); }, 400);
+        });
+      }
+    });
+  }
+
+  // ============ EVENTOS ============
+  function hookEvents() {
+    // Capturar copy WA y guardar pedido antes del código base
+    document.addEventListener('click', function (e) {
+      if (!e.target || !e.target.closest) return;
+      if (e.target.closest('#btn-copy-wa')) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        e.stopPropagation();
+        recalcPro();
+        var ta = document.getElementById('q-wa-text');
+        var txt = ta ? ta.value : buildWaText(collectData());
+        copyText(txt, 'Mensaje copiado para WhatsApp');
+        return;
+      }
+      if (e.target.closest('#btn-save-history')) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        e.stopPropagation();
+        saveOrderPro();
+        return;
+      }
+      if (e.target.closest('#btn-add-to-order')) {
+        var curNote = document.getElementById('co-current-item-note');
+        pendingAddNote = curNote ? String(curNote.value || '').trim() : '';
+        setTimeout(function () { enhanceCartNotes(); recalcPro(); saveDraft(); }, 220);
+        setTimeout(function () { enhanceCartNotes(); recalcPro(); }, 650);
+        return;
+      }
+      if (e.target.closest('#btn-use-suggested')) {
+        setTimeout(function () { recalcPro(); saveDraft(); }, 120);
+      }
+    }, true);
+
+    // Escuchar cambios de inputs generales del cotizador
+    ['q-recipe-select','q-qty-input','q-sale-price','q-client-name','q-delivery-date','q-initial-status','q-prod-time','q-order-notes','q-custom-extra-name','q-custom-extra-price'].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (!el || el.getAttribute('data-co-pro-listen')) return;
+      el.setAttribute('data-co-pro-listen', '1');
+      el.addEventListener('input', function () { recalcPro(); saveDraft(); });
+      el.addEventListener('change', function () { recalcPro(); saveDraft(); });
+    });
+
+    var extrasBox = document.getElementById('q-extras-list');
+    if (extrasBox && !extrasBox.getAttribute('data-co-pro-listen')) {
+      extrasBox.setAttribute('data-co-pro-listen', '1');
+      extrasBox.addEventListener('change', function () { recalcPro(); saveDraft(); });
+      extrasBox.addEventListener('input', function () { recalcPro(); saveDraft(); });
+    }
+
+    var ta = document.getElementById('q-wa-text');
+    if (ta && !ta.getAttribute('data-co-pro-listen')) {
+      ta.setAttribute('data-co-pro-listen', '1');
+      ta.addEventListener('input', function () { saveDraft(); });
+    }
+
+    // Observer del carrito
+    var cartList = document.getElementById('q-order-list');
+    if (cartList && !cartList.getAttribute('data-co-pro-obs')) {
+      cartList.setAttribute('data-co-pro-obs', '1');
+      var obs = new MutationObserver(function () {
+        setTimeout(function () {
+          enhanceCartNotes();
+          recalcPro();
+          saveDraft();
+        }, 60);
+      });
+      obs.observe(cartList, { childList: true });
+    }
+
+    // Observer historial
+    var histList = document.getElementById('hist-list');
+    if (histList && !histList.getAttribute('data-co-pro-hist-obs')) {
+      histList.setAttribute('data-co-pro-hist-obs', '1');
+      var obs2 = new MutationObserver(function () {
+        setTimeout(injectHistorialPro, 120);
+      });
+      obs2.observe(histList, { childList: true });
+    }
+  }
+
+  function initPro() {
+    injectStyles();
+    injectRightColumnPro();
+    injectCurrentNoteAndHideToggle();
+    injectStockWarning();
+    ensureClientsDatalist();
+    hookEvents();
+
+    // Deshabilitar observer viejo del buscador que reordenaba tarjetas del catálogo si aún existe
+    try { window.__coDisableOldCatalogOrder = true; } catch (_) {}
+
+    // Cargar borrador si existe (solo una vez al abrir)
+    if (!window.__coDraftChecked) {
+      window.__coDraftChecked = true;
+      setTimeout(function () {
+        var cotTab = document.getElementById('tab-cotizador');
+        if (cotTab && cotTab.classList.contains('is-active')) {
+          loadDraftIfExists(false);
+        }
+      }, 800);
+    }
+
+    setTimeout(function () {
+      injectHistorialPro();
+      recalcPro();
+    }, 900);
+  }
+
+  setTimeout(initPro, 1200);
+  setTimeout(initPro, 2600);
+
+  // Reinyectar al cambiar de pestaña
+  document.addEventListener('click', function (e) {
+    if (!e.target || !e.target.closest) return;
+    if (e.target.closest('[data-tab="cotizador"]')) {
+      setTimeout(initPro, 250);
+      setTimeout(function () {
+        if (!window.__coDraftLoadedOnTab) {
+          window.__coDraftLoadedOnTab = true;
+          loadDraftIfExists(true);
+        }
+      }, 600);
+    }
+    if (e.target.closest('[data-tab="historial"]')) {
+      setTimeout(injectHistorialPro, 300);
+      setTimeout(injectHistorialPro, 800);
+    }
+  });
+
+  // Respaldo periódico de UI/stock/borrador
+  setInterval(function () {
+    var cotTab = document.getElementById('tab-cotizador');
+    if (cotTab && cotTab.classList.contains('is-active')) {
+      injectRightColumnPro();
+      injectCurrentNoteAndHideToggle();
+      ensureClientsDatalist();
+      enhanceCartNotes();
+      recalcPro();
+    }
+    var histTab = document.getElementById('tab-historial');
+    if (histTab && histTab.classList.contains('is-active')) {
+      injectHistorialPro();
+    }
+  }, 2200);
+})();
+</script>
 </body>
 </html>
