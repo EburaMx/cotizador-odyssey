@@ -8540,5 +8540,466 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   }, 1500);
 })();
 </script>
+  <!-- ============ V12: Sincronización de Catálogo, Recetas, Insumos, Máquinas, Ajustes y Stock ============ -->
+<script>
+(function () {
+  if (window.__coMasterSyncV12) return;
+  window.__coMasterSyncV12 = true;
+
+  var STORAGE_KEY = 'craftsmans_odyssey_v6';
+  var CONFIG_KEY = 'co_sync_config_v1';
+  var SESSION_KEY = 'co_supabase_session_v1';
+  var MASTER_META_KEY = 'co_master_meta_v1';
+  var PHOTO_MAP_KEY = 'craftsmans_cat_photos_v1';
+  var STOCK_KEY = 'craftsmans_supply_stock_v1';
+  var RESTORE_TAB_KEY = 'co_restore_tab_v1';
+  var RESTORE_SCROLL_KEY = 'co_restore_scroll_v1';
+  var TABLE = 'config_negocio';
+  var ROW_ID = 'master_v1';
+  var lastMetaFetch = 0;
+  var metaFetching = false;
+
+  function toast(msg, isError) {
+    try {
+      var el = document.createElement('div');
+      el.textContent = msg;
+      el.style.cssText = 'position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:10098;background:' +
+        (isError ? '#B91C1C' : '#132645') +
+        ';color:#FFFFFF;padding:10px 16px;border-radius:999px;font-size:13px;font-weight:800;box-shadow:0 6px 18px rgba(0,0,0,.28);max-width:88%;text-align:center;';
+      document.body.appendChild(el);
+      setTimeout(function () { if (el.parentNode) el.remove(); }, 2700);
+    } catch (_) {}
+  }
+  function loadJson(key, fallback) {
+    try {
+      var raw = localStorage.getItem(key);
+      if (!raw) return fallback;
+      var v = JSON.parse(raw);
+      return v == null ? fallback : v;
+    } catch (_) { return fallback; }
+  }
+  function saveJson(key, val) {
+    try {
+      if (val == null) localStorage.removeItem(key);
+      else localStorage.setItem(key, JSON.stringify(val));
+      return true;
+    } catch (_) { return false; }
+  }
+  function getState() {
+    try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null'); } catch (_) { return null; }
+  }
+  function saveState(st) {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(st)); return true; }
+    catch (_) { toast('No se pudo guardar. Revisa espacio.', true); return false; }
+  }
+  function loadCfg() { return loadJson(CONFIG_KEY, { url: '', key: '', email: '' }); }
+  function loadSession() { return loadJson(SESSION_KEY, null); }
+  function saveSession(s) { saveJson(SESSION_KEY, s); }
+  function formatLocalDateTime(iso) {
+    if (!iso) return '';
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return String(iso);
+    return d.toLocaleString('es-MX', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+  }
+
+  function saveSessionFromAuth(data, cfg, email) {
+    var session = {
+      access_token: data.access_token,
+      refresh_token: data.refresh_token,
+      expires_at: Date.now() + ((data.expires_in || 3600) * 1000),
+      user: data.user || { email: email },
+      projectUrl: cfg.url
+    };
+    saveSession(session);
+    return session;
+  }
+
+  async function authPost(baseUrl, apiKey, path, body) {
+    var res = await fetch(baseUrl + path, {
+      method: 'POST',
+      headers: { 'apikey': apiKey, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+    var text = await res.text();
+    var data = {};
+    try { data = JSON.parse(text); } catch (_) {}
+    if (!res.ok) {
+      var msg = data.error_description || data.msg || data.error || data.message || ('Error ' + res.status);
+      throw new Error(msg);
+    }
+    return data;
+  }
+
+  async function ensureFreshToken() {
+    var cfg = loadCfg();
+    var s = loadSession();
+    if (!cfg || !cfg.url || !cfg.key) throw new Error('Configuración incompleta');
+    if (!s || !s.access_token) throw new Error('Sin sesión iniciada');
+    if (s.projectUrl && s.projectUrl !== cfg.url) {
+      saveSession(null);
+      throw new Error('Sesión de otro proyecto');
+    }
+    if (s.expires_at && Date.now() > (s.expires_at - 60000)) {
+      try {
+        var data = await authPost(cfg.url, cfg.key, '/auth/v1/token?grant_type=refresh_token', {
+          refresh_token: s.refresh_token
+        });
+        s = saveSessionFromAuth(data, cfg, s.user && s.user.email);
+      } catch (err) {
+        saveSession(null);
+        throw new Error('Sesión expirada. Inicia sesión de nuevo.');
+      }
+    }
+    return s;
+  }
+
+  async function apiFetch(path, opts) {
+    opts = opts || {};
+    var cfg = loadCfg();
+    var s = await ensureFreshToken();
+    var headers = Object.assign({}, opts.headers || {}, {
+      'apikey': cfg.key,
+      'Authorization': 'Bearer ' + s.access_token
+    });
+    if (opts.body && !headers['Content-Type']) headers['Content-Type'] = 'application/json';
+
+    var res = await fetch(cfg.url + path, {
+      method: opts.method || 'GET',
+      headers: headers,
+      body: opts.body
+    });
+
+    if (res.status === 401) {
+      try {
+        var data = await authPost(cfg.url, cfg.key, '/auth/v1/token?grant_type=refresh_token', {
+          refresh_token: s.refresh_token
+        });
+        s = saveSessionFromAuth(data, cfg, s.user && s.user.email);
+        headers['Authorization'] = 'Bearer ' + s.access_token;
+        res = await fetch(cfg.url + path, {
+          method: opts.method || 'GET',
+          headers: headers,
+          body: opts.body
+        });
+      } catch (err) {
+        saveSession(null);
+        throw new Error('Sesión expirada. Inicia sesión de nuevo.');
+      }
+    }
+
+    if (!res.ok) {
+      var txt = await res.text();
+      throw new Error(txt.slice(0, 240) || ('HTTP ' + res.status));
+    }
+    return res;
+  }
+
+  async function fetchCloudMeta(force) {
+    var cfg = loadCfg();
+    var sess = loadSession();
+    if (!cfg || !cfg.url || !cfg.key || !sess) return;
+    if (!force && (metaFetching || Date.now() - lastMetaFetch < 15000)) return;
+    metaFetching = true;
+    try {
+      var res = await apiFetch('/rest/v1/' + TABLE + '?id=eq.' + encodeURIComponent(ROW_ID) + '&select=updated_at,updated_by');
+      var rows = await res.json();
+      if (Array.isArray(rows) && rows.length) {
+        saveJson(MASTER_META_KEY, { updatedAt: rows[0].updated_at, updatedBy: rows[0].updated_by });
+      } else {
+        saveJson(MASTER_META_KEY, null);
+      }
+      lastMetaFetch = Date.now();
+      updateMasterUI();
+    } catch (_) {
+    } finally {
+      metaFetching = false;
+    }
+  }
+
+  async function fetchCloudMaster() {
+    var res = await apiFetch('/rest/v1/' + TABLE + '?id=eq.' + encodeURIComponent(ROW_ID) + '&select=data,updated_at,updated_by');
+    var rows = await res.json();
+    return (Array.isArray(rows) && rows.length) ? rows[0] : null;
+  }
+
+  async function upsertCloudMaster(payload, email) {
+    var now = new Date().toISOString();
+    var row = {
+      id: ROW_ID,
+      data: payload,
+      updated_at: now,
+      updated_by: email || ''
+    };
+    await apiFetch('/rest/v1/' + TABLE, {
+      method: 'POST',
+      headers: { 'Prefer': 'resolution=merge-duplicates,return=minimal' },
+      body: JSON.stringify([row])
+    });
+    return { updatedAt: now, updatedBy: email || '' };
+  }
+
+  function buildPayload(st) {
+    var sCopy = Object.assign({}, st.settings || {});
+    delete sCopy.lastBackupDate;
+    var catalogo = Array.isArray(st.catalogo) ? st.catalogo : [];
+    var map = loadJson(PHOTO_MAP_KEY, {});
+    if (map && typeof map === 'object') {
+      var validIds = {};
+      catalogo.forEach(function (c) { if (c && c.id) validIds[String(c.id)] = true; });
+      var cleanMap = {};
+      Object.keys(map).forEach(function (k) {
+        if (validIds[k]) cleanMap[k] = map[k];
+      });
+      map = cleanMap;
+    } else {
+      map = {};
+    }
+    return {
+      schema: 1,
+      exportedAt: new Date().toISOString(),
+      recetas: Array.isArray(st.recetas) ? st.recetas : [],
+      insumos: Array.isArray(st.insumos) ? st.insumos : [],
+      maquinas: Array.isArray(st.maquinas) ? st.maquinas : [],
+      catalogo: catalogo,
+      settings: sCopy,
+      photoMap: map,
+      stockMap: loadJson(STOCK_KEY, {})
+    };
+  }
+
+  function applyMasterPayload(payload) {
+    if (!payload || typeof payload !== 'object') return false;
+    var st = getState();
+    if (!st) return false;
+
+    if (Array.isArray(payload.recetas)) st.recetas = payload.recetas;
+    if (Array.isArray(payload.insumos)) st.insumos = payload.insumos;
+    if (Array.isArray(payload.maquinas)) st.maquinas = payload.maquinas;
+    if (Array.isArray(payload.catalogo)) st.catalogo = payload.catalogo;
+
+    var localLastBackup = st.settings && st.settings.lastBackupDate;
+    if (payload.settings && typeof payload.settings === 'object') {
+      st.settings = Object.assign({}, st.settings || {}, payload.settings);
+    }
+    st.settings = st.settings || {};
+    if (localLastBackup) st.settings.lastBackupDate = localLastBackup;
+    st.settings.v6CleanSync = true;
+
+    if (!saveState(st)) return false;
+
+    if (payload.photoMap && typeof payload.photoMap === 'object') {
+      saveJson(PHOTO_MAP_KEY, payload.photoMap);
+    } else if (Array.isArray(payload.catalogo)) {
+      var map = loadJson(PHOTO_MAP_KEY, {});
+      var validIds = {};
+      payload.catalogo.forEach(function (c) {
+        if (!c || !c.id) return;
+        validIds[String(c.id)] = true;
+        if (c.photo && typeof c.photo === 'string' && c.photo.indexOf('data:') === 0) {
+          if (!Array.isArray(map[c.id]) || !map[c.id].length) map[c.id] = [c.photo];
+        }
+      });
+      Object.keys(map).forEach(function (k) {
+        if (!validIds[k]) delete map[k];
+      });
+      saveJson(PHOTO_MAP_KEY, map);
+    }
+
+    if (payload.stockMap && typeof payload.stockMap === 'object') {
+      saveJson(STOCK_KEY, payload.stockMap);
+    }
+    return true;
+  }
+
+  function openPullConfirmModal(onOk) {
+    var old = document.getElementById('co-master-pull-modal');
+    if (old) old.remove();
+    var modal = document.createElement('div');
+    modal.id = 'co-master-pull-modal';
+    modal.style.cssText = 'position:fixed;inset:0;z-index:10098;background:rgba(13,27,51,.85);display:flex;align-items:center;justify-content:center;padding:16px;';
+    modal.innerHTML =
+      '<div style="background:#FFFFFF;border-radius:16px;padding:16px;max-width:420px;width:100%;box-shadow:0 12px 32px rgba(13,27,51,.35);">' +
+        '<strong style="color:#132645;font-size:15px;display:block;margin-bottom:8px;">¿Traer catálogo, recetas y ajustes de la nube?</strong>' +
+        '<p style="font-size:13px;color:#475569;font-weight:600;line-height:1.5;margin:0 0 14px 0;">Se reemplazarán en este teléfono el catálogo, las recetas, insumos, máquinas, stock y ajustes por los de la nube. <strong>Tus pedidos/cotizaciones NO se tocan.</strong></p>' +
+        '<div style="display:flex;gap:8px;">' +
+          '<button id="co-mp-cancel" type="button" class="btn btn-outline" style="flex:1;">Cancelar</button>' +
+          '<button id="co-mp-ok" type="button" class="btn btn-green" style="flex:1;">Sí, traer datos</button>' +
+        '</div>' +
+      '</div>';
+    document.body.appendChild(modal);
+    modal.querySelector('#co-mp-cancel').addEventListener('click', function () { modal.remove(); });
+    modal.addEventListener('click', function (e) { if (e.target === modal) modal.remove(); });
+    modal.querySelector('#co-mp-ok').addEventListener('click', function () {
+      modal.remove();
+      onOk();
+    });
+  }
+
+  async function doUpload() {
+    var cfg = loadCfg();
+    var sess = loadSession();
+    if (!cfg || !cfg.url || !cfg.key || !sess) { toast('Inicia sesión arriba primero', true); return; }
+    var btn = document.getElementById('co-master-upload-btn');
+    if (btn) { btn.disabled = true; btn.textContent = 'Subiendo...'; }
+    try {
+      var st = getState();
+      if (!st) throw new Error('Sin datos locales');
+      var payload = buildPayload(st);
+      var size = JSON.stringify(payload).length;
+      if (size > 4.5 * 1024 * 1024) {
+        toast('Tus datos pesan ' + (size / 1024 / 1024).toFixed(1) + ' MB (máx ~4.5 MB). Reduce fotos del catálogo.', true);
+        return;
+      }
+      var email = (sess.user && sess.user.email) || cfg.email || '';
+      var saved = await upsertCloudMaster(payload, email);
+      saveJson(MASTER_META_KEY, saved);
+      toast('Catálogo, recetas y ajustes subidos a la nube');
+      updateMasterUI();
+    } catch (err) {
+      toast('Error al subir: ' + (err.message || 'desconocido'), true);
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = '⬆ Subir mis datos'; }
+    }
+  }
+
+  async function doPull() {
+    var cfg = loadCfg();
+    var sess = loadSession();
+    if (!cfg || !cfg.url || !cfg.key || !sess) { toast('Inicia sesión arriba primero', true); return; }
+    var btn = document.getElementById('co-master-pull-btn');
+    if (btn) { btn.disabled = true; btn.textContent = 'Trayendo...'; }
+    try {
+      var row = await fetchCloudMaster();
+      if (!row || !row.data) {
+        toast('Aún no hay datos maestros en la nube. Primero sube desde el otro teléfono.', true);
+        return;
+      }
+      var ok = applyMasterPayload(row.data);
+      if (!ok) throw new Error('No se pudieron aplicar los datos');
+      saveJson(MASTER_META_KEY, { updatedAt: row.updated_at, updatedBy: row.updated_by });
+      toast('Catálogo, recetas y ajustes actualizados desde la nube');
+      try {
+        localStorage.setItem(RESTORE_TAB_KEY, 'ajustes');
+        localStorage.setItem(RESTORE_SCROLL_KEY, String(window.scrollY || 0));
+      } catch (_) {}
+      setTimeout(function () { location.reload(); }, 550);
+    } catch (err) {
+      toast('Error al traer: ' + (err.message || 'desconocido'), true);
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = '⬇ Traer de la nube'; }
+    }
+  }
+
+  function ensureMasterCard() {
+    var tab = document.getElementById('tab-ajustes');
+    if (!tab) return;
+    var card = document.getElementById('co-master-sync-card');
+    var syncCard = document.getElementById('co-sync-card');
+
+    if (!card) {
+      card = document.createElement('div');
+      card.id = 'co-master-sync-card';
+      card.className = 'card';
+      card.style.cssText = 'border:2px solid #132645;';
+      card.innerHTML =
+        '<div class="section-head">' +
+          '<h2 class="section-title">Catálogo, Recetas y Ajustes compartidos</h2>' +
+          '<span id="co-master-badge" class="badge badge-sky">Sin subir</span>' +
+        '</div>' +
+        '<p class="text-muted" style="margin:0 0 8px 0;">Comparte <strong>productos, precios, recetas, insumos, máquinas, stock, fotos y ajustes</strong> para que los dos cotizen igual. <strong>Los pedidos se sincronizan aparte.</strong></p>' +
+        '<div id="co-master-meta" style="background:#EBF4FC;border:1.5px solid #7BB5E6;border-radius:12px;padding:10px;margin-bottom:10px;font-size:12px;font-weight:700;color:#132645;">Sin información de la nube aún.</div>' +
+        '<div id="co-master-login-warn" style="display:none;background:#FEE2E2;border:1.5px solid #E5322D;color:#E5322D;border-radius:12px;padding:10px;font-size:12px;font-weight:800;margin-bottom:10px;">Inicia sesión en la tarjeta de arriba para compartir catálogo y recetas.</div>' +
+        '<div id="co-master-local-info" style="font-size:12px;font-weight:700;color:#475569;margin-bottom:10px;"></div>' +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+          '<button id="co-master-upload-btn" type="button" class="btn btn-navy" style="flex:1;min-width:140px;">⬆ Subir mis datos</button>' +
+          '<button id="co-master-pull-btn" type="button" class="btn btn-green" style="flex:1;min-width:140px;">⬇ Traer de la nube</button>' +
+        '</div>' +
+        '<p class="text-muted" style="margin:8px 0 0 0;">Regla: si cambias precios, recetas o catálogo en un teléfono, toca <strong>Subir mis datos</strong>. En el otro teléfono toca <strong>Traer de la nube</strong>.</p>';
+
+      if (syncCard && syncCard.parentNode === tab) {
+        tab.insertBefore(card, syncCard.nextSibling);
+      } else {
+        tab.insertBefore(card, tab.firstChild);
+      }
+
+      card.querySelector('#co-master-upload-btn').addEventListener('click', function () { doUpload(); });
+      card.querySelector('#co-master-pull-btn').addEventListener('click', function () {
+        openPullConfirmModal(function () { doPull(); });
+      });
+    } else if (syncCard && syncCard.parentNode === tab && syncCard.nextElementSibling !== card) {
+      tab.insertBefore(card, syncCard.nextSibling);
+    }
+
+    updateMasterUI();
+  }
+
+  function updateMasterUI() {
+    var card = document.getElementById('co-master-sync-card');
+    if (!card) return;
+    var sess = loadSession();
+    var meta = loadJson(MASTER_META_KEY, null);
+    var badge = document.getElementById('co-master-badge');
+    var metaBox = document.getElementById('co-master-meta');
+    var warn = document.getElementById('co-master-login-warn');
+    var localInfo = document.getElementById('co-master-local-info');
+    var st = getState();
+
+    if (localInfo && st) {
+      var nCat = Array.isArray(st.catalogo) ? st.catalogo.length : 0;
+      var nRec = Array.isArray(st.recetas) ? st.recetas.length : 0;
+      localInfo.textContent = 'En este teléfono: ' + nCat + ' productos en catálogo · ' + nRec + ' recetas';
+    }
+
+    if (!sess) {
+      if (warn) warn.style.display = 'block';
+      if (badge) {
+        badge.textContent = 'Sin sesión';
+        badge.className = 'badge badge-red-solid';
+      }
+    } else {
+      if (warn) warn.style.display = 'none';
+      if (badge) {
+        if (meta && meta.updatedAt) {
+          badge.textContent = 'En la nube';
+          badge.className = 'badge badge-green';
+        } else {
+          badge.textContent = 'Sin subir';
+          badge.className = 'badge badge-sky';
+        }
+      }
+    }
+
+    if (metaBox) {
+      if (meta && meta.updatedAt) {
+        metaBox.textContent = 'Última subida a la nube: ' + formatLocalDateTime(meta.updatedAt) + (meta.updatedBy ? ' por ' + meta.updatedBy : '');
+      } else {
+        metaBox.textContent = 'Aún no se han subido datos maestros a la nube.';
+      }
+    }
+  }
+
+  function initMasterUI() {
+    ensureMasterCard();
+    var tab = document.getElementById('tab-ajustes');
+    if (tab && tab.classList.contains('is-active')) {
+      fetchCloudMeta(false);
+    }
+  }
+
+  setTimeout(initMasterUI, 2000);
+  setTimeout(initMasterUI, 4200);
+  setInterval(initMasterUI, 2500);
+
+  document.addEventListener('click', function (e) {
+    if (!e.target || !e.target.closest) return;
+    if (e.target.closest('[data-tab="ajustes"]')) {
+      setTimeout(function () {
+        ensureMasterCard();
+        fetchCloudMeta(true);
+      }, 300);
+    }
+  });
+})();
+</script>
 </body>
 </html>
