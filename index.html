@@ -5255,5 +5255,60 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   }, 1200);
 })();
 </script>
+  <!-- ============ V7: Múltiples fotos por producto + Abonos parciales ============ -->
+<script>
+(function () {
+  var STORAGE_KEY = 'craftsmans_odyssey_v6';
+  var PHOTO_MAP_KEY = 'craftsmans_cat_photos_v1';
+  var ABONO_MAP_KEY = 'craftsmans_abonos_v1';
+  var RESTORE_TAB_KEY = 'co_restore_tab_v1';
+  var RESTORE_SCROLL_KEY = 'co_restore_scroll_v1';
+  var HIGHLIGHT_ORDER_KEY = 'co_highlight_order_v1';
+  var MAX_PHOTOS = 3;
+  var MAX_DIM = 600;
+  var JPEG_QUALITY = 0.62;
+
+  function norm(s) {
+    return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
+  }
+  function round2(n) {
+    var v = Number(n);
+    return isFinite(v) ? Math.round(v * 100) / 100 : 0;
+  }
+  function mxn(n) {
+    var v = Number(n);
+    if (!isFinite(v)) v = 0;
+    return '$' + v.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+  function getState() {
+    try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null'); } catch (_) { return null; }
+  }
+  function saveStateLS(st) {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(st)); return true; }
+    catch (_) { toast('No hay espacio para guardar. Revisa tus fotos.', true); return false; }
+  }
+  function toast(msg, isError) {
+    try {
+      var el = document.createElement('div');
+      el.textContent = msg;
+      el.style.cssText = 'position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:10060;background:' + (isError ? '#B91C1C' : '#132645') + ';color:#FFFFFF;padding:10px 16px;border-radius:999px;font-size:13px;font-weight:800;box-shadow:0 6px 18px rgba(0,0,0,.28);max-width:88%;text-align:center;';
+      document.body.appendChild(el);
+      setTimeout(function () { if (el.parentNode) el.remove(); }, 2700);
+    } catch (_) {}
+  }
+
+  // =========================================================
+  // PARTE A: MÚLTIPLES FOTOS POR PRODUCTO (hasta 3)
+  // =========================================================
+  var photoMap = null;
+
+  function loadPhotoMap() {
+    if (photoMap) return photoMap;
+    try { photoMap = JSON.parse(localStorage.getItem(PHOTO_MAP_KEY) || '{}'); } catch (_) { photoMap = {}; }
+    if (!photoMap || typeof photoMap !== 'object') photoMap = {};
+    return photoMap;
+  }
+  function savePhotoMap() {
+    try { localStorage.set
 </body>
 </html>
