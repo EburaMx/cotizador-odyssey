@@ -7418,5 +7418,456 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   });
 })();
 </script>
+  <!-- ============ V10: Rendimientos por período + Top productos + Alerta de stock ============ -->
+<script>
+(function () {
+  if (window.__coDashV10) return;
+  window.__coDashV10 = true;
+
+  var STORAGE_KEY = 'craftsmans_odyssey_v6';
+  var STOCK_KEY = 'craftsmans_supply_stock_v1';
+  var CONFIRMED = ['Anticipo recibido', 'En producción', 'Listo para entrega', 'Entregado'];
+  var MONTHS_SHORT = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+  var MONTHS_LONG = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+
+  function round2(n) { var v = Number(n); return isFinite(v) ? Math.round(v * 100) / 100 : 0; }
+  function mxn(n) {
+    var v = Number(n); if (!isFinite(v)) v = 0;
+    return '$' + v.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+  }
+  function getState() { try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null'); } catch (_) { return null; } }
+  function loadStockMap() { try { var m = JSON.parse(localStorage.getItem(STOCK_KEY) || '{}'); return (m && typeof m === 'object') ? m : {}; } catch (_) { return {}; } }
+  function toast(msg, isError) {
+    try {
+      var el = document.createElement('div');
+      el.textContent = msg;
+      el.style.cssText = 'position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:10090;background:' + (isError ? '#B91C1C' : '#132645') + ';color:#FFFFFF;padding:10px 16px;border-radius:999px;font-size:13px;font-weight:800;box-shadow:0 6px 18px rgba(0,0,0,.28);max-width:88%;text-align:center;';
+      document.body.appendChild(el);
+      setTimeout(function () { if (el.parentNode) el.remove(); }, 2600);
+    } catch (_) {}
+  }
+
+  function getOrderYM(o) {
+    if (!o) return { y: null, m: null };
+    var d = String(o.date || '').trim();
+    var mm = d.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+    if (mm) return { y: +mm[3], m: +mm[2] };
+    mm = d.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (mm) return { y: +mm[1], m: +mm[2] };
+    var norm = d.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    var ms = norm.match(/^(\d{1,2})\s*(?:de\s*)?([a-z]+)\s*(?:de\s*)?(\d{4})$/);
+    if (ms) {
+      var idx = MONTHS_SHORT.indexOf(ms[2].slice(0, 3));
+      if (idx >= 0) return { y: +ms[3], m: idx + 1 };
+    }
+    if (o.deliveryDate && /^\d{4}-\d{2}/.test(String(o.deliveryDate))) {
+      return { y: +String(o.deliveryDate).slice(0, 4), m: +String(o.deliveryDate).slice(5, 7) };
+    }
+    if (o.id && /^ord_\d{13}/.test(String(o.id))) {
+      var ts = +String(o.id).slice(4, 17);
+      if (isFinite(ts)) { var dt = new Date(ts); return { y: dt.getFullYear(), m: dt.getMonth() + 1 }; }
+    }
+    return { y: null, m: null };
+  }
+
+  function getLowStockList(st) {
+    var insumos = (st && Array.isArray(st.insumos)) ? st.insumos : [];
+    var stockMap = loadStockMap();
+    var list = [];
+    insumos.forEach(function (s) {
+      var info = stockMap[s.id] || { stock: 0, minStock: 0 };
+      var stock = Number(info.stock) || 0;
+      var min = Number(info.minStock) || 0;
+      if (min > 0 && stock <= min) {
+        list.push({ id: s.id, name: s.name, unit: s.unit || 'pza', stock: stock, minStock: min, unitCost: Number(s.unitCost) || 0 });
+      }
+    });
+    return list;
+  }
+
+  // ---------- Banner de stock bajo ----------
+  function ensureStockBannerStyles() {
+    if (document.getElementById('co-stock-banner-style')) return;
+    var st = document.createElement('style');
+    st.id = 'co-stock-banner-style';
+    st.textContent = '#co-stock-alert-banner{position:sticky;top:0;z-index:9997;background:#E5322D;color:#FFFFFF;padding:9px 14px;text-align:center;font-size:13px;font-weight:800;cursor:pointer;}#co-backup-banner{top:37px !important;}';
+    document.head.appendChild(st);
+  }
+
+  function renderStockBanner(lowList) {
+    ensureStockBannerStyles();
+    var banner = document.getElementById('co-stock-alert-banner');
+    if (!lowList.length) {
+      if (banner) banner.remove();
+      return;
+    }
+    if (!banner) {
+      banner = document.createElement('div');
+      banner.id = 'co-stock-alert-banner';
+      banner.addEventListener('click', function () {
+        var recBtn = document.querySelector('.bottom-nav [data-tab="recetas"], [data-tab="recetas"]');
+        if (recBtn) recBtn.click();
+        setTimeout(function () {
+          var subBtn = document.querySelector('[data-subtab="insumos"]');
+          if (subBtn) subBtn.click();
+          setTimeout(function () {
+            var target = document.getElementById('co-stock-alerts-card') || document.getElementById('subpanel-insumos');
+            if (target) target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }, 260);
+        }, 260);
+      });
+      document.body.insertBefore(banner, document.body.firstChild);
+    }
+    banner.textContent = '⚠️ Stock bajo en ' + lowList.length + (lowList.length === 1 ? ' insumo' : ' insumos') + ' — toca aquí para resurtir';
+  }
+
+  // ---------- Tarjeta de rendimientos por período ----------
+  function ensureMonthCard() {
+    var tab = document.getElementById('tab-rendimientos');
+    if (!tab || document.getElementById('co-month-card')) return;
+
+    var card = document.createElement('div');
+    card.id = 'co-month-card';
+    card.className = 'card';
+    card.style.cssText = 'border:2px solid #132645;';
+    card.innerHTML =
+      '<div class="section-head">' +
+        '<h2 class="section-title">Rendimientos por período</h2>' +
+        '<span id="co-month-count" class="badge badge-sky">0 pedidos</span>' +
+      '</div>' +
+      '<div class="grid-cols-2" style="gap:8px;margin-bottom:10px;">' +
+        '<div>' +
+          '<label class="label" for="co-year-select">Año</label>' +
+          '<select id="co-year-select" class="select" style="padding:8px 10px;font-size:13px;"><option value="">Todos los años</option></select>' +
+        '</div>' +
+        '<div>' +
+          '<label class="label" for="co-month-select">Mes</label>' +
+          '<select id="co-month-select" class="select" style="padding:8px 10px;font-size:13px;"><option value="">Todos los meses</option></select>' +
+        '</div>' +
+      '</div>' +
+      '<div class="grid-kpi" style="margin-bottom:10px;">' +
+        '<div class="list-item" style="margin:0;">' +
+          '<div class="label" style="margin-bottom:4px;">Ingresos</div>' +
+          '<div id="co-kpi-sales" style="font-size:19px;font-weight:900;color:#132645;">$0.00</div>' +
+        '</div>' +
+        '<div class="list-item" style="margin:0;">' +
+          '<div class="label" style="margin-bottom:4px;">Costos</div>' +
+          '<div id="co-kpi-cost" style="font-size:19px;font-weight:900;color:#475569;">$0.00</div>' +
+        '</div>' +
+        '<div class="card-navy" style="margin:0;padding:12px;">' +
+          '<div class="text-sky" style="font-size:10px;font-weight:800;text-transform:uppercase;">Utilidad</div>' +
+          '<div id="co-kpi-profit" style="font-size:19px;font-weight:900;margin-top:4px;">$0.00</div>' +
+        '</div>' +
+        '<div class="list-item" style="margin:0;">' +
+          '<div class="label" style="margin-bottom:4px;">Margen</div>' +
+          '<div id="co-kpi-margin" style="font-size:19px;font-weight:900;color:#15803D;">0%</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="grid-kpi-3" style="margin-bottom:10px;">' +
+        '<div class="list-item" style="margin:0;">' +
+          '<div class="label" style="margin-bottom:4px;">Cobrado</div>' +
+          '<div id="co-kpi-paid" style="font-size:16px;font-weight:900;color:#15803D;">$0.00</div>' +
+        '</div>' +
+        '<div class="list-item" style="margin:0;">' +
+          '<div class="label" style="margin-bottom:4px;">Por cobrar</div>' +
+          '<div id="co-kpi-due" style="font-size:16px;font-weight:900;color:#E5322D;">$0.00</div>' +
+        '</div>' +
+        '<div class="list-item" style="margin:0;">' +
+          '<div class="label" style="margin-bottom:4px;">Ticket promedio</div>' +
+          '<div id="co-kpi-ticket" style="font-size:16px;font-weight:900;color:#1D4ED8;">$0.00</div>' +
+        '</div>' +
+      '</div>' +
+      '<div id="co-kpi-pending-line" style="font-size:12px;font-weight:700;color:#475569;margin-bottom:10px;"></div>' +
+      '<div class="section-head" style="margin-bottom:8px;padding-bottom:6px;">' +
+        '<h3 class="section-title" style="font-size:14px;">Top 5 productos del período</h3>' +
+      '</div>' +
+      '<div id="co-top-products" style="margin-bottom:12px;"></div>' +
+      '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+        '<button id="co-month-csv" type="button" class="btn btn-royal btn-sm" style="flex:1;min-width:140px;">Exportar CSV del período</button>' +
+        '<button id="co-month-clear" type="button" class="btn btn-outline btn-sm" style="flex:1;min-width:120px;">Ver todo el histórico</button>' +
+      '</div>';
+
+    tab.insertBefore(card, tab.firstChild);
+
+    var yearSel = document.getElementById('co-year-select');
+    var monthSel = document.getElementById('co-month-select');
+    yearSel.addEventListener('change', refreshMonthCard);
+    monthSel.addEventListener('change', refreshMonthCard);
+    document.getElementById('co-month-clear').addEventListener('click', function () {
+      yearSel.value = '';
+      monthSel.value = '';
+      refreshMonthCard();
+    });
+    document.getElementById('co-month-csv').addEventListener('click', exportPeriodCSV);
+  }
+
+  function populateMonthSelectors() {
+    var st = getState();
+    var orders = (st && Array.isArray(st.orders)) ? st.orders : [];
+    var yearSel = document.getElementById('co-year-select');
+    var monthSel = document.getElementById('co-month-select');
+    if (!yearSel || !monthSel) return;
+
+    var yearsSet = {};
+    orders.forEach(function (o) {
+      var ym = getOrderYM(o);
+      if (ym.y) yearsSet[ym.y] = true;
+    });
+    var currentY = new Date().getFullYear();
+    yearsSet[currentY] = true;
+    var years = Object.keys(yearsSet).map(Number).sort(function (a, b) { return b - a; });
+    var curYear = yearSel.value || '';
+    var yearHtml = '<option value="">Todos los años</option>' + years.map(function (y) {
+      return '<option value="' + y + '"' + (String(y) === String(curYear) ? ' selected' : '') + '>' + y + '</option>';
+    }).join('');
+    if (yearSel.getAttribute('data-co-opts') !== yearHtml) {
+      yearSel.innerHTML = yearHtml;
+      yearSel.setAttribute('data-co-opts', yearHtml);
+    }
+
+    var curMonth = monthSel.value || '';
+    var monthHtml = '<option value="">Todos los meses</option>' + MONTHS_LONG.map(function (name, idx) {
+      var v = ('0' + (idx + 1)).slice(-2);
+      return '<option value="' + v + '"' + (v === curMonth ? ' selected' : '') + '>' + name + '</option>';
+    }).join('');
+    if (monthSel.getAttribute('data-co-opts') !== monthHtml) {
+      monthSel.innerHTML = monthHtml;
+      monthSel.setAttribute('data-co-opts', monthHtml);
+    }
+  }
+
+  function getFilteredOrders() {
+    var st = getState();
+    var orders = (st && Array.isArray(st.orders)) ? st.orders : [];
+    var yearSel = document.getElementById('co-year-select');
+    var monthSel = document.getElementById('co-month-select');
+    var y = yearSel && yearSel.value ? Number(yearSel.value) : null;
+    var m = monthSel && monthSel.value ? Number(monthSel.value) : null;
+    var filtered = orders.filter(function (o) {
+      var ym = getOrderYM(o);
+      if (y && ym.y !== y) return false;
+      if (m && ym.m !== m) return false;
+      return true;
+    });
+    return { st: st, orders: filtered, year: y, month: m };
+  }
+
+  function refreshMonthCard() {
+    ensureMonthCard();
+    populateMonthSelectors();
+    var ctx = getFilteredOrders();
+    var orders = ctx.orders;
+    var confirmed = orders.filter(function (o) { return CONFIRMED.indexOf(o.status) !== -1; });
+    var pending = orders.filter(function (o) { return o.status === 'Cotización'; });
+
+    var sales = 0, cost = 0, paid = 0, due = 0;
+    confirmed.forEach(function (o) {
+      var s = Number(o.totalSale) || 0;
+      var c = Number(o.totalCost) || 0;
+      var p = Number(o.paidAmount) || 0;
+      sales += s; cost += c; paid += p; due += Math.max(0, s - p);
+    });
+    var profit = round2(sales - cost);
+    var margin = sales > 0 ? round2((profit / sales) * 100) : 0;
+    var ticket = confirmed.length > 0 ? round2(sales / confirmed.length) : 0;
+    var pendingTotal = pending.reduce(function (a, o) { return a + (Number(o.totalSale) || 0); }, 0);
+
+    var el = function (id) { return document.getElementById(id); };
+    if (el('co-kpi-sales')) el('co-kpi-sales').textContent = mxn(sales);
+    if (el('co-kpi-cost')) el('co-kpi-cost').textContent = mxn(cost);
+    if (el('co-kpi-profit')) el('co-kpi-profit').textContent = mxn(profit);
+    if (el('co-kpi-margin')) el('co-kpi-margin').textContent = margin.toFixed(1) + '%';
+    if (el('co-kpi-paid')) el('co-kpi-paid').textContent = mxn(paid);
+    if (el('co-kpi-due')) el('co-kpi-due').textContent = mxn(due);
+    if (el('co-kpi-ticket')) el('co-kpi-ticket').textContent = mxn(ticket);
+
+    var badge = el('co-month-count');
+    if (badge) {
+      badge.textContent = confirmed.length + (confirmed.length === 1 ? ' pedido' : ' pedidos') + ' confirmados';
+      badge.className = 'badge ' + (confirmed.length > 0 ? 'badge-navy' : 'badge-sky');
+    }
+    if (el('co-kpi-pending-line')) {
+      el('co-kpi-pending-line').textContent = 'Cotizaciones pendientes en el período: ' + mxn(pendingTotal) + ' (' + pending.length + ')';
+    }
+
+    // Top 5 productos
+    var prodMap = {};
+    confirmed.forEach(function (o) {
+      (o.items || []).forEach(function (it) {
+        var key = String(it.name || 'Producto').trim();
+        var qty = Number(it.qty) || 0;
+        var rev = Number(it.subtotal) || 0;
+        if (!prodMap[key]) prodMap[key] = { qty: 0, revenue: 0 };
+        prodMap[key].qty += qty;
+        prodMap[key].revenue += rev;
+      });
+    });
+    var top = Object.keys(prodMap).map(function (k) {
+      return { name: k, qty: prodMap[k].qty, revenue: round2(prodMap[k].revenue) };
+    }).sort(function (a, b) { return b.revenue - a.revenue; }).slice(0, 5);
+
+    var topBox = el('co-top-products');
+    if (topBox) {
+      if (!top.length) {
+        topBox.innerHTML = '<p class="text-muted" style="margin:0;">Sin ventas confirmadas en este período.</p>';
+      } else {
+        var maxRev = Math.max.apply(null, top.map(function (t) { return t.revenue; }).concat([1]));
+        topBox.innerHTML = top.map(function (t) {
+          var pct = Math.max(4, Math.round((t.revenue / maxRev) * 100));
+          return '<div style="margin-bottom:8px;">' +
+            '<div class="flex-between"><strong style="font-size:13px;color:#132645;">' + esc(t.name) + '</strong>' +
+            '<span style="font-size:12px;font-weight:800;color:#475569;">' + t.qty + ' pzas • ' + mxn(t.revenue) + '</span></div>' +
+            '<div class="bar-track"><div class="bar-fill" style="width:' + pct + '%;"></div></div>' +
+          '</div>';
+        }).join('');
+      }
+    }
+  }
+
+  function exportPeriodCSV() {
+    var ctx = getFilteredOrders();
+    var orders = ctx.orders;
+    if (!orders.length) { toast('No hay pedidos en el período seleccionado', true); return; }
+    var rows = [['Fecha','Cliente','Estado','Entrega','Total','Pagado','Restante','Costo','Utilidad','Productos','Notas']];
+    orders.forEach(function (o) {
+      var total = round2(o.totalSale || 0);
+      var paid = round2(o.paidAmount || 0);
+      var cost = round2(o.totalCost || 0);
+      var items = (o.items || []).map(function (it) { return (it.qty || 1) + 'x ' + (it.name || ''); }).join(' | ');
+      rows.push([
+        o.date || '', o.client || '', o.status || '', o.deliveryDate || '',
+        total.toFixed(2), paid.toFixed(2), Math.max(0, total - paid).toFixed(2),
+        cost.toFixed(2), (total - cost).toFixed(2), items, (o.notes || '').replace(/\n/g, ' ')
+      ]);
+    });
+    function escCsv(v) { var s = String(v == null ? '' : v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
+    var csv = '\uFEFF' + rows.map(function (r) { return r.map(escCsv).join(','); }).join('\r\n');
+    var blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    var d = new Date();
+    var iso = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+    a.href = url;
+    a.download = 'rendimientos-craftsmans-' + iso + '.csv';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+    toast('CSV del período descargado');
+  }
+
+  // ---------- Tarjeta de alertas de stock en Rendimientos ----------
+  function renderStockAlertsCard(lowList, st) {
+    var tab = document.getElementById('tab-rendimientos');
+    if (!tab) return;
+    var card = document.getElementById('co-stock-alerts-card');
+    if (!card) {
+      card = document.createElement('div');
+      card.id = 'co-stock-alerts-card';
+      card.className = 'card';
+      var monthCard = document.getElementById('co-month-card');
+      if (monthCard && monthCard.nextSibling) tab.insertBefore(card, monthCard.nextSibling);
+      else tab.appendChild(card);
+    }
+
+    var hasConfiguredStock = false;
+    if (st && Array.isArray(st.insumos)) {
+      var sm = loadStockMap();
+      hasConfiguredStock = st.insumos.some(function (s) { return (Number((sm[s.id] || {}).minStock) || 0) > 0; });
+    }
+
+    if (lowList.length) {
+      card.style.cssText = 'border:2px solid #E5322D;';
+      card.innerHTML =
+        '<div class="section-head">' +
+          '<h2 class="section-title" style="color:#E5322D;">⚠️ Alertas de stock bajo</h2>' +
+          '<span class="badge badge-red-solid">' + lowList.length + '</span>' +
+        '</div>' +
+        '<div id="co-stock-alert-list" style="margin-bottom:10px;">' +
+          lowList.map(function (s) {
+            return '<div class="list-item" style="padding:10px;margin-bottom:6px;">' +
+              '<div class="flex-between">' +
+                '<strong style="font-size:13px;color:#132645;">' + esc(s.name) + '</strong>' +
+                '<span class="badge badge-red-solid">Stock ' + s.stock + ' / mín ' + s.minStock + ' ' + esc(s.unit) + '</span>' +
+              '</div>' +
+            '</div>';
+          }).join('') +
+        '</div>' +
+        '<button id="co-go-insumos" type="button" class="btn btn-red btn-block">Ir a Insumos Reales a resurtir</button>';
+
+      card.querySelector('#co-go-insumos').addEventListener('click', function () {
+        var recBtn = document.querySelector('.bottom-nav [data-tab="recetas"], [data-tab="recetas"]');
+        if (recBtn) recBtn.click();
+        setTimeout(function () {
+          var subBtn = document.querySelector('[data-subtab="insumos"]');
+          if (subBtn) subBtn.click();
+        }, 260);
+      });
+    } else if (hasConfiguredStock) {
+      card.style.cssText = 'border:2px solid #16A34A;';
+      card.innerHTML =
+        '<div class="section-head">' +
+          '<h2 class="section-title" style="color:#15803D;">✅ Stock suficiente</h2>' +
+          '<span class="badge badge-green">Sin alertas</span>' +
+        '</div>' +
+        '<p class="text-muted" style="margin:0;">Ningún insumo está en su mínimo configurado.</p>';
+    } else {
+      card.style.cssText = 'border:1.5px solid #7BB5E6;';
+      card.innerHTML =
+        '<div class="section-head">' +
+          '<h2 class="section-title">Alertas de stock</h2>' +
+          '<span class="badge badge-sky">Sin configurar</span>' +
+        '</div>' +
+        '<p class="text-muted" style="margin:0 0 8px 0;">Captura <strong>Stock</strong> y <strong>Mín</strong> en <strong>Recetas → Insumos Reales</strong> para que la app te avise cuando estés por quedarte sin material.</p>' +
+        '<button id="co-go-insumos" type="button" class="btn btn-sky btn-block">Configurar stock en Insumos Reales</button>';
+
+      card.querySelector('#co-go-insumos').addEventListener('click', function () {
+        var recBtn = document.querySelector('.bottom-nav [data-tab="recetas"], [data-tab="recetas"]');
+        if (recBtn) recBtn.click();
+        setTimeout(function () {
+          var subBtn = document.querySelector('[data-subtab="insumos"]');
+          if (subBtn) subBtn.click();
+        }, 260);
+      });
+    }
+  }
+
+  function scanAllV10() {
+    var st = getState();
+    if (!st) return;
+    var low = getLowStockList(st);
+    renderStockBanner(low);
+    ensureMonthCard();
+    refreshMonthCard();
+    renderStockAlertsCard(low, st);
+  }
+
+  setTimeout(scanAllV10, 900);
+  setTimeout(scanAllV10, 1800);
+  setTimeout(scanAllV10, 3000);
+
+  setInterval(function () {
+    var tab = document.getElementById('tab-rendimientos');
+    if (tab && tab.classList.contains('is-active')) {
+      scanAllV10();
+    } else {
+      // Solo actualizar banner de stock aunque estés en otra pestaña
+      var st = getState();
+      if (st) renderStockBanner(getLowStockList(st));
+    }
+  }, 2000);
+
+  document.addEventListener('click', function (e) {
+    if (!e.target || !e.target.closest) return;
+    if (e.target.closest('[data-tab="rendimientos"]') ||
+        e.target.closest('[data-tab="recetas"]') ||
+        e.target.closest('[data-subtab="insumos"]')) {
+      setTimeout(scanAllV10, 300);
+      setTimeout(scanAllV10, 900);
+    }
+  });
+})();
+</script>
 </body>
 </html>
