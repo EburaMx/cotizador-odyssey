@@ -3478,5 +3478,247 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   }
 })();
 </script>
+  <!-- ============ NUEVO: Acciones rápidas en Catálogo (WhatsApp, IG, Post PNG) ============ -->
+<script>
+(function () {
+  var STORAGE_KEY = 'craftsmans_odyssey_v6';
+
+  function getPhone() {
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return '';
+      var st = JSON.parse(raw);
+      return (st && st.settings && st.settings.phone) ? String(st.settings.phone).trim() : '';
+    } catch (_) { return ''; }
+  }
+
+  function extractCardData(card) {
+    var imgEl = card.querySelector('img');
+    var imgSrc = imgEl ? imgEl.src : '';
+    var text = (card.innerText || card.textContent || '').replace(/\s+\n/g, '\n').trim();
+    var lines = text.split('\n').map(function (l) { return l.trim(); }).filter(Boolean);
+
+    var priceMatch = text.match(/\$\s*[\d.,]+(?:\s*MXN)?/);
+    var price = priceMatch ? priceMatch[0].trim() : '';
+
+    var title = '';
+    var boldEl = card.querySelector('strong, h3, h4, .section-title');
+    if (boldEl && boldEl.textContent && !/\$/.test(boldEl.textContent)) {
+      title = boldEl.textContent.trim();
+    } else {
+      for (var i = 0; i < lines.length; i++) {
+        if (lines[i] !== price && !/^[\$]/.test(lines[i]) && lines[i].length > 2) {
+          title = lines[i];
+          break;
+        }
+      }
+    }
+
+    var descParts = lines.filter(function (l) {
+      return l !== title && l !== price &&
+        l.toLowerCase().indexOf('editar') === -1 &&
+        l.toLowerCase().indexOf('eliminar') === -1 &&
+        l.toLowerCase().indexOf('exportar') === -1 &&
+        l.toLowerCase().indexOf('compartir') === -1;
+    });
+    var desc = descParts.join(' ').slice(0, 220);
+
+    return { title: title || 'Producto', price: price || 'Consultar precio', desc: desc, imgSrc: imgSrc };
+  }
+
+  function copyText(txt) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).catch(function () { fallbackCopy(txt); });
+    } else {
+      fallbackCopy(txt);
+    }
+  }
+
+  function fallbackCopy(txt) {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = txt; ta.style.position = 'fixed'; ta.style.top = '-9999px';
+      document.body.appendChild(ta); ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+    } catch (_) {}
+  }
+
+  function showPngModal(dataUrl, filename) {
+    var old = document.getElementById('co-post-modal');
+    if (old) old.remove();
+
+    var modal = document.createElement('div');
+    modal.id = 'co-post-modal';
+    modal.style.cssText = 'position:fixed;inset:0;z-index:10005;background:rgba(13,27,51,.82);display:flex;align-items:center;justify-content:center;padding:16px;';
+    modal.innerHTML =
+      '<div style="background:#fff;border-radius:16px;padding:16px;max-width:420px;width:100%;max-height:92vh;overflow:auto;">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">' +
+          '<strong style="color:#132645;font-size:15px;">Post listo para Instagram</strong>' +
+          '<button id="co-post-close" type="button" style="background:#F1F5F9;border:1px solid #CBD5E1;border-radius:9px;padding:6px 10px;font-weight:800;color:#132645;">Cerrar</button>' +
+        '</div>' +
+        '<img src="' + dataUrl + '" style="width:100%;border-radius:12px;border:1.5px solid #CBD5E1;display:block;margin-bottom:12px;" />' +
+        '<a href="' + dataUrl + '" download="' + filename + '" style="display:block;text-align:center;background:#E5322D;color:#fff;text-decoration:none;padding:12px;border-radius:12px;font-weight:800;margin-bottom:8px;">Descargar PNG</a>' +
+        '<p style="margin:0;font-size:12px;color:#475569;text-align:center;font-weight:600;">En iPhone mantén presionada la imagen para guardarla en Fotos.</p>' +
+      '</div>';
+
+    document.body.appendChild(modal);
+    modal.querySelector('#co-post-close').addEventListener('click', function () { modal.remove(); });
+  }
+
+  function generatePostPng(data, filename) {
+    var canvas = document.createElement('canvas');
+    canvas.width = 1080;
+    canvas.height = 1080;
+    var ctx = canvas.getContext('2d');
+
+    // Fondo blanco + marco navy
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, 1080, 1080);
+    ctx.strokeStyle = '#132645';
+    ctx.lineWidth = 32;
+    ctx.strokeRect(16, 16, 1048, 1048);
+
+    // Cabecera
+    ctx.fillStyle = '#132645';
+    ctx.font = '900 46px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText("CRAFTSMAN'S ODYSSEY", 540, 110);
+
+    // Recuadro de foto
+    var boxX = 190, boxY = 150, boxSize = 680;
+    ctx.fillStyle = '#F1F5F9';
+    ctx.fillRect(boxX, boxY, boxSize, boxSize);
+    ctx.strokeStyle = '#7BB5E6';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(boxX, boxY, boxSize, boxSize);
+
+    function drawTexts() {
+      // Título (máx 2 líneas)
+      ctx.fillStyle = '#132645';
+      ctx.font = '900 44px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      ctx.textAlign = 'center';
+      var title = data.title || 'Producto';
+      var words = title.split(' ');
+      var line1 = '', line2 = '';
+      for (var i = 0; i < words.length; i++) {
+        var test = (line1 + ' ' + words[i]).trim();
+        if (test.length <= 30) line1 = test;
+        else line2 = (line2 + ' ' + words[i]).trim();
+      }
+      if (line2.length > 34) line2 = line2.slice(0, 31) + '...';
+      ctx.fillText(line1, 540, 895);
+      if (line2) ctx.fillText(line2, 540, 945);
+
+      // Precio
+      ctx.fillStyle = '#E5322D';
+      ctx.font = '900 64px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      ctx.fillText(data.price || '', 540, 1025);
+    }
+
+    var img = new Image();
+    img.onload = function () {
+      var ratio = Math.min(boxSize / img.width, boxSize / img.height);
+      var w = img.width * ratio;
+      var h = img.height * ratio;
+      var x = boxX + (boxSize - w) / 2;
+      var y = boxY + (boxSize - h) / 2;
+      ctx.drawImage(img, x, y, w, h);
+      drawTexts();
+      showPngModal(canvas.toDataURL('image/png'), filename);
+    };
+    img.onerror = function () {
+      ctx.fillStyle = '#132645';
+      ctx.font = '700 32px -apple-system, sans-serif';
+      ctx.fillText('Craftsman\'s Odyssey', 540, 500);
+      drawTexts();
+      showPngModal(canvas.toDataURL('image/png'), filename);
+    };
+    if (data.imgSrc) img.src = data.imgSrc; else img.onerror();
+  }
+
+  function injectButtons(card) {
+    if (card.getAttribute('data-co-actions') === '1') return;
+    card.setAttribute('data-co-actions', '1');
+
+    var data = extractCardData(card);
+    var phone = getPhone();
+
+    var bar = document.createElement('div');
+    bar.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;padding-top:10px;border-top:1px solid #CBD5E1;';
+
+    // Botón WhatsApp
+    var btnWa = document.createElement('button');
+    btnWa.type = 'button';
+    btnWa.textContent = 'Enviar por WhatsApp';
+    btnWa.style.cssText = 'flex:1;min-width:130px;background:#16A34A;color:#fff;border:none;border-radius:10px;padding:9px 10px;font-size:12px;font-weight:800;cursor:pointer;';
+    btnWa.addEventListener('click', function (e) {
+      e.stopPropagation();
+      var msg = '✨ ' + data.title + ' ✨\n' +
+        (data.desc ? data.desc + '\n' : '') +
+        '💰 Precio: ' + data.price + '\n' +
+        (phone ? '📲 Pídelo aquí: ' + phone : '📲 Pide por WhatsApp');
+      window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank');
+    });
+
+    // Botón copiar Instagram
+    var btnIg = document.createElement('button');
+    btnIg.type = 'button';
+    btnIg.textContent = 'Copiar para Instagram';
+    btnIg.style.cssText = 'flex:1;min-width:130px;background:#1D4ED8;color:#fff;border:none;border-radius:10px;padding:9px 10px;font-size:12px;font-weight:800;cursor:pointer;';
+    btnIg.addEventListener('click', function (e) {
+      e.stopPropagation();
+      var txt = '✨ ' + data.title + ' ✨\n' +
+        (data.desc ? data.desc + '\n' : '') +
+        '💰 ' + data.price + '\n' +
+        '📲 ' + (phone ? 'Pide por WhatsApp al ' + phone : 'Pide por DM o WhatsApp') + '\n' +
+        '#craftsmansodyssey #playadelcarmen #regalospersonalizados';
+      copyText(txt);
+      btnIg.textContent = '¡Copiado!';
+      setTimeout(function () { btnIg.textContent = 'Copiar para Instagram'; }, 1800);
+    });
+
+    // Botón exportar post PNG
+    var btnPng = document.createElement('button');
+    btnPng.type = 'button';
+    btnPng.textContent = 'Exportar Post PNG';
+    btnPng.style.cssText = 'flex:1;min-width:130px;background:#132645;color:#fff;border:none;border-radius:10px;padding:9px 10px;font-size:12px;font-weight:800;cursor:pointer;';
+    btnPng.addEventListener('click', function (e) {
+      e.stopPropagation();
+      var slug = (data.title || 'producto').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
+      generatePostPng(data, (slug || 'producto') + '-instagram.png');
+    });
+
+    bar.appendChild(btnWa);
+    bar.appendChild(btnIg);
+    bar.appendChild(btnPng);
+    card.appendChild(bar);
+  }
+
+  function scanCatalog() {
+    var grid = document.getElementById('cat-grid');
+    if (!grid) return;
+    Array.prototype.forEach.call(grid.children, injectButtons);
+  }
+
+  function init() {
+    scanCatalog();
+    var grid = document.getElementById('cat-grid');
+    if (grid && !grid.getAttribute('data-co-obs')) {
+      grid.setAttribute('data-co-obs', '1');
+      var obs = new MutationObserver(function () {
+        setTimeout(scanCatalog, 30);
+      });
+      obs.observe(grid, { childList: true });
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () { setTimeout(init, 300); });
+  } else {
+    setTimeout(init, 300);
+  }
+})();
+</script>
 </body>
 </html>
