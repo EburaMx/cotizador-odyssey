@@ -1,4 +1,4 @@
-var CACHE_NAME = 'craftsmans-odyssey-v6-22';
+var CACHE_NAME = 'craftsmans-odyssey-v6-24';
 var ASSETS_TO_CACHE = ['./', './index.html', './manifest.json', './apple-touch-icon.png', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', function (event) {
