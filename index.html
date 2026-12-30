@@ -3373,5 +3373,110 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
       });
     })();
   </script>
+  <!-- ============ NUEVO: Buscador y Orden del Catálogo ============ -->
+<script>
+(function () {
+  function initCatalogExtras() {
+    if (document.getElementById('cat-search-input')) return;
+
+    var chips = document.getElementById('cat-filter-chips');
+    if (!chips) return;
+    var field = chips.closest('.field');
+    if (!field || !field.parentNode) return;
+
+    var card = document.createElement('div');
+    card.className = 'card';
+    card.style.marginBottom = '12px';
+    card.innerHTML =
+      '<div class="field" style="margin-bottom:8px;">' +
+        '<label class="label" for="cat-search-input">Buscar producto</label>' +
+        '<input id="cat-search-input" type="search" class="input" placeholder="Ej. termo, taza, ramo..." />' +
+      '</div>' +
+      '<div>' +
+        '<label class="label" for="cat-sort-select">Ordenar por</label>' +
+        '<select id="cat-sort-select" class="select" style="padding:7px 8px; font-size:13px;">' +
+          '<option value="recent">Recientes</option>' +
+          '<option value="name">Nombre A-Z</option>' +
+          '<option value="price-asc">Precio menor a mayor</option>' +
+          '<option value="price-desc">Precio mayor a menor</option>' +
+        '</select>' +
+      '</div>';
+
+    field.parentNode.insertBefore(card, field);
+
+    var grid = document.getElementById('cat-grid');
+    var isApplying = false;
+
+    function getCardTitle(c) {
+      var el = c.querySelector('strong, h3, h4, .section-title');
+      return (el ? el.textContent : c.textContent || '').trim();
+    }
+
+    function getCardPrice(c) {
+      var m = (c.textContent || '').match(/\$\s*([\d.,]+)/);
+      if (!m) return 0;
+      var n = parseFloat(m[1].replace(/,/g, ''));
+      return isFinite(n) ? n : 0;
+    }
+
+    function applyCatalog(resetOrig) {
+      var g = document.getElementById('cat-grid');
+      if (!g) return;
+      isApplying = true;
+
+      var q = (document.getElementById('cat-search-input').value || '').trim().toLowerCase();
+      var sort = document.getElementById('cat-sort-select').value || 'recent';
+      var cards = Array.prototype.slice.call(g.children);
+
+      if (resetOrig) {
+        cards.forEach(function (c, i) { c.setAttribute('data-orig-idx', String(i)); });
+      }
+
+      cards.forEach(function (c) {
+        var txt = (c.textContent || '').toLowerCase();
+        c.style.display = (!q || txt.indexOf(q) !== -1) ? '' : 'none';
+      });
+
+      if (sort === 'name') {
+        cards.sort(function (a, b) { return getCardTitle(a).localeCompare(getCardTitle(b), 'es'); });
+      } else if (sort === 'price-asc') {
+        cards.sort(function (a, b) { return getCardPrice(a) - getCardPrice(b); });
+      } else if (sort === 'price-desc') {
+        cards.sort(function (a, b) { return getCardPrice(b) - getCardPrice(a); });
+      } else {
+        cards.sort(function (a, b) {
+          return Number(a.getAttribute('data-orig-idx') || 0) - Number(b.getAttribute('data-orig-idx') || 0);
+        });
+      }
+
+      cards.forEach(function (c) { g.appendChild(c); });
+      isApplying = false;
+    }
+
+    document.getElementById('cat-search-input').addEventListener('input', function () {
+      applyCatalog(false);
+    });
+    document.getElementById('cat-sort-select').addEventListener('change', function () {
+      applyCatalog(false);
+    });
+
+    if (grid) {
+      var obs = new MutationObserver(function () {
+        if (isApplying) return;
+        setTimeout(function () { applyCatalog(true); }, 20);
+      });
+      obs.observe(grid, { childList: true });
+    }
+
+    applyCatalog(true);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () { setTimeout(initCatalogExtras, 150); });
+  } else {
+    setTimeout(initCatalogExtras, 150);
+  }
+})();
+</script>
 </body>
 </html>
