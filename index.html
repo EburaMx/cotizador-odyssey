@@ -4490,5 +4490,259 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   });
 })();
 </script>
+  <!-- ============ V3 FINAL: Estado con botones, sin duplicados y sin bucle ============ -->
+<script>
+(function () {
+  var STATUS_KEY = 'craftsmans_cat_status_v1';
+
+  function loadMap() {
+    try { return JSON.parse(localStorage.getItem(STATUS_KEY) || '{}'); } catch (_) { return {}; }
+  }
+  function saveMap(map) {
+    try { localStorage.setItem(STATUS_KEY, JSON.stringify(map)); } catch (_) {}
+  }
+  function norm(s) {
+    return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
+  }
+
+  function findTitleEl(card) {
+    var all = card.querySelectorAll('*');
+    for (var i = 0; i < all.length; i++) {
+      var el = all[i];
+      var t = (el.textContent || '').trim();
+      if (/^\$[\d.,]+\s*(MXN)?$/i.test(t) || (/MXN/i.test(t) && /\$/.test(t) && t.length < 20)) {
+        var prev = el.previousElementSibling;
+        while (prev && (prev.textContent || '').trim().length < 3) {
+          prev = prev.previousElementSibling;
+        }
+        if (prev && (prev.textContent || '').trim().length > 2) return prev;
+        if (el.parentElement && el.parentElement.previousElementSibling) {
+          return el.parentElement.previousElementSibling;
+        }
+      }
+    }
+    return card.querySelector('h3, h4, strong, .section-title');
+  }
+
+  function getCardTitle(card) {
+    if (card.getAttribute('data-co-title')) return card.getAttribute('data-co-title');
+    var el = findTitleEl(card);
+    var t = el ? (el.textContent || '').trim() : '';
+    if (!t || t.length < 2 || /^\$/.test(t)) {
+      var lines = (card.innerText || '').split('\n').map(function (x) { return x.trim(); }).filter(Boolean);
+      for (var i = 0; i < lines.length; i++) {
+        if (lines[i].indexOf('$') === -1 &&
+            !/incluir en póster|estado:|disponible|bajo pedido|agotado|editar|eliminar|tarjeta/i.test(lines[i]) &&
+            lines[i].length > 2) {
+          t = lines[i];
+          break;
+        }
+      }
+    }
+    t = t || 'Producto';
+    card.setAttribute('data-co-title', t);
+    return t;
+  }
+
+  function cleanOldStatus(card) {
+    // Quitar selectores viejos
+    card.querySelectorAll('.co-status-select, .co-status-box, .co-status-wrap, .co-status-badge').forEach(function (el) {
+      el.remove();
+    });
+    // Quitar cualquier badge que diga solo DISPONIBLE / BAJO PEDIDO / AGOTADO
+    card.querySelectorAll('.badge').forEach(function (b) {
+      var t = (b.textContent || '').trim();
+      if (/^(disponible|bajo pedido|agotado)$/i.test(t)) b.remove();
+    });
+    // Quitar cualquier caja que diga ESTADO:
+    card.querySelectorAll('div, span, label').forEach(function (el) {
+      var t = (el.textContent || '').trim();
+      if (/^estado:/i.test(t) && !el.querySelector('button.co-st-btn')) {
+        el.remove();
+      }
+    });
+    // Reset visual
+    card.style.opacity = '';
+    card.querySelectorAll('img').forEach(function (img) { img.style.filter = ''; });
+  }
+
+  function applyCardVisual(card, status) {
+    var img = card.querySelector('img');
+    if (status === 'agotado') {
+      card.style.opacity = '0.55';
+      if (img) img.style.filter = 'grayscale(1)';
+    } else if (status === 'bajo_pedido') {
+      card.style.opacity = '1';
+      if (img) img.style.filter = '';
+    } else {
+      card.style.opacity = '1';
+      if (img) img.style.filter = '';
+    }
+    var badge = card.querySelector('.co-status-badge-v3');
+    if (badge) {
+      if (status === 'agotado') {
+        badge.innerHTML = '<span class="badge badge-red-solid">AGOTADO</span>';
+      } else if (status === 'bajo_pedido') {
+        badge.innerHTML = '<span class="badge badge-sky">BAJO PEDIDO</span>';
+      } else {
+        badge.innerHTML = '<span class="badge badge-green">DISPONIBLE</span>';
+      }
+    }
+    card.querySelectorAll('.co-st-btn').forEach(function (btn) {
+      btn.classList.toggle('is-active', btn.getAttribute('data-st') === status);
+    });
+  }
+
+  function buildCardUI(card) {
+    if (card.getAttribute('data-co-v3') === '1') return;
+    card.setAttribute('data-co-v3', '1');
+
+    cleanOldStatus(card);
+
+    var title = getCardTitle(card);
+    var key = norm(title);
+    var map = loadMap();
+    var status = map[key] || 'disponible';
+
+    var badge = document.createElement('div');
+    badge.className = 'co-status-badge-v3';
+    badge.style.cssText = 'margin:6px 0 4px 0;';
+
+    var wrap = document.createElement('div');
+    wrap.className = 'co-status-wrap-v3';
+    wrap.style.cssText = 'margin:8px 0 8px 0;';
+    wrap.innerHTML =
+      '<div class="label" style="margin-bottom:4px;">Estado del producto</div>' +
+      '<div class="chip-group">' +
+        '<button type="button" class="chip co-st-btn" data-st="disponible">Disponible</button>' +
+        '<button type="button" class="chip co-st-btn" data-st="bajo_pedido">Bajo pedido</button>' +
+        '<button type="button" class="chip co-st-btn" data-st="agotado">Agotado</button>' +
+      '</div>';
+
+    var titleEl = findTitleEl(card);
+    var imgBox = card.querySelector('.cat-img-box');
+
+    if (imgBox && imgBox.parentNode === card) {
+      card.insertBefore(badge, imgBox.nextSibling);
+      card.insertBefore(wrap, badge.nextSibling);
+    } else if (titleEl && titleEl.parentNode) {
+      titleEl.parentNode.insertBefore(badge, titleEl);
+      titleEl.parentNode.insertBefore(wrap, badge.nextSibling);
+    } else {
+      card.appendChild(badge);
+      card.appendChild(wrap);
+    }
+
+    wrap.querySelectorAll('.co-st-btn').forEach(function (btn) {
+      btn.addEventListener('click', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        var newSt = btn.getAttribute('data-st');
+        var m = loadMap();
+        m[key] = newSt;
+        saveMap(m);
+        applyCardVisual(card, newSt);
+        applyFilterV3();
+      });
+    });
+
+    applyCardVisual(card, status);
+  }
+
+  function ensureFilterV3() {
+    // Quitar check viejo duplicado si existe
+    var oldChk = document.getElementById('co-only-available');
+    if (oldChk) {
+      var oldLbl = oldChk.closest('label');
+      if (oldLbl) oldLbl.remove(); else oldChk.remove();
+    }
+    if (document.getElementById('co-only-available-v3')) return;
+
+    var search = document.getElementById('cat-search-input');
+    if (!search) return;
+    var card = search.closest('.card') || search.parentNode.parentNode;
+    var wrap = document.createElement('div');
+    wrap.style.cssText = 'margin-top:10px;padding-top:10px;border-top:1px dashed #CBD5E1;';
+    wrap.innerHTML =
+      '<label class="extra-check-label" style="padding:4px 0;display:flex;align-items:center;gap:8px;">' +
+        '<input id="co-only-available-v3" type="checkbox" style="width:18px;height:18px;accent-color:#E5322D;" />' +
+        '<span>Solo disponibles (ocultar agotados)</span>' +
+      '</label>';
+    card.appendChild(wrap);
+    document.getElementById('co-only-available-v3').addEventListener('change', applyFilterV3);
+  }
+
+  function applyFilterV3() {
+    var grid = document.getElementById('cat-grid');
+    if (!grid) return;
+    var search = document.getElementById('cat-search-input');
+    var chk = document.getElementById('co-only-available-v3');
+    var q = search ? (search.value || '').trim().toLowerCase() : '';
+    var hideAgotados = chk && chk.checked;
+    var map = loadMap();
+
+    Array.prototype.forEach.call(grid.children, function (card) {
+      var key = norm(getCardTitle(card));
+      var status = map[key] || 'disponible';
+      var txt = (card.textContent || '').toLowerCase();
+      var match = !q || txt.indexOf(q) !== -1;
+      var hide = !match || (hideAgotados && status === 'agotado');
+      card.style.display = hide ? 'none' : '';
+    });
+  }
+
+  function hookFilterAfterSearch() {
+    var search = document.getElementById('cat-search-input');
+    var sort = document.getElementById('cat-sort-select');
+    if (search && !search.getAttribute('data-v3-hook')) {
+      search.setAttribute('data-v3-hook', '1');
+      search.addEventListener('input', function () { setTimeout(applyFilterV3, 60); });
+    }
+    if (sort && !sort.getAttribute('data-v3-hook')) {
+      sort.setAttribute('data-v3-hook', '1');
+      sort.addEventListener('change', function () { setTimeout(applyFilterV3, 60); });
+    }
+  }
+
+  function initV3() {
+    var grid = document.getElementById('cat-grid');
+    if (!grid) return;
+    ensureFilterV3();
+    Array.prototype.forEach.call(grid.children, buildCardUI);
+    applyFilterV3();
+    hookFilterAfterSearch();
+  }
+
+  // 1) Matar cualquier bucle anterior clonando la cuadrícula una sola vez
+  setTimeout(function () {
+    var oldGrid = document.getElementById('cat-grid');
+    if (oldGrid && oldGrid.parentNode && !oldGrid.getAttribute('data-co-v3-cloned')) {
+      var newGrid = oldGrid.cloneNode(true);
+      newGrid.setAttribute('data-co-v3-cloned', '1');
+      oldGrid.parentNode.replaceChild(newGrid, oldGrid);
+    }
+    initV3();
+  }, 1000);
+
+  // 2) Re-aplicar al entrar a Catálogo o editar productos (sin MutationObserver que haga bucles)
+  document.addEventListener('click', function (e) {
+    if (!e.target || !e.target.closest) return;
+    if (e.target.closest('[data-tab="catalogo"]') ||
+        e.target.closest('#btn-save-cat-item') ||
+        e.target.closest('#btn-close-cat-form')) {
+      setTimeout(initV3, 250);
+      setTimeout(initV3, 700);
+    }
+  });
+
+  // 3) Respaldo ligero: si se re-renderizó el catálogo, aplica a las tarjetas nuevas sin tocar las ya listas
+  setInterval(function () {
+    var tab = document.getElementById('tab-catalogo');
+    if (tab && tab.classList.contains('is-active')) {
+      initV3();
+    }
+  }, 1500);
+})();
+</script>
 </body>
 </html>
