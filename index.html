@@ -10764,5 +10764,26 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   }, 2200);
 })();
 </script>
+  <!-- HOTFIX: corrige el ID para que aparezcan los ajustes del cotizador -->
+<script>
+(function () {
+  function fixRightCard() {
+    if (document.getElementById('q-copy-wa')) return;
+    var btn = document.getElementById('btn-copy-wa');
+    if (!btn || !btn.parentNode) return;
+    var dummy = document.createElement('span');
+    dummy.id = 'q-copy-wa';
+    dummy.style.display = 'none';
+    btn.parentNode.insertBefore(dummy, btn);
+    var cb = document.getElementById('crash-banner');
+    if (cb) cb.classList.add('hidden');
+  }
+  fixRightCard();
+  setInterval(fixRightCard, 400);
+  document.addEventListener('DOMContentLoaded', function () {
+    setTimeout(fixRightCard, 100);
+  });
+})();
+</script>
 </body>
 </html>
