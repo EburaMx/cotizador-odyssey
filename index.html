@@ -7869,5 +7869,676 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   });
 })();
 </script>
+  <!-- ============ V11: Sincronización Supabase (pedidos compartidos) ============ -->
+<script>
+(function () {
+  if (window.__coSyncV11) return;
+  window.__coSyncV11 = true;
+
+  var STORAGE_KEY = 'craftsmans_odyssey_v6';
+  var CONFIG_KEY = 'co_sync_config_v1';
+  var SESSION_KEY = 'co_supabase_session_v1';
+  var META_KEY = 'co_sync_meta_v1';
+  var LAST_DATA_KEY = 'co_sync_last_data_v1';
+  var DELETED_KEY = 'co_deleted_orders_v1';
+  var LAST_SYNC_KEY = 'co_last_sync_v1';
+  var PENDING_RELOAD_KEY = 'co_sync_pending_reload_v1';
+  var RESTORE_TAB_KEY = 'co_restore_tab_v1';
+  var RESTORE_SCROLL_KEY = 'co_restore_scroll_v1';
+
+  var syncing = false;
+  var autoTimer = null;
+
+  function toast(msg, isError) {
+    try {
+      var el = document.createElement('div');
+      el.textContent = msg;
+      el.style.cssText = 'position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:10095;background:' +
+        (isError ? '#B91C1C' : '#132645') +
+        ';color:#FFFFFF;padding:10px 16px;border-radius:999px;font-size:13px;font-weight:800;box-shadow:0 6px 18px rgba(0,0,0,.28);max-width:88%;text-align:center;';
+      document.body.appendChild(el);
+      setTimeout(function () { if (el.parentNode) el.remove(); }, 2800);
+    } catch (_) {}
+  }
+
+  function loadJson(key, fallback) {
+    try {
+      var raw = localStorage.getItem(key);
+      if (!raw) return fallback;
+      var v = JSON.parse(raw);
+      return v == null ? fallback : v;
+    } catch (_) { return fallback; }
+  }
+  function saveJson(key, val) {
+    try {
+      if (val == null) localStorage.removeItem(key);
+      else localStorage.setItem(key, JSON.stringify(val));
+      return true;
+    } catch (_) { return false; }
+  }
+  function getState() {
+    try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null'); } catch (_) { return null; }
+  }
+  function saveState(st) {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(st)); return true; }
+    catch (_) { toast('No se pudo guardar. Revisa espacio.', true); return false; }
+  }
+  function loadConfig() { return loadJson(CONFIG_KEY, { url: '', key: '', email: '' }); }
+  function saveConfig(cfg) { saveJson(CONFIG_KEY, cfg); }
+  function loadSession() { return loadJson(SESSION_KEY, null); }
+  function saveSession(s) { saveJson(SESSION_KEY, s); }
+
+  function normalizeBaseUrl(url) {
+    var u = String(url || '').trim().replace(/\/+$/g, '');
+    u = u.replace(/\/rest\/v1$/i, '');
+    return u;
+  }
+
+  function stableStringify(value) {
+    if (value === undefined) return 'null';
+    if (value === null || typeof value !== 'object') return JSON.stringify(value);
+    if (Array.isArray(value)) return '[' + value.map(stableStringify).join(',') + ']';
+    var keys = Object.keys(value).filter(function (k) { return k !== '_syncUpdatedAt'; }).sort();
+    return '{' + keys.map(function (k) {
+      return JSON.stringify(k) + ':' + stableStringify(value[k]);
+    }).join(',') + '}';
+  }
+
+  function getDeletedIds() {
+    var arr = loadJson(DELETED_KEY, []);
+    return Array.isArray(arr) ? arr.map(String) : [];
+  }
+  function saveDeletedIds(arr) {
+    saveJson(DELETED_KEY, Array.isArray(arr) ? arr.map(String) : []);
+  }
+  function addDeletedId(id) {
+    var arr = getDeletedIds();
+    if (arr.indexOf(String(id)) === -1) {
+      arr.push(String(id));
+      saveDeletedIds(arr);
+    }
+  }
+  function removeDeletedId(id) {
+    var arr = getDeletedIds().filter(function (x) { return x !== String(id); });
+    saveDeletedIds(arr);
+  }
+
+  function formatLocalDateTime(iso) {
+    if (!iso) return '';
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return String(iso);
+    return d.toLocaleString('es-MX', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+  }
+
+  // ============ AUTH / API SUPABASE ============
+  async function authPost(baseUrl, apiKey, path, body) {
+    var res = await fetch(baseUrl + path, {
+      method: 'POST',
+      headers: { 'apikey': apiKey, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+    var text = await res.text();
+    var data = {};
+    try { data = JSON.parse(text); } catch (_) {}
+    if (!res.ok) {
+      var msg = data.error_description || data.msg || data.error || data.message || ('Error ' + res.status);
+      throw new Error(msg);
+    }
+    return data;
+  }
+
+  function saveSessionFromAuth(data, cfg, email) {
+    var session = {
+      access_token: data.access_token,
+      refresh_token: data.refresh_token,
+      expires_at: Date.now() + ((data.expires_in || 3600) * 1000),
+      user: data.user || { email: email },
+      projectUrl: cfg.url
+    };
+    saveSession(session);
+    return session;
+  }
+
+  async function signInWithPassword(baseUrl, apiKey, email, password) {
+    var data = await authPost(baseUrl, apiKey, '/auth/v1/token?grant_type=password', {
+      email: email,
+      password: password
+    });
+    if (!data.access_token) throw new Error('No se recibió token de acceso');
+    var cfg = { url: baseUrl, key: apiKey, email: email };
+    saveConfig(cfg);
+    return saveSessionFromAuth(data, cfg, email);
+  }
+
+  async function ensureFreshToken() {
+    var cfg = loadConfig();
+    var s = loadSession();
+    if (!cfg || !cfg.url || !cfg.key) throw new Error('Configuración de sincronización incompleta');
+    if (!s || !s.access_token) throw new Error('Sin sesión iniciada');
+    if (s.projectUrl && s.projectUrl !== cfg.url) {
+      saveSession(null);
+      throw new Error('Sesión de otro proyecto');
+    }
+    if (s.expires_at && Date.now() > (s.expires_at - 60000)) {
+      try {
+        var data = await authPost(cfg.url, cfg.key, '/auth/v1/token?grant_type=refresh_token', {
+          refresh_token: s.refresh_token
+        });
+        s = saveSessionFromAuth(data, cfg, s.user && s.user.email);
+      } catch (err) {
+        saveSession(null);
+        throw new Error('Sesión expirada. Inicia sesión de nuevo.');
+      }
+    }
+    return s;
+  }
+
+  async function apiFetch(path, opts) {
+    opts = opts || {};
+    var cfg = loadConfig();
+    var s = await ensureFreshToken();
+    var headers = Object.assign({}, opts.headers || {}, {
+      'apikey': cfg.key,
+      'Authorization': 'Bearer ' + s.access_token
+    });
+    if (opts.body && !headers['Content-Type']) headers['Content-Type'] = 'application/json';
+
+    var res = await fetch(cfg.url + path, {
+      method: opts.method || 'GET',
+      headers: headers,
+      body: opts.body
+    });
+
+    if (res.status === 401) {
+      try {
+        var data = await authPost(cfg.url, cfg.key, '/auth/v1/token?grant_type=refresh_token', {
+          refresh_token: s.refresh_token
+        });
+        s = saveSessionFromAuth(data, cfg, s.user && s.user.email);
+        headers['Authorization'] = 'Bearer ' + s.access_token;
+        res = await fetch(cfg.url + path, {
+          method: opts.method || 'GET',
+          headers: headers,
+          body: opts.body
+        });
+      } catch (err) {
+        saveSession(null);
+        throw new Error('Sesión expirada. Inicia sesión de nuevo.');
+      }
+    }
+
+    if (!res.ok) {
+      var txt = await res.text();
+      throw new Error(txt.slice(0, 240) || ('HTTP ' + res.status));
+    }
+    return res;
+  }
+
+  async function fetchRemoteRows() {
+    var res = await apiFetch('/rest/v1/pedidos?select=id,data,updated_at,updated_by');
+    var data = await res.json();
+    return Array.isArray(data) ? data : [];
+  }
+
+  async function upsertRemoteRows(rows) {
+    if (!rows || !rows.length) return;
+    await apiFetch('/rest/v1/pedidos', {
+      method: 'POST',
+      headers: { 'Prefer': 'resolution=merge-duplicates,return=minimal' },
+      body: JSON.stringify(rows)
+    });
+  }
+
+  // ============ SINCRONIZACIÓN ============
+  function handleRemoteDataChanged(manual) {
+    var tab = document.getElementById('tab-historial');
+    var active = tab && tab.classList.contains('is-active');
+    var ae = document.activeElement;
+    var editing = ae && /INPUT|TEXTAREA|SELECT/.test(ae.tagName);
+
+    if (active && !editing) {
+      try {
+        localStorage.setItem(RESTORE_TAB_KEY, 'historial');
+        localStorage.setItem(RESTORE_SCROLL_KEY, String(window.scrollY || 0));
+      } catch (_) {}
+      location.reload();
+    } else {
+      try { localStorage.setItem(PENDING_RELOAD_KEY, '1'); } catch (_) {}
+      toast('Pedidos actualizados desde la nube. Abre Historial para verlos.');
+    }
+  }
+
+  async function syncAll(manual) {
+    if (syncing) return;
+    var cfg = loadConfig();
+    var sess = loadSession();
+    if (!cfg || !cfg.url || !cfg.key || !sess) {
+      if (manual) toast('Primero inicia sesión en Sincronización', true);
+      updateSyncUI();
+      return;
+    }
+
+    syncing = true;
+    updateSyncUI('syncing');
+
+    try {
+      var st = getState();
+      if (!st) throw new Error('Sin datos locales');
+
+      var meta = loadJson(META_KEY, {});
+      var lastData = loadJson(LAST_DATA_KEY, {});
+      var email = (sess.user && sess.user.email) || cfg.email || '';
+
+      // 1) Tombstones de pedidos borrados localmente
+      var deleted = getDeletedIds();
+      if (deleted.length) {
+        var nowT = new Date().toISOString();
+        var tombRows = deleted.map(function (id) {
+          return {
+            id: String(id),
+            data: { __deleted: true, id: String(id), _syncUpdatedAt: nowT },
+            updated_at: nowT,
+            updated_by: email
+          };
+        });
+        await upsertRemoteRows(tombRows);
+        deleted.forEach(function (id) {
+          meta[String(id)] = { updatedAt: nowT, deleted: true };
+          delete lastData[String(id)];
+        });
+        saveDeletedIds([]);
+      }
+
+      // 2) Descargar remotos
+      var rows = await fetchRemoteRows();
+      var remoteMap = {};
+      rows.forEach(function (r) { if (r && r.id != null) remoteMap[String(r.id)] = r; });
+
+      var localOrders = Array.isArray(st.orders) ? st.orders.slice() : [];
+      var localChanged = false;
+      var deletedNow = getDeletedIds();
+
+      // 3) Pull
+      rows.forEach(function (row) {
+        var id = String(row.id);
+        if (deletedNow.indexOf(id) !== -1) return;
+        var remoteData = row.data || {};
+        var remoteUpdated = row.updated_at || '';
+        var localIdx = -1;
+        for (var i = 0; i < localOrders.length; i++) {
+          if (String(localOrders[i].id) === id) { localIdx = i; break; }
+        }
+        var local = localIdx >= 0 ? localOrders[localIdx] : null;
+        var lastJson = lastData[id] || '';
+        var localJson = local ? stableStringify(local) : '';
+        var localDirty = local && (lastJson ? localJson !== lastJson : true);
+        var metaUpdated = (meta[id] && meta[id].updatedAt) || '';
+
+        if (remoteData.__deleted) {
+          if (local) {
+            localOrders.splice(localIdx, 1);
+            localChanged = true;
+          }
+          meta[id] = { updatedAt: remoteUpdated, deleted: true };
+          lastData[id] = stableStringify(remoteData);
+          return;
+        }
+
+        if (!local) {
+          remoteData._syncUpdatedAt = remoteUpdated;
+          localOrders.push(remoteData);
+          meta[id] = { updatedAt: remoteUpdated };
+          lastData[id] = stableStringify(remoteData);
+          localChanged = true;
+        } else {
+          var remoteNewer = remoteUpdated && remoteUpdated > (metaUpdated || '');
+          if (remoteNewer && !localDirty) {
+            remoteData._syncUpdatedAt = remoteUpdated;
+            localOrders[localIdx] = remoteData;
+            meta[id] = { updatedAt: remoteUpdated };
+            lastData[id] = stableStringify(remoteData);
+            localChanged = true;
+          }
+        }
+      });
+
+      // 4) Detectar locales nuevos o modificados
+      var toPush = [];
+      localOrders.forEach(function (o) {
+        if (!o || !o.id) return;
+        var id = String(o.id);
+        if (deletedNow.indexOf(id) !== -1) return;
+        var remoteRow = remoteMap[id];
+        var lastJson = lastData[id] || '';
+        var localJson = stableStringify(o);
+        var dirty = lastJson ? localJson !== lastJson : true;
+        if (!remoteRow || dirty) {
+          toPush.push(o);
+        }
+      });
+
+      // 5) Push
+      if (toPush.length) {
+        var nowP = new Date().toISOString();
+        var ups = toPush.map(function (o) {
+          var id = String(o.id);
+          var dataCopy = JSON.parse(JSON.stringify(o));
+          dataCopy._syncUpdatedAt = nowP;
+          return {
+            id: id,
+            data: dataCopy,
+            updated_at: nowP,
+            updated_by: email
+          };
+        });
+        await upsertRemoteRows(ups);
+        toPush.forEach(function (o) {
+          var id = String(o.id);
+          o._syncUpdatedAt = nowP;
+          meta[id] = { updatedAt: nowP };
+          lastData[id] = stableStringify(o);
+        });
+        st.orders = localOrders;
+        saveState(st);
+      } else if (localChanged) {
+        st.orders = localOrders;
+        saveState(st);
+      }
+
+      saveJson(META_KEY, meta);
+      saveJson(LAST_DATA_KEY, lastData);
+      saveJson(LAST_SYNC_KEY, new Date().toISOString());
+
+      syncing = false;
+      updateSyncUI('ok');
+      if (localChanged) handleRemoteDataChanged(manual);
+      if (manual) toast('Sincronización completa');
+    } catch (err) {
+      syncing = false;
+      updateSyncUI('error');
+      var msg = err && err.message ? err.message : 'Error desconocido';
+      if (manual || msg.indexOf('Sesión') !== -1) toast('Error de sincronización: ' + msg, true);
+      if (msg.indexOf('Sesión') !== -1 || msg.indexOf('JWT') !== -1) {
+        saveSession(null);
+        updateSyncUI();
+      }
+    } finally {
+      syncing = false;
+    }
+  }
+
+  // ============ UI DE SINCRONIZACIÓN ============
+  function injectSyncCard() {
+    var ajustes = document.getElementById('tab-ajustes');
+    if (!ajustes || document.getElementById('co-sync-card')) return;
+    var cfg = loadConfig();
+
+    var card = document.createElement('div');
+    card.id = 'co-sync-card';
+    card.className = 'card';
+    card.style.cssText = 'border:2px solid #1D4ED8;';
+
+    card.innerHTML =
+      '<div class="section-head">' +
+        '<h2 class="section-title">Sincronización con tu esposo (Supabase)</h2>' +
+        '<span id="co-sync-status-badge" class="badge badge-sky">Sin conectar</span>' +
+      '</div>' +
+      '<p class="text-muted" style="margin:0 0 10px 0;">Solo se sincronizan <strong>pedidos/cotizaciones</strong>. Catálogo, recetas, insumos y ajustes siguen locales en cada teléfono.</p>' +
+
+      '<div id="co-sync-login-section">' +
+        '<div class="field" style="margin-bottom:8px;">' +
+          '<label class="label" for="co-sync-url">Project URL (sin /rest/v1/)</label>' +
+          '<input id="co-sync-url" type="url" class="input" placeholder="https://xxxxx.supabase.co" style="font-size:12px;" />' +
+        '</div>' +
+        '<div class="field" style="margin-bottom:8px;">' +
+          '<label class="label" for="co-sync-key">Publishable key (sb_publishable_...)</label>' +
+          '<input id="co-sync-key" type="text" class="input" placeholder="sb_publishable_..." style="font-size:12px;" autocomplete="off" />' +
+        '</div>' +
+        '<div class="grid-cols-2" style="gap:8px;margin-bottom:8px;">' +
+          '<div>' +
+            '<label class="label" for="co-sync-email">Tu correo</label>' +
+            '<input id="co-sync-email" type="email" class="input" placeholder="tu@gmail.com" style="font-size:12px;" autocomplete="username" />' +
+          '</div>' +
+          '<div>' +
+            '<label class="label" for="co-sync-pass">Contraseña</label>' +
+            '<input id="co-sync-pass" type="password" class="input" placeholder="••••••••" style="font-size:12px;" autocomplete="current-password" />' +
+          '</div>' +
+        '</div>' +
+        '<button id="co-sync-login-btn" type="button" class="btn btn-royal btn-block">Iniciar sesión y activar sincronización</button>' +
+      '</div>' +
+
+      '<div id="co-sync-connected-section" style="display:none;">' +
+        '<div style="background:#EBF4FC;border:1.5px solid #7BB5E6;border-radius:12px;padding:10px;margin-bottom:10px;">' +
+          '<div style="font-size:13px;font-weight:800;color:#132645;">Conectado como: <span id="co-sync-user-text"></span></div>' +
+          '<div id="co-sync-last-text" class="text-muted" style="margin-top:4px;">Aún no sincronizado</div>' +
+        '</div>' +
+        '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+          '<button id="co-sync-now-btn" type="button" class="btn btn-green" style="flex:1;min-width:140px;">Sincronizar ahora</button>' +
+          '<button id="co-sync-logout-btn" type="button" class="btn btn-outline" style="flex:1;min-width:100px;">Cerrar sesión</button>' +
+        '</div>' +
+      '</div>';
+
+    ajustes.insertBefore(card, ajustes.firstChild);
+
+    var urlInp = document.getElementById('co-sync-url');
+    var keyInp = document.getElementById('co-sync-key');
+    var emailInp = document.getElementById('co-sync-email');
+    var passInp = document.getElementById('co-sync-pass');
+    urlInp.value = cfg.url || '';
+    keyInp.value = cfg.key || '';
+    emailInp.value = cfg.email || '';
+
+    document.getElementById('co-sync-login-btn').addEventListener('click', async function () {
+      var btn = this;
+      var url = normalizeBaseUrl(urlInp.value);
+      var key = String(keyInp.value || '').trim();
+      var email = String(emailInp.value || '').trim().toLowerCase();
+      var pass = String(passInp.value || '');
+
+      if (!url || !/^https:\/\/.+\.supabase\.co$/i.test(url)) {
+        toast('URL inválida. Debe ser https://xxxxx.supabase.co', true);
+        return;
+      }
+      if (!key) { toast('Falta la Publishable key', true); return; }
+      if (!email || email.indexOf('@') === -1) { toast('Correo inválido', true); return; }
+      if (!pass || pass.length < 6) { toast('Contraseña demasiado corta', true); return; }
+
+      urlInp.value = url;
+      saveConfig({ url: url, key: key, email: email });
+
+      btn.disabled = true;
+      btn.textContent = 'Conectando...';
+      try {
+        await signInWithPassword(url, key, email, pass);
+        passInp.value = '';
+        toast('Sesión iniciada');
+        updateSyncUI();
+        await syncAll(true);
+      } catch (err) {
+        toast('Error al iniciar sesión: ' + (err.message || 'desconocido'), true);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Iniciar sesión y activar sincronización';
+      }
+    });
+
+    document.getElementById('co-sync-now-btn').addEventListener('click', function () {
+      syncAll(true);
+    });
+
+    document.getElementById('co-sync-logout-btn').addEventListener('click', function () {
+      saveSession(null);
+      toast('Sesión cerrada');
+      updateSyncUI();
+    });
+
+    updateSyncUI();
+  }
+
+  function updateSyncUI(state) {
+    var card = document.getElementById('co-sync-card');
+    if (!card) return;
+    var sess = loadSession();
+    var badge = document.getElementById('co-sync-status-badge');
+    var loginSec = document.getElementById('co-sync-login-section');
+    var connSec = document.getElementById('co-sync-connected-section');
+    var userText = document.getElementById('co-sync-user-text');
+    var lastText = document.getElementById('co-sync-last-text');
+    var nowBtn = document.getElementById('co-sync-now-btn');
+
+    if (!sess) {
+      if (loginSec) loginSec.style.display = 'block';
+      if (connSec) connSec.style.display = 'none';
+      if (badge) {
+        badge.textContent = 'Sin conectar';
+        badge.className = 'badge badge-sky';
+      }
+      return;
+    }
+
+    if (loginSec) loginSec.style.display = 'none';
+    if (connSec) connSec.style.display = 'block';
+    if (userText) userText.textContent = (sess.user && sess.user.email) || loadConfig().email || '—';
+    var last = loadJson(LAST_SYNC_KEY, '');
+    if (lastText) lastText.textContent = last ? ('Última sincronización: ' + formatLocalDateTime(last)) : 'Aún no sincronizado';
+
+    if (state === 'syncing' || syncing) {
+      if (badge) {
+        badge.textContent = 'Sincronizando...';
+        badge.className = 'badge badge-navy';
+      }
+      if (nowBtn) nowBtn.disabled = true;
+    } else if (state === 'error') {
+      if (badge) {
+        badge.textContent = 'Error';
+        badge.className = 'badge badge-red-solid';
+      }
+      if (nowBtn) nowBtn.disabled = false;
+    } else {
+      if (badge) {
+        badge.textContent = 'Conectado';
+        badge.className = 'badge badge-green';
+      }
+      if (nowBtn) nowBtn.disabled = false;
+    }
+  }
+
+  // ============ TRIGGERS ============
+  function startAutoSync() {
+    if (autoTimer) return;
+    autoTimer = setInterval(function () {
+      if (document.visibilityState === 'visible' && navigator.onLine !== false) {
+        var s = loadSession();
+        var cfg = loadConfig();
+        if (s && cfg && cfg.url && cfg.key) syncAll(false);
+      }
+    }, 15000);
+  }
+
+  function initSync() {
+    injectSyncCard();
+    updateSyncUI();
+    startAutoSync();
+    var s = loadSession();
+    var cfg = loadConfig();
+    if (s && cfg && cfg.url && cfg.key) {
+      setTimeout(function () { syncAll(false); }, 4500);
+    }
+  }
+
+  setTimeout(initSync, 1500);
+  setTimeout(initSync, 3000);
+
+  // Recargar pendiente al tocar Historial
+  document.addEventListener('click', function (e) {
+    if (!e.target || !e.target.closest) return;
+    var histBtn = e.target.closest('[data-tab="historial"]');
+    if (histBtn && localStorage.getItem(PENDING_RELOAD_KEY) === '1') {
+      e.preventDefault();
+      e.stopPropagation();
+      try {
+        localStorage.removeItem(PENDING_RELOAD_KEY);
+        localStorage.setItem(RESTORE_TAB_KEY, 'historial');
+        localStorage.setItem(RESTORE_SCROLL_KEY, String(window.scrollY || 0));
+      } catch (_) {}
+      location.reload();
+      return;
+    }
+    if (histBtn) {
+      var s = loadSession();
+      var cfg = loadConfig();
+      if (s && cfg && cfg.url && cfg.key) {
+        setTimeout(function () { syncAll(false); }, 600);
+      }
+    }
+  }, true);
+
+  // Guardar pedido nuevo -> sincronizar
+  document.addEventListener('click', function (e) {
+    if (!e.target || !e.target.closest) return;
+    if (e.target.closest('#btn-save-history')) {
+      setTimeout(function () { syncAll(false); }, 1400);
+      setTimeout(function () { syncAll(false); }, 3000);
+    }
+    if (e.target.closest('.hist-pay-50') || e.target.closest('.hist-pay-100')) {
+      setTimeout(function () { syncAll(false); }, 900);
+    }
+    if (e.target.closest('.hist-del')) {
+      var delBtn = e.target.closest('.hist-del');
+      var id = delBtn.getAttribute('data-id');
+      if (id) {
+        addDeletedId(id);
+        setTimeout(function () { checkDeletedOrder(id, 0); }, 1200);
+      }
+    }
+  }, true);
+
+  // Cambios de estado/fecha en historial
+  document.addEventListener('change', function (e) {
+    if (!e.target || !e.target.closest) return;
+    if (e.target.closest('#hist-list')) {
+      setTimeout(function () { syncAll(false); }, 800);
+    }
+  }, true);
+
+  function checkDeletedOrder(id, attempt) {
+    var modal = document.getElementById('confirm-modal');
+    var modalOpen = modal && !modal.classList.contains('hidden');
+    if (modalOpen && attempt < 15) {
+      setTimeout(function () { checkDeletedOrder(id, attempt + 1); }, 800);
+      return;
+    }
+    var st = getState();
+    var exists = st && Array.isArray(st.orders) && st.orders.some(function (o) { return String(o.id) === String(id); });
+    if (exists) {
+      removeDeletedId(id);
+    } else {
+      var s = loadSession();
+      if (s) syncAll(false);
+    }
+  }
+
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible' && navigator.onLine !== false) {
+      var s = loadSession();
+      var cfg = loadConfig();
+      if (s && cfg && cfg.url && cfg.key) syncAll(false);
+    }
+  });
+  window.addEventListener('online', function () {
+    var s = loadSession();
+    var cfg = loadConfig();
+    if (s && cfg && cfg.url && cfg.key) syncAll(false);
+  });
+
+  setInterval(function () {
+    var tab = document.getElementById('tab-ajustes');
+    if (tab && tab.classList.contains('is-active')) {
+      injectSyncCard();
+      updateSyncUI();
+    }
+  }, 1500);
+})();
+</script>
 </body>
 </html>
