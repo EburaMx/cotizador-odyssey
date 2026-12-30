@@ -733,6 +733,30 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
               <h2 class="section-title">Configurar producto</h2>
               <span id="q-wholesale-badge" class="badge badge-royal hidden">Mayoreo</span>
             </div>
+      <!-- NUEVO: Buscador y orden del catálogo -->
+      <div class="card" style="margin-bottom:12px;">
+        <div class="field" style="margin-bottom:8px;">
+          <label for="cat-search-input" class="label">Buscar producto</label>
+          <input id="cat-search-input" type="search" class="input" placeholder="Ej. termo, taza, ramo..." />
+        </div>
+        <div class="grid-cols-2">
+          <div>
+            <label for="cat-sort-select" class="label">Ordenar por</label>
+            <select id="cat-sort-select" class="select" style="padding:7px 8px; font-size:13px;">
+              <option value="recent">Recientes</option>
+              <option value="name">Nombre A-Z</option>
+              <option value="price-asc">Precio menor a mayor</option>
+              <option value="price-desc">Precio mayor a menor</option>
+            </select>
+          </div>
+          <div style="display:flex; align-items:flex-end;">
+            <label class="extra-check-label" style="padding:8px 0;">
+              <input id="cat-only-available" type="checkbox" />
+              <span>Solo disponibles</span>
+            </label>
+          </div>
+        </div>
+      </div>
 
             <div class="field">
               <label class="label">Categoría</label>
