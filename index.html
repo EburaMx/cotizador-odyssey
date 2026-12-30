@@ -6627,5 +6627,796 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   }
 })();
 </script>
+  <!-- ============ V9: Recetas Pro + Calculadora de Producción y Resurtido ============ -->
+<script>
+(function () {
+  if (window.__coRecetasProInit) return;
+  window.__coRecetasProInit = true;
+
+  var STORAGE_KEY = 'craftsmans_odyssey_v6';
+  var STOCK_KEY = 'craftsmans_supply_stock_v1';
+  var RESTORE_TAB_KEY = 'co_restore_tab_v1';
+  var RESTORE_SUBTAB_KEY = 'co_restore_subtab_v1';
+  var RESTORE_SCROLL_KEY = 'co_restore_scroll_v1';
+
+  function round2(n) {
+    var v = Number(n);
+    return isFinite(v) ? Math.round(v * 100) / 100 : 0;
+  }
+  function mxn(n) {
+    var v = Number(n);
+    if (!isFinite(v)) v = 0;
+    return '$' + v.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  function getState() {
+    try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null'); } catch (_) { return null; }
+  }
+  function saveState(st) {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(st)); return true; }
+    catch (_) { toast('No se pudo guardar. Revisa espacio.', true); return false; }
+  }
+  function loadStockMap() {
+    try {
+      var m = JSON.parse(localStorage.getItem(STOCK_KEY) || '{}');
+      return (m && typeof m === 'object') ? m : {};
+    } catch (_) { return {}; }
+  }
+  function saveStockMap(m) {
+    try { localStorage.setItem(STOCK_KEY, JSON.stringify(m || {})); return true; }
+    catch (_) { return false; }
+  }
+  function toast(msg, isError) {
+    try {
+      var el = document.createElement('div');
+      el.textContent = msg;
+      el.style.cssText = 'position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:10080;background:' +
+        (isError ? '#B91C1C' : '#132645') +
+        ';color:#FFFFFF;padding:10px 16px;border-radius:999px;font-size:13px;font-weight:800;box-shadow:0 6px 18px rgba(0,0,0,.28);max-width:88%;text-align:center;';
+      document.body.appendChild(el);
+      setTimeout(function () { if (el.parentNode) el.remove(); }, 2600);
+    } catch (_) {}
+  }
+  function fallbackCopy(txt) {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = txt; ta.style.position = 'fixed'; ta.style.top = '-9999px';
+      document.body.appendChild(ta); ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+    } catch (_) {}
+  }
+  function copyText(txt, okMsg) {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(function () {
+          if (okMsg) toast(okMsg);
+        }).catch(function () {
+          fallbackCopy(txt); if (okMsg) toast(okMsg);
+        });
+      } else { fallbackCopy(txt); if (okMsg) toast(okMsg); }
+    } catch (_) { fallbackCopy(txt); if (okMsg) toast(okMsg); }
+  }
+
+  function reloadTo(tab, subtab) {
+    try {
+      localStorage.setItem(RESTORE_TAB_KEY, tab || 'recetas');
+      if (subtab) localStorage.setItem(RESTORE_SUBTAB_KEY, subtab);
+      localStorage.setItem(RESTORE_SCROLL_KEY, String(window.scrollY || 0));
+    } catch (_) {}
+    setTimeout(function () { location.reload(); }, 320);
+  }
+
+  // =========================================================
+  // 1. MOTOR DE CÁLCULO (alineado con el de la app)
+  // =========================================================
+  function getWholesaleDiscount(qty, settings) {
+    var q = Number(qty) || 1;
+    if (q >= 50) return Number(settings.disc50) || 20;
+    if (q >= 25) return Number(settings.disc25) || 15;
+    if (q >= 12) return Number(settings.disc12) || 10;
+    return 0;
+  }
+
+  function calcRecipeBreakdown(recipe, st) {
+    var settings = (st && st.settings) ? st.settings : {};
+    var insumos = (st && Array.isArray(st.insumos)) ? st.insumos : [];
+    var maquinas = (st && Array.isArray(st.maquinas)) ? st.maquinas : [];
+    var wastePct = settings.wastePct != null ? Number(settings.wastePct) : 5;
+    var hourlyRate = Number(settings.hourlyRate) || 70;
+
+    var matRaw = 0;
+    (recipe.materials || []).forEach(function (item) {
+      var sup = insumos.find(function (s) { return String(s.id) === String(item.supplyId); });
+      if (sup) matRaw += (Number(sup.unitCost) || 0) * (Number(item.qty) || 0);
+    });
+    var matCost = round2(matRaw);
+    var wasteCost = round2(matCost * (wastePct / 100));
+
+    var machRaw = 0;
+    (recipe.machines || []).forEach(function (mRef) {
+      var mId = typeof mRef === 'string' ? mRef : mRef.machineId;
+      var mach = maquinas.find(function (m) { return String(m.id) === String(mId); });
+      if (!mach) return;
+      var uses = (mRef && mRef.uses != null) ? Number(mRef.uses) : 1;
+      machRaw += (Number(mach.costPerUse) || 0) * uses;
+    });
+    var machCost = round2(machRaw);
+
+    var laborMin = Number(recipe.laborMin) || 0;
+    var laborCost = (recipe.laborOverride != null && hourlyRate === 70 && laborMin === 3.75)
+      ? Number(recipe.laborOverride)
+      : round2((laborMin / 60) * hourlyRate);
+
+    var fixedCost = round2(recipe.fixedCost != null ? Number(recipe.fixedCost) : (Number(settings.overheadPerUnit) || 6));
+    var totalUnitCost = round2(matCost + wasteCost + machCost + laborCost + fixedCost);
+
+    var sugBase = (recipe.standardPrice != null && Number(recipe.standardPrice) > 0)
+      ? round2(Number(recipe.standardPrice))
+      : (function () {
+          var m = Math.min(90, Math.max(0, Number(recipe.margin) || Number(settings.defaultMargin) || 55));
+          return round2(totalUnitCost / (1 - m / 100));
+        })();
+
+    return {
+      wastePct: wastePct,
+      matCost: matCost,
+      wasteCost: wasteCost,
+      machCost: machCost,
+      laborCost: laborCost,
+      fixedCost: fixedCost,
+      totalUnitCost: totalUnitCost,
+      sugBase: sugBase
+    };
+  }
+
+  // =========================================================
+  // 2. CALCULADORA DE LOTE / RESURTIDO
+  // =========================================================
+  var planItems = []; // [{ recipeId, qty }]
+
+  function ensureCalcCard() {
+    var sub = document.getElementById('subpanel-recetas');
+    if (!sub || document.getElementById('co-calc-card')) return;
+    var recContainer = document.getElementById('recipes-container');
+    if (!recContainer) return;
+
+    var card = document.createElement('div');
+    card.id = 'co-calc-card';
+    card.className = 'card';
+    card.style.cssText = 'border:2px solid #132645;background:#FFFFFF;';
+    card.innerHTML =
+      '<div class="section-head">' +
+        '<h2 class="section-title">Calculadora de producción y resurtido</h2>' +
+        '<span id="co-calc-badge" class="badge badge-sky">0 pzas en plan</span>' +
+      '</div>' +
+      '<div class="grid-cols-2" style="gap:8px;margin-bottom:8px;">' +
+        '<div>' +
+          '<label class="label" for="co-calc-recipe">Receta</label>' +
+          '<select id="co-calc-recipe" class="select" style="padding:8px 10px;font-size:13px;"></select>' +
+        '</div>' +
+        '<div>' +
+          '<label class="label" for="co-calc-qty">Cantidad (pzas)</label>' +
+          '<input id="co-calc-qty" type="number" min="1" step="1" value="10" class="input" style="padding:8px 10px;font-size:14px;font-weight:800;" />' +
+        '</div>' +
+      '</div>' +
+      '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">' +
+        '<button id="co-calc-add" type="button" class="btn btn-red btn-sm" style="flex:1;min-width:140px;">+ Añadir al plan de producción</button>' +
+        '<button id="co-calc-clear" type="button" class="btn btn-outline btn-sm">Limpiar plan</button>' +
+      '</div>' +
+      '<div id="co-calc-plan-list" style="margin-bottom:10px;"></div>' +
+      '<div id="co-calc-results"></div>';
+
+    sub.insertBefore(card, recContainer);
+
+    document.getElementById('co-calc-add').addEventListener('click', function () {
+      var sel = document.getElementById('co-calc-recipe');
+      var qtyInp = document.getElementById('co-calc-qty');
+      var rid = sel ? sel.value : '';
+      var qty = Math.max(1, parseInt(qtyInp && qtyInp.value, 10) || 1);
+      if (!rid) { toast('Selecciona una receta', true); return; }
+      var existing = planItems.find(function (p) { return String(p.recipeId) === String(rid); });
+      if (existing) existing.qty += qty;
+      else planItems.push({ recipeId: rid, qty: qty });
+      renderCalcPlan();
+      toast('Agregado al plan: ' + qty + ' pzas');
+    });
+
+    document.getElementById('co-calc-clear').addEventListener('click', function () {
+      planItems = [];
+      renderCalcPlan();
+    });
+  }
+
+  function syncRecipeSelect() {
+    var sel = document.getElementById('co-calc-recipe');
+    if (!sel) return;
+    var st = getState();
+    var recetas = (st && Array.isArray(st.recetas)) ? st.recetas : [];
+    var current = sel.value || (recetas[0] ? recetas[0].id : '');
+    var html = recetas.map(function (r) {
+      return '<option value="' + esc(r.id) + '"' + (String(r.id) === String(current) ? ' selected' : '') + '>' + esc(r.name) + '</option>';
+    }).join('');
+    if (sel.getAttribute('data-co-opts') !== html) {
+      sel.innerHTML = html;
+      sel.setAttribute('data-co-opts', html);
+    }
+  }
+
+  function renderCalcPlan() {
+    ensureCalcCard();
+    syncRecipeSelect();
+    var st = getState();
+    if (!st) return;
+    var recetas = Array.isArray(st.recetas) ? st.recetas : [];
+    var insumos = Array.isArray(st.insumos) ? st.insumos : [];
+    var stockMap = loadStockMap();
+
+    var totalPzas = planItems.reduce(function (a, p) { return a + (Number(p.qty) || 0); }, 0);
+    var badge = document.getElementById('co-calc-badge');
+    if (badge) {
+      badge.textContent = totalPzas + (totalPzas === 1 ? ' pza en plan' : ' pzas en plan');
+      badge.className = 'badge ' + (totalPzas > 0 ? 'badge-red-solid' : 'badge-sky');
+    }
+
+    // Lista del plan
+    var planBox = document.getElementById('co-calc-plan-list');
+    if (planBox) {
+      if (!planItems.length) {
+        planBox.innerHTML = '<p class="text-muted" style="margin:0 0 8px 0;">Agrega una o varias recetas para calcular insumos, costo total, precio sugerido y lista de compras.</p>';
+      } else {
+        planBox.innerHTML = planItems.map(function (p, idx) {
+          var r = recetas.find(function (x) { return String(x.id) === String(p.recipeId); });
+          if (!r) return '';
+          var b = calcRecipeBreakdown(r, st);
+          var disc = getWholesaleDiscount(p.qty, st.settings || {});
+          var unitPrice = round2(b.sugBase * (1 - disc / 100));
+          var rev = round2(unitPrice * p.qty);
+          var cost = round2(b.totalUnitCost * p.qty);
+          return '<div class="list-item" style="padding:10px;margin-bottom:8px;">' +
+            '<div class="flex-between">' +
+              '<div style="min-width:0;flex:1;">' +
+                '<strong style="font-size:14px;color:#132645;">' + esc(r.name) + '</strong>' +
+                '<div class="text-muted">' + p.qty + ' pzas × ' + mxn(unitPrice) + (disc > 0 ? ' (-' + disc + '% mayoreo)' : '') + ' · Costo lote: ' + mxn(cost) + '</div>' +
+              '</div>' +
+              '<button type="button" class="btn btn-danger-soft btn-sm co-plan-del" data-idx="' + idx + '">Quitar</button>' +
+            '</div>' +
+          '</div>';
+        }).join('');
+
+        planBox.querySelectorAll('.co-plan-del').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var i = parseInt(btn.getAttribute('data-idx'), 10);
+            if (isFinite(i)) {
+              planItems.splice(i, 1);
+              renderCalcPlan();
+            }
+          });
+        });
+      }
+    }
+
+    // Resultados agregados
+    var resBox = document.getElementById('co-calc-results');
+    if (!resBox) return;
+    if (!planItems.length) {
+      resBox.innerHTML = '';
+      return;
+    }
+
+    var reqBySupply = {};
+    var totalMatCost = 0, totalWasteCost = 0, totalMachCost = 0, totalLaborCost = 0, totalFixedCost = 0;
+    var totalProductionCost = 0, totalEstimatedRevenue = 0, totalSuggestedRevenue = 0;
+
+    planItems.forEach(function (p) {
+      var r = recetas.find(function (x) { return String(x.id) === String(p.recipeId); });
+      if (!r) return;
+      var b = calcRecipeBreakdown(r, st);
+      var q = Number(p.qty) || 0;
+      totalMatCost += b.matCost * q;
+      totalWasteCost += b.wasteCost * q;
+      totalMachCost += b.machCost * q;
+      totalLaborCost += b.laborCost * q;
+      totalFixedCost += b.fixedCost * q;
+      totalProductionCost += b.totalUnitCost * q;
+
+      var disc = getWholesaleDiscount(q, st.settings || {});
+      var unitPrice = round2(b.sugBase * (1 - disc / 100));
+      totalEstimatedRevenue += unitPrice * q;
+      totalSuggestedRevenue += b.sugBase * q;
+
+      (r.materials || []).forEach(function (m) {
+        var sid = String(m.supplyId);
+        var netQty = (Number(m.qty) || 0) * q;
+        if (!reqBySupply[sid]) reqBySupply[sid] = { net: 0 };
+        reqBySupply[sid].net += netQty;
+      });
+    });
+
+    var wastePct = (st.settings && st.settings.wastePct != null) ? Number(st.settings.wastePct) : 5;
+    var supplyRows = Object.keys(reqBySupply).map(function (sid) {
+      var sup = insumos.find(function (s) { return String(s.id) === sid; });
+      if (!sup) return null;
+      var net = round2(reqBySupply[sid].net);
+      var withWaste = round2(net * (1 + wastePct / 100));
+      var stInfo = stockMap[sid] || { stock: 0, minStock: 0 };
+      var currentStock = Number(stInfo.stock) || 0;
+      var neededToBuy = Math.max(0, round2(withWaste - currentStock));
+      var buyCost = round2(neededToBuy * (Number(sup.unitCost) || 0));
+      return {
+        supplyId: sid,
+        name: sup.name,
+        unit: sup.unit || 'pza',
+        unitCost: Number(sup.unitCost) || 0,
+        net: net,
+        withWaste: withWaste,
+        currentStock: currentStock,
+        neededToBuy: neededToBuy,
+        buyCost: buyCost
+      };
+    }).filter(Boolean).sort(function (a, b) { return b.buyCost - a.buyCost; });
+
+    var totalBuyCost = round2(supplyRows.reduce(function (a, x) { return a + x.buyCost; }, 0));
+    var totalWithWasteCost = round2(supplyRows.reduce(function (a, x) { return a + x.withWaste * x.unitCost; }, 0));
+    var totalProfit = round2(totalEstimatedRevenue - totalProductionCost);
+
+    var rowsHtml = supplyRows.map(function (x) {
+      var faltanteBadge = x.neededToBuy > 0
+        ? '<span class="badge badge-red-solid">Comprar ' + x.neededToBuy + ' ' + esc(x.unit) + '</span>'
+        : '<span class="badge badge-green">Suficiente</span>';
+      return '<tr style="border-bottom:1px solid #CBD5E1;">' +
+        '<td style="padding:6px 4px;"><strong>' + esc(x.name) + '</strong><div class="text-muted" style="font-size:10px;">' + mxn(x.unitCost) + ' / ' + esc(x.unit) + '</div></td>' +
+        '<td style="padding:6px 4px;text-align:right;">' + x.withWaste + '<div class="text-muted" style="font-size:10px;">neto ' + x.net + '</div></td>' +
+        '<td style="padding:6px 4px;text-align:right;">' +
+          '<input type="number" min="0" step="any" value="' + x.currentStock + '" class="co-calc-stock-inp" data-sid="' + esc(x.supplyId) + '" style="width:68px;padding:5px 6px;border-radius:8px;border:1.5px solid #CBD5E1;background:#FFFFFF;color:#132645;font-size:12px;font-weight:800;text-align:right;" />' +
+        '</td>' +
+        '<td style="padding:6px 4px;text-align:right;">' + faltanteBadge + '<div style="font-size:11px;font-weight:800;color:#132645;margin-top:2px;">' + mxn(x.buyCost) + '</div></td>' +
+      '</tr>';
+    }).join('');
+
+    resBox.innerHTML =
+      '<div class="summary-box" style="margin-bottom:10px;">' +
+        '<div class="summary-row"><span>Insumos (neto)</span><strong>' + mxn(totalMatCost) + '</strong></div>' +
+        '<div class="summary-row"><span>Merma (' + wastePct + '%)</span><strong>' + mxn(totalWasteCost) + '</strong></div>' +
+        '<div class="summary-row"><span>Mano de obra</span><strong>' + mxn(totalLaborCost) + '</strong></div>' +
+        '<div class="summary-row"><span>Maquinaria / energía</span><strong>' + mxn(totalMachCost) + '</strong></div>' +
+        '<div class="summary-row"><span>Gastos fijos</span><strong>' + mxn(totalFixedCost) + '</strong></div>' +
+        '<div class="summary-row summary-divider"><span>Costo total de producción</span><span>' + mxn(totalProductionCost) + '</span></div>' +
+        '<div class="summary-row"><span>Ingreso estimado (con precio estándar/mayoreo)</span><strong style="color:#1D4ED8;">' + mxn(totalEstimatedRevenue) + '</strong></div>' +
+        '<div class="summary-row"><span>Utilidad estimada</span><strong style="color:' + (totalProfit >= 0 ? '#15803D' : '#B91C1C') + ';">' + mxn(totalProfit) + '</strong></div>' +
+      '</div>' +
+      '<div style="background:#EBF4FC;border:1.5px solid #7BB5E6;border-radius:12px;padding:10px;margin-bottom:10px;">' +
+        '<div class="flex-between" style="margin-bottom:6px;">' +
+          '<strong style="color:#132645;font-size:13px;">Insumos necesarios y resurtido</strong>' +
+          '<span class="badge badge-navy">Comprar: ' + mxn(totalBuyCost) + '</span>' +
+        '</div>' +
+        '<div style="overflow-x:auto;">' +
+          '<table style="width:100%;border-collapse:collapse;font-size:11px;">' +
+            '<thead><tr style="border-bottom:1.5px solid #132645;color:#132645;">' +
+              '<th style="text-align:left;padding:4px;">Insumo</th>' +
+              '<th style="text-align:right;padding:4px;">Necesitas</th>' +
+              '<th style="text-align:right;padding:4px;">Stock</th>' +
+              '<th style="text-align:right;padding:4px;">Faltante / Costo</th>' +
+            '</tr></thead>' +
+            '<tbody>' + (rowsHtml || '<tr><td colspan="4" class="text-muted" style="padding:8px;">Esta receta aún no tiene insumos asignados.</td></tr>') + '</tbody>' +
+          '</table>' +
+        '</div>' +
+      '</div>' +
+      '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+        '<button id="co-calc-copy-list" type="button" class="btn btn-navy btn-sm" style="flex:1;min-width:140px;">Copiar lista de compras</button>' +
+        '<button id="co-calc-csv" type="button" class="btn btn-royal btn-sm" style="flex:1;min-width:120px;">Exportar CSV</button>' +
+        '<button id="co-calc-discount-stock" type="button" class="btn btn-green btn-sm" style="flex:1;min-width:140px;">Descontar del stock</button>' +
+      '</div>';
+
+    // Guardar cambios de stock al vuelo
+    resBox.querySelectorAll('.co-calc-stock-inp').forEach(function (inp) {
+      inp.addEventListener('change', function () {
+        var sid = inp.getAttribute('data-sid');
+        var val = Math.max(0, Number(inp.value) || 0);
+        var sm = loadStockMap();
+        if (!sm[sid]) sm[sid] = { stock: 0, minStock: 0 };
+        sm[sid].stock = round2(val);
+        saveStockMap(sm);
+        renderCalcPlan();
+        renderSuppliesStock();
+      });
+    });
+
+    var btnCopy = document.getElementById('co-calc-copy-list');
+    if (btnCopy) {
+      btnCopy.addEventListener('click', function () {
+        var faltantes = supplyRows.filter(function (x) { return x.neededToBuy > 0; });
+        if (!faltantes.length) {
+          toast('Tienes stock suficiente para todo el plan');
+          return;
+        }
+        var txt = '🛒 *Lista de resurtido — Craftsman\'s Odyssey*\nPlan de ' + totalPzas + ' piezas\n\n' +
+          faltantes.map(function (x) {
+            return '• ' + x.name + ': necesitas ' + x.withWaste + ' ' + x.unit + ' (tienes ' + x.currentStock + ') → *comprar ' + x.neededToBuy + ' ' + x.unit + '* (~' + mxn(x.buyCost) + ')';
+          }).join('\n') +
+          '\n\n💰 *Costo estimado de compra:* ' + mxn(totalBuyCost) + ' MXN';
+        copyText(txt, 'Lista de compras copiada');
+      });
+    }
+
+    var btnCsv = document.getElementById('co-calc-csv');
+    if (btnCsv) {
+      btnCsv.addEventListener('click', function () {
+        if (!supplyRows.length) { toast('No hay insumos en el plan', true); return; }
+        var lines = [['Insumo','Unidad','Neto','Con merma','Stock actual','A comprar','Costo unitario','Costo compra']];
+        supplyRows.forEach(function (x) {
+          lines.push([x.name, x.unit, x.net, x.withWaste, x.currentStock, x.neededToBuy, x.unitCost.toFixed(2), x.buyCost.toFixed(2)]);
+        });
+        function escCsv(v) {
+          var s = String(v == null ? '' : v);
+          return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+        }
+        var csv = '\uFEFF' + lines.map(function (r) { return r.map(escCsv).join(','); }).join('\r\n');
+        var blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = 'resurtido-craftsmans.csv';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+        toast('CSV de resurtido descargado');
+      });
+    }
+
+    var btnDiscount = document.getElementById('co-calc-discount-stock');
+    if (btnDiscount) {
+      btnDiscount.addEventListener('click', function () {
+        if (!supplyRows.length) return;
+        var sm = loadStockMap();
+        supplyRows.forEach(function (x) {
+          if (!sm[x.supplyId]) sm[x.supplyId] = { stock: 0, minStock: 0 };
+          sm[x.supplyId].stock = Math.max(0, round2((Number(sm[x.supplyId].stock) || 0) - x.withWaste));
+        });
+        saveStockMap(sm);
+        toast('Stock actualizado tras producción');
+        renderCalcPlan();
+        renderSuppliesStock();
+      });
+    }
+  }
+
+  // =========================================================
+  // 3. RECETAS PRO: EDITAR INSUMOS/MÁQUINAS + CLONAR
+  // =========================================================
+  function openRecipeEditor(recipeId) {
+    var old = document.getElementById('co-recipe-modal');
+    if (old) old.remove();
+    var st = getState();
+    if (!st) return;
+    var recipe = (st.recetas || []).find(function (r) { return String(r.id) === String(recipeId); });
+    if (!recipe) { toast('Receta no encontrada', true); return; }
+
+    var insumos = st.insumos || [];
+    var maquinas = st.maquinas || [];
+
+    var editMaterials = (recipe.materials || []).map(function (m) {
+      return { supplyId: m.supplyId, qty: Number(m.qty) || 1 };
+    });
+    var editMachines = (recipe.machines || []).map(function (m) {
+      return { machineId: (typeof m === 'string' ? m : m.machineId), uses: Number(m.uses) || 1 };
+    });
+
+    var modal = document.createElement('div');
+    modal.id = 'co-recipe-modal';
+    modal.style.cssText = 'position:fixed;inset:0;z-index:10085;background:rgba(13,27,51,.85);display:flex;align-items:center;justify-content:center;padding:16px;';
+
+    modal.innerHTML =
+      '<div style="background:#FFFFFF;border-radius:16px;padding:16px;max-width:460px;width:100%;max-height:92vh;overflow:auto;box-shadow:0 12px 32px rgba(13,27,51,.35);">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;">' +
+          '<strong style="color:#132645;font-size:15px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Editar: ' + esc(recipe.name) + '</strong>' +
+          '<button id="co-rec-close" type="button" style="background:#F1F5F9;border:1px solid #CBD5E1;border-radius:9px;padding:6px 10px;font-weight:800;color:#132645;">Cerrar</button>' +
+        '</div>' +
+        '<div class="label" style="color:#132645;">Insumos de la receta</div>' +
+        '<div id="co-rec-mat-list" style="margin-bottom:8px;"></div>' +
+        '<button id="co-rec-add-mat" type="button" class="btn btn-sky btn-sm" style="margin-bottom:12px;">+ Agregar insumo</button>' +
+        '<div class="label" style="color:#132645;">Máquinas / procesos</div>' +
+        '<div id="co-rec-mach-list" style="margin-bottom:8px;"></div>' +
+        '<button id="co-rec-add-mach" type="button" class="btn btn-sky btn-sm" style="margin-bottom:14px;">+ Agregar máquina</button>' +
+        '<div style="display:flex;gap:8px;">' +
+          '<button id="co-rec-cancel" type="button" class="btn btn-outline" style="flex:1;">Cancelar</button>' +
+          '<button id="co-rec-save" type="button" class="btn btn-red" style="flex:1;">Guardar receta</button>' +
+        '</div>' +
+      '</div>';
+
+    document.body.appendChild(modal);
+    var matBox = modal.querySelector('#co-rec-mat-list');
+    var machBox = modal.querySelector('#co-rec-mach-list');
+
+    function renderMatRows() {
+      matBox.innerHTML = editMaterials.map(function (m, idx) {
+        var sup = insumos.find(function (s) { return String(s.id) === String(m.supplyId); });
+        var opts = insumos.map(function (s) {
+          return '<option value="' + esc(s.id) + '"' + (String(s.id) === String(m.supplyId) ? ' selected' : '') + '>' + esc(s.name) + ' (' + mxn(s.unitCost) + '/' + esc(s.unit) + ')</option>';
+        }).join('');
+        return '<div style="display:flex;gap:6px;align-items:center;margin-bottom:6px;">' +
+          '<select class="co-mat-sup" data-idx="' + idx + '" style="flex:1;min-width:0;padding:7px 8px;border-radius:8px;border:1.5px solid #CBD5E1;background:#F1F5F9;color:#132645;font-size:12px;font-weight:700;">' + opts + '</select>' +
+          '<input type="number" min="0" step="any" value="' + m.qty + '" class="co-mat-qty" data-idx="' + idx + '" style="width:64px;padding:7px 6px;border-radius:8px;border:1.5px solid #CBD5E1;background:#FFFFFF;color:#132645;font-size:12px;font-weight:800;text-align:right;" />' +
+          '<span style="font-size:10px;color:#475569;font-weight:700;min-width:28px;">' + esc(sup ? sup.unit : '') + '</span>' +
+          '<button type="button" class="co-mat-del" data-idx="' + idx + '" style="background:#FEE2E2;color:#B91C1C;border:1px solid rgba(229,50,45,.35);border-radius:8px;padding:6px 8px;font-weight:900;cursor:pointer;">×</button>' +
+        '</div>';
+      }).join('') || '<p class="text-muted" style="font-size:12px;">Sin insumos. Agrega al menos uno.</p>';
+
+      matBox.querySelectorAll('.co-mat-sup').forEach(function (sel) {
+        sel.addEventListener('change', function () {
+          var i = parseInt(sel.getAttribute('data-idx'), 10);
+          editMaterials[i].supplyId = sel.value;
+          renderMatRows();
+        });
+      });
+      matBox.querySelectorAll('.co-mat-qty').forEach(function (inp) {
+        inp.addEventListener('change', function () {
+          var i = parseInt(inp.getAttribute('data-idx'), 10);
+          editMaterials[i].qty = Math.max(0, Number(inp.value) || 0);
+        });
+      });
+      matBox.querySelectorAll('.co-mat-del').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var i = parseInt(btn.getAttribute('data-idx'), 10);
+          editMaterials.splice(i, 1);
+          renderMatRows();
+        });
+      });
+    }
+
+    function renderMachRows() {
+      machBox.innerHTML = editMachines.map(function (m, idx) {
+        var opts = maquinas.map(function (mc) {
+          return '<option value="' + esc(mc.id) + '"' + (String(mc.id) === String(m.machineId) ? ' selected' : '') + '>' + esc(mc.name) + ' (' + mxn(mc.costPerUse) + '/uso)</option>';
+        }).join('');
+        return '<div style="display:flex;gap:6px;align-items:center;margin-bottom:6px;">' +
+          '<select class="co-mach-sup" data-idx="' + idx + '" style="flex:1;min-width:0;padding:7px 8px;border-radius:8px;border:1.5px solid #CBD5E1;background:#F1F5F9;color:#132645;font-size:12px;font-weight:700;">' + opts + '</select>' +
+          '<input type="number" min="1" step="1" value="' + m.uses + '" class="co-mach-uses" data-idx="' + idx + '" style="width:56px;padding:7px 6px;border-radius:8px;border:1.5px solid #CBD5E1;background:#FFFFFF;color:#132645;font-size:12px;font-weight:800;text-align:right;" />' +
+          '<span style="font-size:10px;color:#475569;font-weight:700;">usos</span>' +
+          '<button type="button" class="co-mach-del" data-idx="' + idx + '" style="background:#FEE2E2;color:#B91C1C;border:1px solid rgba(229,50,45,.35);border-radius:8px;padding:6px 8px;font-weight:900;cursor:pointer;">×</button>' +
+        '</div>';
+      }).join('') || '<p class="text-muted" style="font-size:12px;">Sin máquinas asignadas (opcional).</p>';
+
+      machBox.querySelectorAll('.co-mach-sup').forEach(function (sel) {
+        sel.addEventListener('change', function () {
+          var i = parseInt(sel.getAttribute('data-idx'), 10);
+          editMachines[i].machineId = sel.value;
+        });
+      });
+      machBox.querySelectorAll('.co-mach-uses').forEach(function (inp) {
+        inp.addEventListener('change', function () {
+          var i = parseInt(inp.getAttribute('data-idx'), 10);
+          editMachines[i].uses = Math.max(1, parseInt(inp.value, 10) || 1);
+        });
+      });
+      machBox.querySelectorAll('.co-mach-del').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var i = parseInt(btn.getAttribute('data-idx'), 10);
+          editMachines.splice(i, 1);
+          renderMachRows();
+        });
+      });
+    }
+
+    renderMatRows();
+    renderMachRows();
+
+    function close() { modal.remove(); }
+    modal.querySelector('#co-rec-close').addEventListener('click', close);
+    modal.querySelector('#co-rec-cancel').addEventListener('click', close);
+    modal.addEventListener('click', function (e) { if (e.target === modal) close(); });
+
+    modal.querySelector('#co-rec-add-mat').addEventListener('click', function () {
+      if (!insumos.length) { toast('No hay insumos registrados', true); return; }
+      editMaterials.push({ supplyId: insumos[0].id, qty: 1 });
+      renderMatRows();
+    });
+
+    modal.querySelector('#co-rec-add-mach').addEventListener('click', function () {
+      if (!maquinas.length) { toast('No hay máquinas registradas', true); return; }
+      editMachines.push({ machineId: maquinas[0].id, uses: 1 });
+      renderMachRows();
+    });
+
+    modal.querySelector('#co-rec-save').addEventListener('click', function () {
+      var stNow = getState();
+      if (!stNow || !Array.isArray(stNow.recetas)) return;
+      var target = stNow.recetas.find(function (r) { return String(r.id) === String(recipeId); });
+      if (!target) return;
+      target.materials = editMaterials.filter(function (m) { return m.supplyId && Number(m.qty) > 0; });
+      target.machines = editMachines.filter(function (m) { return m.machineId && Number(m.uses) > 0; });
+      if (saveState(stNow)) {
+        close();
+        toast('Receta actualizada');
+        reloadTo('recetas', 'recetas');
+      }
+    });
+  }
+
+  function cloneRecipe(recipeId) {
+    var st = getState();
+    if (!st || !Array.isArray(st.recetas)) return;
+    var orig = st.recetas.find(function (r) { return String(r.id) === String(recipeId); });
+    if (!orig) { toast('Receta no encontrada', true); return; }
+    var copy = JSON.parse(JSON.stringify(orig));
+    copy.id = 'r_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+    copy.name = orig.name + ' (Copia)';
+    st.recetas.push(copy);
+    if (saveState(st)) {
+      toast('Receta clonada');
+      reloadTo('recetas', 'recetas');
+    }
+  }
+
+  function enhanceRecipeCards() {
+    var container = document.getElementById('recipes-container');
+    if (!container) return;
+    Array.prototype.forEach.call(container.children, function (card) {
+      if (!card || card.nodeType !== 1) return;
+      if (card.getAttribute('data-co-rec-pro') === '1') return;
+      var laborInp = card.querySelector('.rec-labor[data-id]');
+      var delBtn = card.querySelector('.rec-del[data-id]');
+      var id = laborInp ? laborInp.getAttribute('data-id') : (delBtn ? delBtn.getAttribute('data-id') : '');
+      if (!id) return;
+      card.setAttribute('data-co-rec-pro', '1');
+
+      var row = document.createElement('div');
+      row.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;padding-top:8px;border-top:1px solid #CBD5E1;';
+      row.innerHTML =
+        '<button type="button" class="btn btn-royal btn-sm co-rec-edit" style="flex:1;min-width:130px;">Editar insumos / máquinas</button>' +
+        '<button type="button" class="btn btn-navy btn-sm co-rec-clone" style="flex:1;min-width:100px;">Clonar receta</button>';
+
+      var actionWrap = card.querySelector('div[style*="text-align:right"]') || card;
+      actionWrap.parentNode.insertBefore(row, actionWrap);
+
+      row.querySelector('.co-rec-edit').addEventListener('click', function (e) {
+        e.preventDefault(); e.stopPropagation();
+        openRecipeEditor(id);
+      });
+      row.querySelector('.co-rec-clone').addEventListener('click', function (e) {
+        e.preventDefault(); e.stopPropagation();
+        cloneRecipe(id);
+      });
+    });
+  }
+
+  // =========================================================
+  // 4. STOCK EN INSUMOS REALES
+  // =========================================================
+  function renderSuppliesStock() {
+    var container = document.getElementById('supplies-container');
+    if (!container) return;
+    var st = getState();
+    var insumos = (st && Array.isArray(st.insumos)) ? st.insumos : [];
+    var stockMap = loadStockMap();
+
+    Array.prototype.forEach.call(container.children, function (item) {
+      if (!item || item.nodeType !== 1) return;
+      var inp = item.querySelector('.sup-cost[data-id]');
+      if (!inp) return;
+      var sid = String(inp.getAttribute('data-id'));
+      var info = stockMap[sid] || { stock: 0, minStock: 0 };
+
+      var box = item.querySelector('.co-stock-box');
+      if (!box) {
+        box = document.createElement('div');
+        box.className = 'co-stock-box';
+        box.style.cssText = 'margin-top:8px;padding-top:8px;border-top:1px dashed #CBD5E1;display:flex;gap:6px;align-items:center;flex-wrap:wrap;';
+        box.innerHTML =
+          '<span style="font-size:10px;font-weight:800;color:#475569;text-transform:uppercase;">Stock:</span>' +
+          '<input type="number" min="0" step="any" class="co-sup-stock" data-sid="' + esc(sid) + '" style="width:64px;padding:6px;border-radius:8px;border:1.5px solid #CBD5E1;background:#FFFFFF;color:#132645;font-size:12px;font-weight:800;text-align:right;" />' +
+          '<span style="font-size:10px;font-weight:800;color:#475569;text-transform:uppercase;">Mín:</span>' +
+          '<input type="number" min="0" step="any" class="co-sup-min" data-sid="' + esc(sid) + '" style="width:56px;padding:6px;border-radius:8px;border:1.5px solid #CBD5E1;background:#FFFFFF;color:#132645;font-size:12px;font-weight:800;text-align:right;" />' +
+          '<span class="co-stock-badge"></span>';
+        item.appendChild(box);
+      }
+
+      var stockInp = box.querySelector('.co-sup-stock');
+      var minInp = box.querySelector('.co-sup-min');
+      var badge = box.querySelector('.co-stock-badge');
+
+      if (document.activeElement !== stockInp) stockInp.value = info.stock;
+      if (document.activeElement !== minInp) minInp.value = info.minStock;
+
+      if ((Number(info.stock) || 0) <= (Number(info.minStock) || 0) && Number(info.minStock) > 0) {
+        badge.innerHTML = '<span class="badge badge-red-solid">BAJO STOCK</span>';
+      } else if ((Number(info.stock) || 0) === 0) {
+        badge.innerHTML = '<span class="badge badge-sky">Sin stock</span>';
+      } else {
+        badge.innerHTML = '';
+      }
+
+      if (!stockInp.getAttribute('data-co-hook')) {
+        stockInp.setAttribute('data-co-hook', '1');
+        stockInp.addEventListener('change', function () {
+          var sm = loadStockMap();
+          if (!sm[sid]) sm[sid] = { stock: 0, minStock: 0 };
+          sm[sid].stock = Math.max(0, Number(stockInp.value) || 0);
+          saveStockMap(sm);
+          renderSuppliesStock();
+          renderCalcPlan();
+        });
+      }
+      if (!minInp.getAttribute('data-co-hook')) {
+        minInp.setAttribute('data-co-hook', '1');
+        minInp.addEventListener('change', function () {
+          var sm = loadStockMap();
+          if (!sm[sid]) sm[sid] = { stock: 0, minStock: 0 };
+          sm[sid].minStock = Math.max(0, Number(minInp.value) || 0);
+          saveStockMap(sm);
+          renderSuppliesStock();
+        });
+      }
+    });
+  }
+
+  // =========================================================
+  // 5. RESTAURAR TAB/SUBTAB TRAS RECARGAR
+  // =========================================================
+  function restoreTabs() {
+    var tab = '';
+    var subtab = '';
+    try {
+      tab = localStorage.getItem(RESTORE_TAB_KEY) || '';
+      subtab = localStorage.getItem(RESTORE_SUBTAB_KEY) || '';
+      localStorage.removeItem(RESTORE_TAB_KEY);
+      localStorage.removeItem(RESTORE_SUBTAB_KEY);
+    } catch (_) {}
+    if (!tab) return;
+    setTimeout(function () {
+      var btn = document.querySelector('.bottom-nav [data-tab="' + tab + '"]') || document.querySelector('[data-tab="' + tab + '"]');
+      if (btn) btn.click();
+      setTimeout(function () {
+        if (subtab) {
+          var stBtn = document.querySelector('[data-subtab="' + subtab + '"]');
+          if (stBtn) stBtn.click();
+        }
+        var sy = 0;
+        try {
+          sy = Number(localStorage.getItem(RESTORE_SCROLL_KEY) || '0');
+          localStorage.removeItem(RESTORE_SCROLL_KEY);
+        } catch (_) {}
+        if (sy > 0) window.scrollTo(0, sy);
+      }, 420);
+    }, 520);
+  }
+
+  function scanAllV9() {
+    ensureCalcCard();
+    renderCalcPlan();
+    enhanceRecipeCards();
+    renderSuppliesStock();
+  }
+
+  restoreTabs();
+  setTimeout(scanAllV9, 700);
+  setTimeout(scanAllV9, 1600);
+  setTimeout(scanAllV9, 2800);
+
+  setInterval(function () {
+    var tab = document.getElementById('tab-recetas');
+    if (tab && tab.classList.contains('is-active')) {
+      scanAllV9();
+    }
+  }, 1300);
+
+  document.addEventListener('click', function (e) {
+    if (!e.target || !e.target.closest) return;
+    if (e.target.closest('[data-tab="recetas"]') || e.target.closest('[data-subtab]')) {
+      setTimeout(scanAllV9, 250);
+      setTimeout(scanAllV9, 750);
+    }
+    if (e.target.closest('#btn-add-recipe') || e.target.closest('#btn-add-supply')) {
+      setTimeout(scanAllV9, 300);
+      setTimeout(scanAllV9, 900);
+    }
+  });
+})();
+</script>
 </body>
 </html>
