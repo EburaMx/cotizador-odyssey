@@ -4744,5 +4744,320 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   }, 1500);
 })();
 </script>
+  <!-- ============ NUEVO: Folios automáticos CO-YYYY-NNNN en Historial y WhatsApp ============ -->
+<script>
+(function () {
+  var STORAGE_KEY = 'craftsmans_odyssey_v6';
+  var FOLIO_MAP_KEY = 'craftsmans_folios_v1';
+
+  function getState() {
+    try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null'); } catch (_) { return null; }
+  }
+  function saveState(st) {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(st)); } catch (_) {}
+  }
+  function getMap() {
+    try { return JSON.parse(localStorage.getItem(FOLIO_MAP_KEY) || '{}'); } catch (_) { return {}; }
+  }
+  function saveMap(m) {
+    try { localStorage.setItem(FOLIO_MAP_KEY, JSON.stringify(m)); } catch (_) {}
+  }
+  function round2(n) {
+    var v = Number(n);
+    return isFinite(v) ? Math.round(v * 100) / 100 : 0;
+  }
+  function mxn(n) {
+    var v = Number(n);
+    if (!isFinite(v)) v = 0;
+    return '$' + v.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+  function formatDateES(isoDate) {
+    if (!isoDate) return '';
+    var p = String(isoDate).split('-');
+    if (p.length !== 3) return isoDate;
+    var d = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+    if (isNaN(d.getTime())) return isoDate;
+    return d.toLocaleDateString('es-MX', { day: '2-digit', month: 'short', year: 'numeric' });
+  }
+
+  function extractOrderYear(order) {
+    if (order && order.date) {
+      var s = String(order.date).trim();
+      if (/^\d{4}-\d{2}-\d{2}/.test(s)) return Number(s.slice(0, 4));
+      var slash = s.split('/');
+      if (slash.length === 3 && slash[2].length >= 4) {
+        var y = Number(slash[2].slice(0, 4));
+        if (y >= 2000 && y <= 2100) return y;
+      }
+    }
+    if (order && order.deliveryDate && /^\d{4}-\d{2}-\d{2}/.test(String(order.deliveryDate))) {
+      return Number(String(order.deliveryDate).slice(0, 4));
+    }
+    if (order && order.id && /^ord_\d{13}/.test(String(order.id))) {
+      var ms = Number(String(order.id).slice(4, 17));
+      if (isFinite(ms)) return new Date(ms).getFullYear();
+    }
+    return new Date().getFullYear();
+  }
+
+  function maxSeqForYear(year, map, orders) {
+    var prefix = 'CO-' + year + '-';
+    var max = 0;
+    Object.keys(map || {}).forEach(function (k) {
+      var v = String(map[k] || '');
+      if (v.indexOf(prefix) === 0) {
+        var n = parseInt(v.slice(prefix.length), 10);
+        if (isFinite(n) && n > max) max = n;
+      }
+    });
+    (orders || []).forEach(function (o) {
+      var f = o && o.folio ? String(o.folio) : '';
+      if (f.indexOf(prefix) === 0) {
+        var n2 = parseInt(f.slice(prefix.length), 10);
+        if (isFinite(n2) && n2 > max) max = n2;
+      }
+    });
+    return max;
+  }
+
+  function makeFolio(year, seq) {
+    return 'CO-' + year + '-' + ('0000' + seq).slice(-4);
+  }
+
+  function ensureAllFolios() {
+    var st = getState();
+    if (!st || !Array.isArray(st.orders)) return;
+    var map = getMap();
+    var orders = st.orders;
+    var changedMap = false;
+    var changedOrders = false;
+
+    // Asignar del más antiguo al más reciente (el array está newest-first)
+    for (var i = orders.length - 1; i >= 0; i--) {
+      var ord = orders[i];
+      if (!ord || !ord.id) continue;
+      var existing = map[ord.id] || ord.folio || '';
+      if (/^CO-\d{4}-\d{4,}$/.test(String(existing))) {
+        if (map[ord.id] !== existing) { map[ord.id] = existing; changedMap = true; }
+        if (ord.folio !== existing) { ord.folio = existing; changedOrders = true; }
+        continue;
+      }
+      var year = extractOrderYear(ord);
+      var seq = maxSeqForYear(year, map, orders) + 1;
+      var folio = makeFolio(year, seq);
+      map[ord.id] = folio;
+      ord.folio = folio;
+      changedMap = true;
+      changedOrders = true;
+    }
+
+    if (changedMap) saveMap(map);
+    if (changedOrders) saveState(st);
+  }
+
+  function getOrderFolio(order, map) {
+    if (!order) return '';
+    var m = map || getMap();
+    if (m[order.id]) return m[order.id];
+    if (order.folio) return order.folio;
+    return '';
+  }
+
+  function findOrderIdFromItem(item) {
+    var el = item.querySelector('.hist-copy, .hist-status, .hist-date, .hist-pay-50, .hist-pay-100, .hist-del, [data-id]');
+    return el ? el.getAttribute('data-id') : '';
+  }
+
+  function injectHistoryFolios() {
+    var list = document.getElementById('hist-list');
+    if (!list) return;
+    var st = getState();
+    var map = getMap();
+    var orders = (st && Array.isArray(st.orders)) ? st.orders : [];
+
+    Array.prototype.forEach.call(list.children, function (item) {
+      if (!item || item.nodeType !== 1) return;
+      var id = findOrderIdFromItem(item);
+      if (!id) return;
+      var order = orders.find(function (o) { return String(o.id) === String(id); });
+      var folio = getOrderFolio(order, map);
+
+      var pill = item.querySelector('.co-folio-pill');
+      if (!pill) {
+        pill = document.createElement('div');
+        pill.className = 'co-folio-pill';
+        pill.style.cssText = 'display:inline-flex;align-items:center;gap:6px;background:#EBF4FC;border:1.5px solid #7BB5E6;color:#132645;border-radius:999px;padding:4px 10px;font-size:12px;font-weight:900;margin-bottom:6px;';
+        item.insertBefore(pill, item.firstChild);
+      }
+      if (folio) {
+        pill.textContent = '🧾 ' + folio;
+        pill.style.display = 'inline-flex';
+      } else {
+        pill.style.display = 'none';
+      }
+    });
+  }
+
+  function buildWAWithFolio(order, folio) {
+    var clientName = (order && order.client) ? String(order.client).trim() : '';
+    var lines = Array.isArray(order && order.items) ? order.items : [];
+    var extras = Array.isArray(order && order.extras) ? order.extras : [];
+    var sale = round2(order && order.totalSale != null ? order.totalSale : 0);
+    var dep = round2(sale * 0.5);
+    var rem = round2(sale - dep);
+    var prodTime = (order && order.prodTime) ? order.prodTime : '2 a 4 días hábiles';
+    var phone = '';
+    try {
+      var st = getState();
+      phone = st && st.settings && st.settings.phone ? String(st.settings.phone).trim() : '';
+    } catch (_) {}
+
+    var greeting = clientName
+      ? '¡Hola, ' + clientName + '! Aquí tienes tu cotización:\n\n'
+      : '¡Hola! Aquí tienes tu cotización:\n\n';
+
+    var listStr = lines.map(function (l) {
+      return '• ' + (l.qty || 1) + ' × ' + (l.name || 'Producto') + ' — ' + mxn(l.unitPrice || 0) + ' c/u (' + mxn(l.subtotal || 0) + ')';
+    }).join('\n');
+
+    var extrasStr = '';
+    if (extras.length) {
+      extrasStr = '\n\n➕ *Extras incluidos:*\n' + extras.map(function (ex) {
+        return '• ' + (ex.name || 'Extra') + ' — ' + mxn(ex.price || 0);
+      }).join('\n');
+    }
+
+    var deliveryLine = (order && order.deliveryDate)
+      ? '📅 *Fecha estimada de entrega:* ' + formatDateES(order.deliveryDate) + '\n'
+      : '';
+    var phoneLine = phone ? '\n📲 *Pedidos y confirmación:* ' + phone : '';
+    var folioLine = folio ? '🧾 *Folio:* ' + folio + '\n' : '';
+
+    return '✨ *Craftsman\'s Odyssey* ✨\n' +
+      greeting +
+      folioLine +
+      '📌 *Detalle del pedido:*\n' + listStr +
+      extrasStr + '\n\n' +
+      '💰 *Total:* ' + mxn(sale) + ' MXN\n' +
+      '💳 *Anticipo (50%):* ' + mxn(dep) + ' MXN\n' +
+      '📦 *Restante (50%):* ' + mxn(rem) + ' MXN\n\n' +
+      deliveryLine +
+      '⏳ *Tiempo de elaboración:* ' + prodTime + '.\n' +
+      '📌 *Nota:* Se aparta con el 50% de anticipo.' +
+      phoneLine;
+  }
+
+  function copyTextSafe(txt) {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).catch(function () { fallbackCopy(txt); });
+      } else {
+        fallbackCopy(txt);
+      }
+    } catch (_) { fallbackCopy(txt); }
+  }
+  function fallbackCopy(txt) {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = txt;
+      ta.style.position = 'fixed'; ta.style.top = '-9999px';
+      document.body.appendChild(ta); ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+    } catch (_) {}
+  }
+
+  function updateLastSavedOrder() {
+    ensureAllFolios();
+    var st = getState();
+    if (!st || !Array.isArray(st.orders) || !st.orders.length) return;
+    var top = st.orders[0];
+    var map = getMap();
+    var folio = getOrderFolio(top, map);
+    if (!folio) return;
+
+    if (top.waText && top.waText.indexOf('🧾 *Folio:*') === -1) {
+      var lines = String(top.waText).split('\n');
+      // Insertar folio después del saludo inicial (o al inicio si no hay)
+      if (lines.length >= 2) lines.splice(2, 0, '🧾 *Folio:* ' + folio);
+      else lines.unshift('🧾 *Folio:* ' + folio);
+      top.waText = lines.join('\n');
+      saveState(st);
+    }
+    injectHistoryFolios();
+  }
+
+  function hookEvents() {
+    document.addEventListener('click', function (e) {
+      if (!e.target || !e.target.closest) return;
+
+      var copyBtn = e.target.closest('.hist-copy');
+      if (copyBtn) {
+        var id = copyBtn.getAttribute('data-id');
+        setTimeout(function () {
+          var st = getState();
+          var map = getMap();
+          var orders = (st && Array.isArray(st.orders)) ? st.orders : [];
+          var ord = orders.find(function (o) { return String(o.id) === String(id); });
+          var folio = getOrderFolio(ord, map);
+          if (ord && folio) {
+            copyTextSafe(buildWAWithFolio(ord, folio));
+          }
+        }, 150);
+        return;
+      }
+
+      var saveBtn = e.target.closest('#btn-save-history');
+      if (saveBtn) {
+        setTimeout(updateLastSavedOrder, 220);
+        setTimeout(updateLastSavedOrder, 700);
+        return;
+      }
+    }, true);
+
+    // Actualizar al cambiar de pestaña o interactuar
+    document.addEventListener('click', function (e) {
+      if (!e.target || !e.target.closest) return;
+      if (e.target.closest('[data-tab="historial"]') ||
+          e.target.closest('#btn-save-history') ||
+          e.target.closest('.hist-status') ||
+          e.target.closest('.hist-date')) {
+        setTimeout(function () { ensureAllFolios(); injectHistoryFolios(); }, 250);
+      }
+    });
+
+    var histList = document.getElementById('hist-list');
+    if (histList && !histList.getAttribute('data-co-folio-obs')) {
+      histList.setAttribute('data-co-folio-obs', '1');
+      var obs = new MutationObserver(function () {
+        ensureAllFolios();
+        injectHistoryFolios();
+      });
+      obs.observe(histList, { childList: true });
+    }
+  }
+
+  function init() {
+    ensureAllFolios();
+    injectHistoryFolios();
+    hookEvents();
+  }
+
+  setTimeout(init, 500);
+  setTimeout(init, 1500);
+  setTimeout(function () {
+    ensureAllFolios();
+    injectHistoryFolios();
+  }, 2800);
+
+  setInterval(function () {
+    var tab = document.getElementById('tab-historial');
+    if (tab && tab.classList.contains('is-active')) {
+      ensureAllFolios();
+      injectHistoryFolios();
+    }
+  }, 1500);
+})();
+</script>
 </body>
 </html>
